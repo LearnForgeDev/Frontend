@@ -42,7 +42,7 @@ for (const decision of ['approve', 'reject'] as const) {
     const decisionResponse = await admin.page.request.post(`/api/ApiSchool/provisioning-requests/${requestId}/${decision}`);
     expect(decisionResponse.ok()).toBe(true);
     if (decision === 'approve') {
-      await expect(applicant.page).toHaveURL(/\/app\/schools\/[^/]+\/today$/, { timeout: PROVISION_TIMEOUT_MS });
+      await expect(applicant.page).toHaveURL(/\/app\/today$/, { timeout: PROVISION_TIMEOUT_MS });
       const schools = await readJson<Array<{ schoolName: string; roles: string[] }>>(await applicant.page.request.get('/api/ApiSchool/my-schools'));
       expect(schools.find(school => school.schoolName === schoolName)?.roles).toContain('Owner');
       expect(await applicant.page.evaluate(key => localStorage.getItem(key), requestKey)).toBeNull();

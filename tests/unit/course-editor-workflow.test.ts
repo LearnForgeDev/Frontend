@@ -182,7 +182,7 @@ describe('Course page accepted writes', () => {
     await waitFor(() => expect(result.current.page.query.isFetching).toBe(false));
     act(() => result.current.page.setDialog('delete'));
     act(() => result.current.page.deleteCourse());
-    await waitFor(() => expect(result.current.location.pathname).toBe('/app/schools/school/courses'));
+    await waitFor(() => expect(result.current.location.pathname).toBe('/app/courses'));
     expect(mocks.deleteCourse).toHaveBeenCalledWith('school', 'created');
     expect(setup.store.getState().courses.details.created).toBeUndefined();
     expect(setup.store.getState().courses.progress.created).toBeUndefined();

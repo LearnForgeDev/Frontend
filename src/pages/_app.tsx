@@ -4,7 +4,6 @@ import '@/Services/Lessons/components/TextEditor/lexicalEditorTheme.css';
 import '@/Services/Lessons/components/TextEditorComponents/nodes/fileNode.css';
 import '@/Services/Lessons/components/TextEditorComponents/nodes/graphNode.css';
 import '@/Services/Lessons/components/TextEditorComponents/nodes/imageNode.css';
-import '@/Services/Lessons/components/TextEditorComponents/plugins/Controls.css';
 import '@/Services/Lessons/components/TextEditorComponents/plugins/katexEquationModal.css';
 import '@/Services/Lessons/components/TextEditorComponents/ui/EquationEditor.css';
 import '@/Services/Lessons/components/TextEditorComponents/ui/Toolbar.css';

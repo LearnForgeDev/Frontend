@@ -162,7 +162,8 @@ describe('Joining and requesting schools', () => {
     expect(mocks.previewInvite).toHaveBeenCalledWith({ inviteToken: 'selected' });
     expect(mocks.joinSchool).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Вступить в школу' }));
-    await waitFor(() => expect(screen.getByTestId('current-path').textContent).toBe('/app/schools/new/today'));
+    await waitFor(() => expect(screen.getByTestId('current-path').textContent).toBe('/app/today'));
+    expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe('new');
     expect(mocks.joinSchool).toHaveBeenCalledWith({ inviteToken: 'selected' });
   });
 

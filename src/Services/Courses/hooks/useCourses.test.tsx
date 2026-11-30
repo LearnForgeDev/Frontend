@@ -56,7 +56,7 @@ it('exposes scoped reads, published homework choices and real homework route con
   expect(result.current.catalogue?.[0].publicId).toBe('course');
   expect(result.current.getCourse('course')?.items[0].publicId).toBe('lesson-item');
   expect(result.current.resources.map(item => item.key)).toEqual(['homework:7']);
-  expect(result.current.getHomeworkPath(7, 'course', 'item')).toBe('/app/schools/school/homework/homework-guid?course=course&item=item');
+  expect(result.current.getHomeworkPath(7, 'course', 'item')).toBe('/app/homework/homework-guid?course=course&item=item');
   expect(result.current.getHomeworkPath(99, 'course', 'item')).toBeNull();
   expect(await result.current.getMaterial('course', 'item')).toBeInstanceOf(Blob);
 });

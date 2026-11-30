@@ -2,14 +2,8 @@ import type { Theme } from '@mui/material/styles';
 
 export const styles = {
   container: {
-    margin: {
-      xs: '0 -1rem -1rem',
-      md: '0 -2.25rem -2rem',
-    },
-    height: {
-      xs: 'calc(100vh - 5rem)',
-      md: 'calc(100vh - 88px)',
-    },
+    flex: 1,
+    minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
     boxSizing: 'border-box',
@@ -26,16 +20,6 @@ export const styles = {
     flexDirection: 'column',
     borderRight: (theme: Theme) => `1px solid ${theme.palette.divider}`,
     height: '100%',
-  },
-  sidebarHeader: {
-    padding: (theme: Theme) => theme.spacing(2),
-    borderBottom: (theme: Theme) => `1px solid ${theme.palette.divider}`,
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sidebarTitle: {
-    fontWeight: 700,
   },
   tabsContainer: {
     borderBottom: (theme: Theme) => `1px solid ${theme.palette.divider}`,

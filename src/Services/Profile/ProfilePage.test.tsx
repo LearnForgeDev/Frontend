@@ -1,3 +1,4 @@
+import WorkspaceFrame from '@/Services/AppShell/components/WorkspaceFrame/WorkspaceFrame';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -36,7 +37,7 @@ function renderProfile(profileReturnTo?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>
     <MemoryRouter initialEntries={[{ pathname: '/app/profile', state: { profileReturnTo } }]}>
-      <CurrentPath /><ProfilePage />
+      <CurrentPath /><WorkspaceFrame><ProfilePage /></WorkspaceFrame>
     </MemoryRouter>
   </QueryClientProvider>);
 }
@@ -62,9 +63,9 @@ describe('Profile actions and school scope', () => {
     await waitFor(() => expect(screen.getByText(event.title)).toBeTruthy());
     expect(mocks.listEvents).toHaveBeenCalledWith(teacher.schoolPublicId);
     fireEvent.click(screen.getByRole('button', { name: 'Открыть в календаре' }));
-    expect(screen.getByTestId('current-path').textContent).toBe('/app/schools/teacher-school/schedule?eventId=event');
-    fireEvent.click(screen.getByRole('button', { name: 'Создать занятие' }));
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/schedule?eventId=event');
     expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe(teacher.schoolPublicId);
+    fireEvent.click(screen.getByRole('button', { name: 'Создать занятие' }));
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -118,16 +119,16 @@ describe('Profile actions and school scope', () => {
   });
 
   it('returns to the saved in-app page including its query and fragment', () => {
-    renderProfile('/app/schools/student-school/lessons?view=recent#lesson');
+    renderProfile('/app/lessons?view=recent#lesson');
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
-    expect(screen.getByTestId('current-path').textContent).toBe('/app/schools/student-school/lessons?view=recent#lesson');
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/lessons?view=recent#lesson');
   });
 
   it.each([undefined, 'https://outside.invalid', '//outside.invalid/app', '/app/profile?view=private'])('uses a confirmed school fallback for direct or invalid return entry %s', (returnPath) => {
     useGlobalContext.getState().auth.setActiveSchoolPublicId(student.schoolPublicId);
     renderProfile(returnPath);
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
-    expect(screen.getByTestId('current-path').textContent).toBe('/app/schools/student-school/today');
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/today');
   });
 
   it('returns a user without schools through the app entry route', () => {

@@ -1,4 +1,5 @@
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
+import { Alert, Box, Button } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { useNavigate } from 'react-router-dom';
 import { useSchoolSelection } from '@/Services/Schools/hooks/useSchoolSelection';
@@ -9,20 +10,13 @@ export default function SchoolsPage() {
   const navigate = useNavigate();
   const { school, schoolsQuery, selectSchool } = useSchoolSelection();
 
+  useHeader({
+    title: 'Мои школы',
+    actions: <Button data-testid="school-add" variant="contained" startIcon={<AddRoundedIcon />} onClick={() => navigate('/onboarding')}>Добавить школу</Button>,
+  });
+
   return (
     <Box sx={S.pageSx}>
-      <Box sx={S.headerSx}>
-        <Box>
-          <Typography component="h1" sx={S.titleSx}>Мои школы</Typography>
-          <Typography sx={S.descriptionSx}>
-            Выберите рабочее пространство или присоединитесь к новой школе.
-          </Typography>
-        </Box>
-        <Button data-testid="school-add" variant="contained" startIcon={<AddRoundedIcon />} onClick={() => navigate('/onboarding')}>
-          Добавить школу
-        </Button>
-      </Box>
-
       {schoolsQuery.isError && (
         <Alert
           severity="error"

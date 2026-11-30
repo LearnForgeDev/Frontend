@@ -1,3 +1,4 @@
+vi.mock('@/Services/Schools/hooks/useSchoolId', () => ({ useSchoolId: () => 'school' }));
 import { createElement } from 'react';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -10,7 +11,6 @@ vi.mock('@/Endpoints', () => ({
     getFileUrl: () => '/protected/image',
   },
 }));
-vi.mock('react-router-dom', () => ({ useParams: () => ({ schoolPublicId: 'school' }) }));
 vi.mock('@lexical/react/LexicalComposerContext', () => ({
   useLexicalComposerContext: () => [{ update: (callback: () => void) => callback() }],
 }));

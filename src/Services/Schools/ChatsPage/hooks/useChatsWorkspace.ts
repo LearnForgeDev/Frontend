@@ -1,5 +1,5 @@
 export type { ChatsWorkspaceState } from './useChatsWorkspace.type';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useToast } from '@/Storage/useToastStore';
 import { getIsMobileDevice } from '@/Assets/device.utils';
 import type { ChatThread, ChatType } from '@/Services/Chat/Chat.type';
@@ -11,22 +11,32 @@ import { isChatGroupNameValid } from '../validation/chatGroup';
 export function useChatsWorkspace(schoolPublicId: string) {
   const chats = useChats(schoolPublicId);
   const toast = useToast();
-  const [activeTab, setActiveTab] = useState<ChatType>('branch');
-  const [activeReference, setActiveReference] = useState<{ id: string; type: ChatType } | null>(null);
+  const [selectedTab, setTab] = useState<ChatType>('branch');
+  const [branchId, setBranchId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ChatType | null>(null);
   const [groupName, setGroupName] = useState('');
   const [groupDesc, setGroupDesc] = useState('');
   const [selectedMember, setSelectedMember] = useState<MemberDto | null>(null);
-  const openThread = (thread: ChatThread) => setActiveReference({ id: thread.id, type: thread.type });
-  const openRequestedThread = useCallback((thread: ChatThread) => {
-    setActiveTab('direct');
-    setActiveReference({ id: thread.id, type: thread.type });
-  }, []);
-  const directThreads = chats.direct.threads;
-  useRequestedDirectChat({ directThreads, onOpenThread: openRequestedThread });
-  const activeThreads = activeReference?.type === 'direct' ? directThreads : chats.branchThreads;
-  const activeThread = activeThreads.find(thread => thread.id === activeReference?.id) ?? null;
-  const currentThreads = activeTab === 'branch' ? chats.branchThreads : directThreads;
+  const direct = useRequestedDirectChat(chats.direct.threads);
+  const activeTab = direct.recipient ? 'direct' : selectedTab;
+  const activeThread = direct.recipient ? direct.thread ?? null : chats.branchThreads.find(item => item.id === branchId) ?? null;
+  const closeThread = () => {
+    setTab(activeTab);
+    setBranchId(null);
+    direct.selectRecipient(null);
+  };
+  const setActiveTab = (tab: ChatType) => {
+    if (tab !== activeTab) {
+      closeThread();
+      setTab(tab);
+    }
+  };
+  const openThread = (thread: ChatThread) => {
+    setTab(thread.type);
+    setBranchId(thread.type === 'branch' ? thread.id : null);
+    direct.selectRecipient(thread.type === 'direct' ? thread.id : null);
+  };
+  const currentThreads = activeTab === 'branch' ? chats.branchThreads : chats.direct.threads;
   const currentList = activeTab === 'branch' ? chats : chats.direct;
 
   const createGroup = async () => {
@@ -35,7 +45,9 @@ export function useChatsWorkspace(schoolPublicId: string) {
     }
     try {
       const branch = await chats.createBranch({ name: groupName.trim(), description: groupDesc.trim() });
-      setActiveReference({ id: branch.publicId, type: 'branch' });
+      setTab('branch');
+      setBranchId(branch.publicId);
+      direct.selectRecipient(null);
       setGroupName('');
       setGroupDesc('');
       setDialog(null);
@@ -45,7 +57,7 @@ export function useChatsWorkspace(schoolPublicId: string) {
     }
   };
   const createDirect = () => {
-    const thread = directThreads.find(item => item.id === selectedMember?.userPublicId);
+    const thread = chats.direct.threads.find(item => item.id === selectedMember?.userPublicId);
     if (!thread) {
       return;
     }
@@ -63,6 +75,6 @@ export function useChatsWorkspace(schoolPublicId: string) {
     dialog, openDialog: () => setDialog(activeTab), closeDialog: () => setDialog(null),
     groupName, setGroupName, groupDesc, setGroupDesc, selectedMember, setSelectedMember,
     canCreateGroup: isChatGroupNameValid(groupName) && !chats.isCreatingBranch,
-    createGroup, createDirect, closeThread: () => setActiveReference(null),
+    createGroup, createDirect, closeThread,
   };
 }

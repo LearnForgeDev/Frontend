@@ -67,21 +67,26 @@ the [React Router guidance](https://reactrouter.com/api/hooks/useNavigate#return
 Introducing a data router requires revisiting that contract rather than hiding an
 asynchronous navigation result.
 
-The school identifier in the route selects the resource scope. Membership guards
-control entry into that school's workspace, and capability guards limit teaching
-screens. Failed membership reads remain distinct from a confirmed empty school list.
+Schools owns the account-keyed local storage selection. Each open workspace tab
+keeps its confirmed school when another tab updates that preference. Route guards
+validate that selection against live memberships before mounting services. Shared
+detail addresses carry an opaque resource token. The backend verifies the current
+reader's access and returns the owning school before the frontend switches scope.
+Capability guards limit teaching screens. Failed membership reads remain distinct from a confirmed empty school list.
 Browser-only editors and external clients load when their owning feature is active.
 
-The app shell owns service gutters and sidebar/mobile navigation. It has no global
-top header. Profile and school selection remain in navigation. Service roots reuse
-shared gutters; calendar and article routes use a full-height workspace canvas.
+The authenticated shell owns the page header and scrollable content area. A service
+registers its title, back destination and actions through `useHeader`. It can opt
+into page padding. Page-specific state and permission checks remain in the service.
+Profile and school selection remain accessible from desktop and mobile navigation.
 
 ## State ownership
 
 | State | Current owner |
 | --- | --- |
 | Durable accounts, memberships, and business records | Backend services |
-| Browser identity, roles, decoded token expiry, and selected school | Global auth store |
+| Browser identity, roles and decoded token expiry | Global auth store |
+| Confirmed active school | School selection hook, backed by account-keyed local storage |
 | Session restoration, current credentials, and recovery status | Session query and user context, backed by the persisted browser session |
 | Loaded lessons, events, files, and conversations | Query caches observed through feature hooks |
 | Courses, program items, audiences, progress and authorized reader content | Account/school-scoped Redux domain state behind public course hooks |
@@ -92,7 +97,7 @@ shared gutters; calendar and article routes use a full-height workspace canvas.
 | Navigation and history | Next.js, with nested route matching through React Router |
 
 The current implementation combines query caches, global state, contexts, and local
-persistence. Selected school is still stored alongside auth identity. Session query
+persistence. The session restore imports the legacy active-school field into school storage. Session query
 scope is replaced when the account changes, and session-aware endpoint caches clear
 on identity changes. Local lesson drafts remain associated with their original owner.
 
@@ -131,7 +136,7 @@ administrative authentication rather than the ordinary user's school role.
 
 Account-level pages must choose school-scoped reads from confirmed memberships.
 Shared schedule reads accept an explicit school, including an empty value that
-disables fetching; school-route callers retain their route scope. Profile event
+disables fetching; school-route callers use the confirmed selection. Profile event
 creation installs the chosen school before reusing the existing scheduling form.
 
 ## Lessons, files, and drafts

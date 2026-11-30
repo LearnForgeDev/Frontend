@@ -47,7 +47,8 @@ export function useRestoreSession() {
         if (!restoredUser) {
           return clearInvalidSession();
         }
-        const user = { ...restoredUser, activeSchoolPublicId: identity.activeSchoolPublicId };
+        const user = { ...restoredUser, activeSchoolPublicId: confirmedIdentity?.userPublicId === restoredUser.userPublicId
+          ? identity.activeSchoolPublicId : undefined };
         useGlobalContext.getState().auth.setUser(user);
         return user;
       } catch (error) {

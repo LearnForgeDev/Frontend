@@ -8,9 +8,17 @@ The route requires teaching capability.
 
 ## Behavior and rules
 
-The roster displays names, contact information and group labels from backend data.
+The roster displays names, contact information and group labels from backend data. On phones, groups sit below the student’s name and email so the message button stays visible.
 Opening chat uses the student's public ID; an unresolved ID disables the action.
-Loading, empty roster and failed loading are distinct states.
+Loading, empty roster and failed loading are distinct states. If group loading fails, the roster remains available and offers a retry beside its filters.
+
+The roster opens first. Invitations are a separate tab and the shared header opens
+invite creation. Name/email search combines with one searchable group filter.
+Multiple group selections match any selected group. “Без группы” matches confirmed
+empty membership only. Names accompany the group colors in both the picker and
+roster. Teachers and owners set school-wide group colors from the managed palette.
+Existing groups display a stable default based on their public ID. Clients omitting
+the optional color keep the stored value.
 
 Teachers and owners can create and rename school groups and replace their member
 lists. The backend accepts active school members with tenant records. Changes
@@ -39,7 +47,7 @@ Role-specific invitation rights must be verified on the backend; `canTeach` alon
 does not authorize every invitation operation.
 If group reads fail, the panel offers retry. Failed writes keep form inputs.
 Group writes update the originating school's account-scoped cache. Before
-replacing a group, the browser checks that the name and membership still match
+replacing a group, the browser checks that the name, color and membership still match
 the values shown when the editor opened. If they differ, the user must reopen
 the editor. The current API has no version check at write time, so simultaneous
 writes can still conflict between the read and the update.

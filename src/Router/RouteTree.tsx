@@ -60,10 +60,8 @@ export const routes: RouteObject[] = [
           { path: 'schools', element: <SchoolsPage /> },
           { path: 'profile', element: <ProfilePage /> },
           {
-            path: 'schools/:schoolPublicId',
             element: <SchoolAccessGuard />,
             children: [
-              { index: true, element: <Navigate to="today" replace /> },
               { path: 'today', element: <TodayPage /> },
               { path: 'lessons', element: <LessonsPage /> },
               { path: 'courses', element: <CoursesPage /> },
@@ -93,6 +91,7 @@ export const routes: RouteObject[] = [
       { path: '/onboarding', element: <OnboardingPage /> },
       { path: '/onboarding/waiting/:requestPublicId', element: <WaitingConfirmationPage /> },
       { path: '/admin', element: <Navigate to="/app" replace /> },
+      { path: '/app/schools/:schoolPublicId/*', element: <LegacySchoolRedirect /> },
       { path: '/admin/schools/:schoolPublicId/*', element: <LegacySchoolRedirect /> },
       { path: '/profile', element: <Navigate to="/app/profile" replace /> },
       { path: '/Lessons', element: <Navigate to="/app" replace /> },

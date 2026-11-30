@@ -3,10 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useSchoolId } from '@/Services/Scheduling/hooks/useSchoolId/useSchoolId';
 import type { ScheduleEvent } from '@/Services/Scheduling/Scheduling.type';
 
-/**
- * Navigates to the embedded CallsPage (/app/schools/:schoolPublicId/calls?room=...)
- * for a schedule event room instead of opening an external window.
- */
 export function useJoinMeeting(): UseMutationResult<void, Error, ScheduleEvent> {
   const schoolPublicId = useSchoolId();
   const navigate = useNavigate();
@@ -21,7 +17,7 @@ export function useJoinMeeting(): UseMutationResult<void, Error, ScheduleEvent> 
         title: event.title,
       });
 
-      navigate(`/app/schools/${schoolPublicId}/calls?${searchParams.toString()}`);
+      navigate(`/app/calls?${searchParams.toString()}`);
     },
   });
 }

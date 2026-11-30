@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import type { GroupColor } from '@/Endpoints/students/students.contract.type';
+import { GROUP_COLORS, GROUP_COLOR_KEYS, groupColor } from '../../utils/groupColor.utils';
 import { isAxiosError } from 'axios';
 import type { StudentGroupDialogProps } from './StudentGroupDialog.type';
 
 export default function StudentGroupDialog({ action, members, isWriting, onSave, onDelete, onClose }: StudentGroupDialogProps) {
   const [name, setName] = useState(action.group.name);
+  const [color, setColor] = useState(groupColor(action.group));
   const [memberIds, setMemberIds] = useState(action.group.memberPublicIds);
   const [error, setError] = useState('');
   const deleting = action.kind === 'delete';
@@ -22,7 +25,7 @@ export default function StudentGroupDialog({ action, members, isWriting, onSave,
       if (action.kind === 'delete') {
         await onDelete(action.group.publicId);
       } else {
-        const group = { ...action.group, name: name.trim(), memberPublicIds: memberIds };
+        const group = { ...action.group, name: name.trim(), color, memberPublicIds: memberIds };
         const saved = await onSave(action.kind === 'edit' ? { kind: 'edit', group, original: action.group } : { kind: 'create', group });
         if (!saved) {
           setError('Группа изменилась. Закройте окно и откройте её снова.');
@@ -55,6 +58,9 @@ export default function StudentGroupDialog({ action, members, isWriting, onSave,
                   disabled={isWriting}
                   slotProps={{ htmlInput: { maxLength: 100 } }}
                 />
+                <TextField select label="Цвет группы" value={color} disabled={isWriting} onChange={event => setColor(event.target.value as GroupColor)}>
+                  {GROUP_COLOR_KEYS.map(key => <MenuItem key={key} value={key}><span style={{ color: GROUP_COLORS[key].value }}>●</span>  {GROUP_COLORS[key].label}</MenuItem>)}
+                </TextField>
                 <Autocomplete
                   multiple
                   options={members}

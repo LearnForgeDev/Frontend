@@ -47,7 +47,7 @@ function renderCall(room = 'room-one', school = 'school') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   clients.add(client);
   const wrapper = ({ children }: PropsWithChildren) => createElement(QueryClientProvider, { client },
-    createElement(MemoryRouter, { initialEntries: [`/app/schools/${school}/calls?room=${room}&title=Lesson`] }, children));
+    createElement(MemoryRouter, { initialEntries: [`/app/calls?room=${room}&title=Lesson`] }, children));
   const hook = renderHook(({ schoolId }) => ({ ...useCallSession(schoolId), location: useLocation() }), { wrapper, initialProps: { schoolId: school } });
   hook.result.current.containerRef.current = document.createElement('div');
   hook.result.current.pageRef.current = document.createElement('div');
@@ -110,7 +110,7 @@ describe('Meeting authorization, recovery and client disposal', () => {
     expect(hook.result.current.isInviteDialogOpen).toBe(false);
     const container = hook.result.current.containerRef.current;
     act(() => emit('videoConferenceLeft'));
-    expect(hook.result.current.location.pathname).toBe('/app/schools/school/today');
+    expect(hook.result.current.location.pathname).toBe('/app/today');
     expect(api.dispose).toHaveBeenCalledOnce();
     expect(container?.childNodes.length).toBe(0);
     act(() => emit('customToolbarButtonClicked', { id: CUSTOM_INVITE_BUTTON_ID }));
@@ -126,7 +126,7 @@ describe('Meeting authorization, recovery and client disposal', () => {
     act(() => result.current.closeInvite());
     act(() => result.current.close());
     expect(result.current.location.search).toBe('');
-    expect(result.current.location.pathname).toBe('/app/schools/school/calls');
+    expect(result.current.location.pathname).toBe('/app/calls');
   });
 
   it('retries failed authorization and rejects a response without a room name', async () => {
@@ -201,6 +201,6 @@ describe('Meeting authorization, recovery and client disposal', () => {
     expect(mocks.toast).toHaveBeenCalledWith(CALL_FULLSCREEN_ERROR, 'error');
     expect(result.current.isConnected).toBe(true);
     act(() => emit('videoConferenceLeft'));
-    await waitFor(() => expect(result.current.location.pathname).toBe('/app/schools/school/today'));
+    await waitFor(() => expect(result.current.location.pathname).toBe('/app/today'));
   });
 });

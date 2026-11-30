@@ -1,17 +1,17 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import type { UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
 import { getSchoolCapabilities } from '@/Services/AppShell/utils/getSchoolCapabilities';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import { readStoredSchool } from '../schools.storage';
 import { resolveSchoolSelection } from '../schools.selection';
 import { useMySchools } from './useMySchools';
 
 export function useSchoolSelection() {
-  const { schoolPublicId: routeSchoolPublicId } = useParams<{ schoolPublicId: string }>();
-  const activeSchoolPublicId = useGlobalContext(state => state.auth.user?.activeSchoolPublicId);
+  const user = useGlobalContext(state => state.auth.user);
   const setActiveSchoolPublicId = useGlobalContext(state => state.auth.setActiveSchoolPublicId);
   const schoolsQuery = useMySchools();
   const navigate = useNavigate();
-  const school = resolveSchoolSelection({ schools: schoolsQuery.data ?? [], routeSchoolPublicId, activeSchoolPublicId });
+  const school = resolveSchoolSelection({ schools: schoolsQuery.data ?? [], activeSchoolPublicId: user?.activeSchoolPublicId });
 
   const rememberCurrentSchool = () => {
     if (school) {
@@ -25,8 +25,8 @@ export function useSchoolSelection() {
       return;
     }
     setActiveSchoolPublicId(confirmedSchool.schoolPublicId);
-    const path = `/app/schools/${encodeURIComponent(confirmedSchool.schoolPublicId)}/today`;
-    if (confirmedSchool.schoolPublicId !== school?.schoolPublicId) {
+    const path = '/app/today';
+    if (user && confirmedSchool.schoolPublicId !== school?.schoolPublicId && readStoredSchool(user.userPublicId) === confirmedSchool.schoolPublicId) {
       window.location.assign(path);
       return;
     }

@@ -45,7 +45,8 @@ describe('Права доступа и формы', () => {
   it('изменение школы сохраняет токены сессии', () => {
     localStorage.setItem('user_identity', JSON.stringify({ jwtToken: 'jwt', refreshToken: 'refresh', exp: 123 }));
     persistActiveSchool({ userPublicId: 'user', userName: 'Ученик', roles: [], activeSchoolPublicId: 'school' });
-    expect(JSON.parse(localStorage.getItem('user_identity')!)).toMatchObject({ jwtToken: 'jwt', refreshToken: 'refresh', exp: 123, activeSchoolPublicId: 'school' });
+    expect(JSON.parse(localStorage.getItem('user_identity')!)).toMatchObject({ jwtToken: 'jwt', refreshToken: 'refresh', exp: 123 });
+    expect(localStorage.getItem('learnforge.school.user')).toBe('school');
     localStorage.clear();
   });
 });

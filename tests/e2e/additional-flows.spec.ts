@@ -1,3 +1,4 @@
+import { chooseScheduleView } from './schedule-view.utils';
 import { test, expect } from './fixtures';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import { createLesson, openLessonEditor, saveLesson, uniqueName, readJson, uploadFile } from './flows.utils';
@@ -18,7 +19,7 @@ test('SCHEDULE-04 COMMON-04: свободный слот задаёт дату �
     };
   });
   await page.goto(`${SCHOOL_PATH}/schedule`);
-  await page.getByRole('button', { name: 'Неделя', exact: true }).click();
+  await chooseScheduleView(page, 'Неделя');
   const slot = page.getByTestId('schedule-calendar').getByTestId(selectedDate.slotId);
   await expect(slot).toHaveCount(1);
   await slot.click();

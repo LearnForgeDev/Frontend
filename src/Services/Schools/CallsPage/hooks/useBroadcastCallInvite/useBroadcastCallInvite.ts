@@ -1,3 +1,5 @@
+import { createSchoolLink } from '@/Endpoints/SchoolLinks/schoolLinks';
+import { callInviteUrl } from '@/Services/Schools/schools.links';
 import type { BroadcastCallInviteParams } from './useBroadcastCallInvite.type';
 import { HubConnectionBuilder } from '@microsoft/signalr';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -8,7 +10,7 @@ import { RECONNECT_DELAYS_MS } from '@/Services/Chat/Chat.const';
 import config from '../../../../../config';
 import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
 import { CALL_INVITE_EMPTY_SUBTITLE, CALL_INVITE_EMPTY_TITLE, CALL_INVITE_ERROR_SUBTITLE, CALL_INVITE_ERROR_TITLE, CALL_INVITE_SUCCESS_TITLE } from './useBroadcastCallInvite.const';
-import { createCallInviteMessage, createCallInviteUrl, getCallInviteRecipients } from './useBroadcastCallInvite.utils';
+import { createCallInviteMessage, getCallInviteRecipients } from './useBroadcastCallInvite.utils';
 
 const logger = createDebugger('useBroadcastCallInvite');
 
@@ -47,7 +49,8 @@ export function useBroadcastCallInvite(schoolPublicId: string) {
         return 0;
       }
 
-      const inviteUrl = createCallInviteUrl(schoolPublicId, room, title);
+      const link = await createSchoolLink(schoolPublicId, `call/${room}`);
+      const inviteUrl = callInviteUrl(link.id, room, title);
       const inviteMessage = createCallInviteMessage(title, inviteUrl);
       const results = await Promise.allSettled(
         recipients.map((recipient) => sendDirectInvite(schoolPublicId, recipient.userPublicId, inviteMessage)),

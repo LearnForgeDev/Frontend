@@ -12,9 +12,11 @@ import { styles } from './SchedulePage.styles';
 
 export function SchedulePageContent() {
   const page = useSchedulePage();
+  const { summaryEvent } = page;
   return (
     <Box sx={styles.root} data-testid="schedule-workspace">
       <ScheduleHeader canManage={page.canManage} onCreate={page.openCreate} />
+      <Box sx={styles.body}>
       {page.isLinkUnavailable && <Alert severity="info" onClose={page.dismissLink}>{UNAVAILABLE_EVENT_TEXT}</Alert>}
       {page.isError ? (
         <Alert severity="error" action={<Button color="inherit" onClick={() => { void page.refetch(); }}>{RETRY_BUTTON_TEXT}</Button>}>{ERROR_ALERT_TEXT}</Alert>
@@ -27,14 +29,17 @@ export function SchedulePageContent() {
               <Box sx={styles.list}><ScheduleEventList events={page.agendaEvents} dateLabel={page.agendaDateLabel} onSelectEvent={page.gridProps.onSelectEvent} /></Box>
             ) : <Box sx={styles.list}><ScheduleEventList events={page.weekAgendaEvents} dateLabel="Занятия на неделю" emptyText="На эту неделю занятий нет." onSelectEvent={page.gridProps.onSelectEvent} /></Box>}
           </Box>
-          {page.summaryEvent && (
+          {summaryEvent && (
             <>
               <Divider />
-              <SelectedScheduleEvent event={page.summaryEvent} canManage={page.canManage} onOpen={page.openDetails} onEdit={page.openEdit} onDelete={page.requestDelete} />
+              {page.isOpeningDetails && <Alert severity="info" role="status">Открываем занятие…</Alert>}
+              {page.openDetailsFailed && <Alert severity="error" action={<Button onClick={() => page.openDetails(summaryEvent.id)}>Повторить</Button>}>Не удалось открыть занятие.</Alert>}
+              <SelectedScheduleEvent event={summaryEvent} canManage={page.canManage} onOpen={page.openDetails} onEdit={page.openEdit} onDelete={page.requestDelete} />
             </>
           )}
         </Box>
       )}
+      </Box>
       <EventDetailModal event={page.selectedEvent} canManage={page.canManage} isDeleting={page.isDeleting} onClose={page.closeDetails} onEdit={page.openEdit} onDelete={page.requestDelete} />
       {page.dialog?.type === 'create' && <CreateEventModal initialDate={page.dialog.date} initialStartTime={page.dialog.startTime} initialEndTime={page.dialog.endTime} onClose={page.closeDialog} />}
       {page.dialog?.type === 'edit' && page.dialogEvent && <CreateEventModal event={page.dialogEvent} onClose={page.closeDialog} />}

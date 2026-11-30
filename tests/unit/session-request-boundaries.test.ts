@@ -51,10 +51,12 @@ it('accepts an identical sibling refresh while preserving the latest selected sc
   const request = client.get('/private');
   await waitFor(() => expect(refreshToken).toHaveBeenCalledOnce());
   const rotated = makeIdentity('sibling-rotation');
-  useGlobalContext.getState().auth.setUser({ ...rotated, activeSchoolPublicId: 'latest-school' });
+  useGlobalContext.getState().auth.setActiveSchoolPublicId('latest-school');
+  useGlobalContext.getState().auth.setUser(rotated);
   refresh.resolve(rotated);
   await expect(request).resolves.toMatchObject({ status: 200 });
-  expect(storedIdentity()).toMatchObject({ refreshToken: rotated.refreshToken, activeSchoolPublicId: 'latest-school' });
+  expect(storedIdentity().refreshToken).toBe(rotated.refreshToken);
+  expect(localStorage.getItem(`learnforge.school.${rotated.userPublicId}`)).toBe('latest-school');
 });
 
 it('does not replay an old request after a different account receives its unauthorized response', async () => {

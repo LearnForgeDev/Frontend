@@ -1,10 +1,12 @@
+import { createSchoolLink } from '@/Endpoints/SchoolLinks/schoolLinks';
+import { callInviteUrl } from '@/Services/Schools/schools.links';
 import type { UseCreateChatCallInviteParams } from './useCreateChatCallInvite.type';
 import { useMutation } from '@tanstack/react-query';
 import { useToast } from '@/Storage/useToastStore';
 
 import { useCreateCall } from '@/Services/Schools/CallsPage/hooks/useCreateCall';
 import { CHAT_CALL_CREATE_ERROR_SUBTITLE, CHAT_CALL_CREATE_ERROR_TITLE } from './useCreateChatCallInvite.const';
-import { createChatCallInviteMessage, createChatCallInviteUrl, createChatCallRoomName, createChatCallTitle } from './useCreateChatCallInvite.utils';
+import { createChatCallInviteMessage, createChatCallRoomName, createChatCallTitle } from './useCreateChatCallInvite.utils';
 
 export function useCreateChatCallInvite({ thread, sendMessage }: UseCreateChatCallInviteParams) {
   const createCall = useCreateCall({
@@ -20,9 +22,10 @@ export function useCreateChatCallInvite({ thread, sendMessage }: UseCreateChatCa
 
     const room = createChatCallRoomName(thread);
     const title = createChatCallTitle(thread.name);
-    const inviteUrl = createChatCallInviteUrl(thread.schoolPublicId, room, title);
 
     await createCall.mutateAsync({ schoolPublicId: thread.schoolPublicId, room });
+    const link = await createSchoolLink(thread.schoolPublicId, `call/${room}`);
+    const inviteUrl = callInviteUrl(link.id, room, title);
     await sendMessage(createChatCallInviteMessage(title, inviteUrl));
   }, onError: () => toast.error(CHAT_CALL_CREATE_ERROR_SUBTITLE) });
 

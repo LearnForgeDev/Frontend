@@ -45,7 +45,8 @@ export function useWaitingConfirmation(requestPublicId?: string) {
 
     const redirectTimer = window.setTimeout(() => {
       clearSchoolRequestPointer(userPublicId, requestPublicId);
-      navigate(`/app/schools/${approvedSchool.schoolPublicId}/today`, {
+      useGlobalContext.getState().auth.setActiveSchoolPublicId(approvedSchool.schoolPublicId);
+      navigate('/app/today', {
         replace: true,
       });
     }, APPROVAL_REDIRECT_DELAY_MS);

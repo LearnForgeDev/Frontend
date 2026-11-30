@@ -8,7 +8,7 @@ export const styles = {
     display: 'flex',
     flexDirection: 'column',
     width: '100%',
-    height: 'calc(100vh - 64px)',
+    flex: 1,
     minHeight: 0,
     boxSizing: 'border-box',
     backgroundColor: (theme: Theme) => theme.palette.background.default,
@@ -76,7 +76,7 @@ export const styles = {
     flexShrink: 0,
     flexWrap: 'wrap',
   },
-  callHeaderBar: (isFullscreen: boolean) => ({
+  fullscreenToolbar: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -86,28 +86,24 @@ export const styles = {
     border: (theme: Theme) => `1px solid ${theme.palette.divider}`,
     borderBottom: 'none',
     flexShrink: 0,
-    position: isFullscreen ? 'absolute' : 'relative',
+    position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     zIndex: 2,
-    transform: isFullscreen ? `translateY(calc(-100% + ${FULLSCREEN_HEADER_HOVER_STRIP}))` : 'translateY(0)',
-    opacity: isFullscreen ? 0.96 : 1,
+    transform: `translateY(calc(-100% + ${FULLSCREEN_HEADER_HOVER_STRIP}))`,
+    opacity: 0.96,
     transition: FULLSCREEN_HEADER_TRANSITION,
-    boxShadow: isFullscreen ? (theme: Theme) => theme.shadows[4] : 'none',
-    ...(isFullscreen
-      ? {
-          '&:hover': {
-            transform: 'translateY(0)',
-            opacity: 1,
-          },
-        }
-      : {}),
+    boxShadow: (theme: Theme) => theme.shadows[4],
+    '&:hover, &:focus-within': {
+      transform: 'translateY(0)',
+      opacity: 1,
+    },
     '@media (max-width: 640px)': {
       alignItems: 'stretch',
       flexDirection: 'column',
     },
-  }),
+  },
   jitsiContainer: {
     flexGrow: 1,
     width: '100%',

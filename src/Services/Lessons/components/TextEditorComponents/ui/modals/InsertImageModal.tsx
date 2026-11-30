@@ -1,3 +1,4 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import type { DragEvent, ChangeEvent } from 'react';
 import { Modal } from '@/Assets/Components/Modal/Modal';
 import { useState } from 'react';
@@ -5,13 +6,12 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $getSelection, $insertNodes, $isRangeSelection } from 'lexical';
 import { $createImageNode } from '../../nodes/ImageNode.tsx';
 import { filesEndpoints } from '@/Endpoints';
-import { useParams } from 'react-router-dom';
 import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
 const logger = createDebugger('InsertImageModal');
 
 export default function InsertImageModal({onClose}: {onClose: () => void}) {
   const [editor] = useLexicalComposerContext();
-  const { schoolPublicId } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
   const [imageUrl, setImageUrl] = useState("");
   const [imageUrlError, setImageUrlError] = useState("");
   const [isDragging, setIsDragging] = useState(false);

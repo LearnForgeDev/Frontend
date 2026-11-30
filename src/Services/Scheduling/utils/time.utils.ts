@@ -5,11 +5,12 @@ import type { ScheduleEvent } from '@/Services/Scheduling/Scheduling.type';
 
 const MS_PER_MINUTE = 60_000;
 
+export function formatEventTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
 export function formatEventTimeRange(startIso: string, endIso: string): string {
-  const opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false };
-  const start = new Date(startIso).toLocaleTimeString([], opts);
-  const end = new Date(endIso).toLocaleTimeString([], opts);
-  return `${start} – ${end}`;
+  return `${formatEventTime(startIso)} – ${formatEventTime(endIso)}`;
 }
 
 export function formatEventFullDateTime(startIso: string, endIso: string): string {

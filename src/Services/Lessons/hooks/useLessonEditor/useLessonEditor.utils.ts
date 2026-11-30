@@ -1,4 +1,5 @@
 import type { SerializedDocument } from '@lexical/file';
+import type { ArticleDocument } from '../../articlePreview.content.type';
 import type { SerializedEditorState } from 'lexical';
 import type { LessonDraft, LessonDraftScope } from './useLessonEditor.type';
 import {
@@ -73,10 +74,20 @@ export const writeLessonDraft = (
 
 export const removeLessonDraft = (scope: LessonDraftScope): void => localStorage.removeItem(getLessonDraftKey(scope));
 
-export const clearSavedLessonDraft = (scope: LessonDraftScope, document: SerializedDocument): void => {
+const draftContent = (document: ArticleDocument) => JSON.stringify([document.editorState, document.card]);
+
+export const finishLessonDraftPublication = (
+  scope: LessonDraftScope, submitted: LessonDraft, latest: ArticleDocument, publishedStorageKey?: string,
+): void => {
   const draft = readLessonDraft(scope);
-  if (draft && JSON.stringify(draft.document.editorState) === JSON.stringify(document.editorState)) {
+  if (!draft || draft.storageKey !== submitted.storageKey) {
+    return;
+  }
+  const persisted = draftContent(draft.document);
+  if (persisted === draftContent(submitted.document)) {
     removeLessonDraft(scope);
+  } else if (latest !== submitted.document && persisted === draftContent(latest)) {
+    writeLessonDraft(scope, latest, publishedStorageKey);
   }
 };
 

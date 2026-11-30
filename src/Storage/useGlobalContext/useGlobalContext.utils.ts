@@ -1,34 +1,16 @@
-import type { StoredUserIdentity } from './useGlobalContext.utils.type';
 import type { UserIdentity } from '@/Assets/Types/commonTypes';
 import type { User } from './useGlobalContext';
-
+import { schoolStorageKey } from '@/Services/Schools/schools.storage';
 import { USER_STORAGE_KEY } from '../UserContext/UserContext.const';
 
-const getStoredUserIdentity = (): StoredUserIdentity => {
-  try {
-    const storedIdentity = localStorage.getItem(USER_STORAGE_KEY);
-    return storedIdentity ? JSON.parse(storedIdentity) as StoredUserIdentity : {};
-  } catch {
-    return {};
+export const persistActiveSchool = (user: User): void => {
+  if (user.activeSchoolPublicId) {
+    localStorage.setItem(schoolStorageKey(user.userPublicId), user.activeSchoolPublicId);
   }
 };
 
-export const persistActiveSchool = (user: User): void => {
-  const storedIdentity = getStoredUserIdentity();
-
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
-    ...storedIdentity,
-    ...user,
-    userRoles: storedIdentity.userRoles ?? user.roles,
-  }));
-};
-
-export const persistUserIdentity = (
-  userIdentity: UserIdentity,
-  activeSchoolPublicId?: string,
-): void => {
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
-    ...userIdentity,
-    activeSchoolPublicId,
-  }));
+export const persistUserIdentity = (identity: UserIdentity): void => {
+  const session = { ...identity };
+  delete session.activeSchoolPublicId;
+  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(session));
 };

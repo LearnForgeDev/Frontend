@@ -1,5 +1,6 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useTodayClock } from '../useTodayClock/useTodayClock';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useSchools } from '@/Services/AdminPanel/SchoolsPage/hooks/useSchools';
 import { useLessons } from '@/Services/Lessons/hooks/useLessons/useLessons';
@@ -10,13 +11,12 @@ import { getSchoolCapabilities } from '@/Services/AppShell/utils/getSchoolCapabi
 import {
   formatTodayDate,
   getRecentLessons,
-  getTodayEvents,
   getUpcomingEvent,
 } from '../../TodayPage.utils';
 
 export const useTodayPage = () => {
   const navigate = useNavigate();
-  const { schoolPublicId = '' } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
   const userName = useGlobalContext((state) => state.auth.user?.userName);
   const { data: schools } = useSchools();
   const schedule = useScheduleEvents();
@@ -47,19 +47,23 @@ export const useTodayPage = () => {
     isSchoolSummaryError: studentsQuery.isError,
     isCreatingLesson: isCreating,
     upcomingEvent: getUpcomingEvent(schedule.events, now),
-    todayEvents: getTodayEvents(schedule.events, now),
+    events: schedule.events,
+    now,
+    retrySchedule: () => void schedule.refetch(),
     recentLessons: getRecentLessons(lessonsQuery.lessons),
     isScheduleLoading: schedule.isLoading,
     isScheduleError: schedule.isError,
     isLessonsLoading: lessonsQuery.isLoading,
     isLessonsError: lessonsQuery.isError,
     createLesson: () => handleCreateLesson(),
-    openSchedule: () => navigate('../schedule', { relative: 'path' }),
+    openSchedule: (date: Date, view: 'day' | 'week') => navigate('../schedule', {
+      relative: 'path', state: { calendarDate: date.getTime(), calendarView: view },
+    }),
     openEvent: (eventId: string) =>
       navigate(`../schedule?eventId=${encodeURIComponent(eventId)}`, {
         relative: 'path',
       }),
-    scheduleLesson: () => navigate('../schedule', { relative: 'path' }),
+    scheduleLesson: () => navigate('/app/schedule?create=1'),
     openLessons: () => navigate('../lessons', { relative: 'path' }),
     openLesson: (lessonId: string, title: string) =>
       navigate(`../lessons/${encodeURIComponent(lessonId)}?edit=true`, {

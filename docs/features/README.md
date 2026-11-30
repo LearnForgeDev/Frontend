@@ -2,12 +2,13 @@
 
 Use this map to find the owner of a business rule before changing code. Status
 describes connected frontend behavior, not feature completeness or a passing test run.
-School routes below start at `/app/schools/:schoolPublicId`.
+School routes below start at `/app`. The workspace restores the signed-in account’s selected school.
 
 | Feature | Scope and route | Status |
 | --- | --- | --- |
 | [Authentication and session](auth-session.md) | Login, registration, restore, logout; `/auth/*` | Implemented |
 | [Schools and access](schools-access.md) | Membership, school switching, navigation, guards; `/app`, `/app/schools` | Implemented |
+| [Portable school links](school-links.md) | Authorized resource links across schools | Implemented |
 | [Onboarding](onboarding.md) | Request a school, wait for provisioning, join by invitation; `/onboarding/*` | Implemented |
 | [Students and invitations](students-invitations.md) | Student roster, groups and invitation lifecycle; `students` | Implemented |
 | [Lessons and editor](lessons-editor.md) | Lesson catalogue, rich document, publishing and drafts; `lessons/*` | Implemented; mobile editing restricted |

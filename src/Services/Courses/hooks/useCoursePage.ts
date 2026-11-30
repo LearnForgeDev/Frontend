@@ -22,7 +22,7 @@ export function useCoursePage(schoolPublicId: string, coursePublicId: string) {
   const [material, setMaterial] = useState<CourseMaterialPreview | null>(null);
   const materialUrl = useRef<string | null>(null);
   const openSequence = useRef(0);
-  const basePath = getCoursesPath(schoolPublicId);
+  const basePath = getCoursesPath();
   const closeMaterial = useCallback(() => {
     openSequence.current += 1;
     if (materialUrl.current) {
@@ -58,14 +58,14 @@ export function useCoursePage(schoolPublicId: string, coursePublicId: string) {
         }
       }
       if (reference.itemType === 2) {
-        navigate(getCourseLessonPath(schoolPublicId, coursePublicId, reference.lessonId, item.publicId));
+        navigate(getCourseLessonPath(coursePublicId, reference.lessonId, item.publicId));
       } else if (reference.itemType === 1) {
         if (!('scheduleEventPublicId' in reference) || !reference.scheduleEventPublicId) {
           setOpenError('Занятие недоступно. Обратитесь к преподавателю.');
           return;
         }
         const search = new URLSearchParams({ eventId: reference.scheduleEventPublicId });
-        navigate(`/app/schools/${encodeURIComponent(schoolPublicId)}/schedule?${search.toString()}`);
+        navigate(`/app/schedule?${search.toString()}`);
       } else if (reference.itemType === 3) {
         const path = feature.getHomeworkPath(reference.homeworkId, coursePublicId, item.publicId);
         if (path) {

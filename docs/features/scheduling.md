@@ -9,13 +9,7 @@ owners get teaching actions; backend authorization still decides each write.
 ## Behavior and rules
 
 The schedule fills the available workspace beside the navigation without an outer
-page gutter, maximum-width cap or card frame. The shared shell owns viewport and
-mobile-navigation space; the calendar fills the remaining height below its own
-compact toolbar. Day/Events lists and the full-day Week grid scroll inside that
-area, keeping controls visible. One creation action and one period/view toolbar
-remain available. Narrow screens keep the creation action as a labeled 44px icon
-and omit the decorative subtitle. Very short windows scroll the workspace rather
-than collapse the calendar below a usable height.
+page gutter, maximum-width cap or card frame. The shared page header owns the period and desktop view selector. The adjacent mini-month changes the same selected date as the week grid. Its month arrows browse without changing the displayed period until a date is chosen. On small screens the date picker opens from the calendar button and all three views remain reachable. The calendar scrolls below the header and above mobile navigation.
 
 Day lists the selected day's events. Events lists the selected week once per event, with one empty state when the week has no events. Week shows
 seven full-day timeline columns on desktop and seven dated list groups below the
@@ -23,7 +17,7 @@ medium breakpoint, including empty dates. All three controls remain available at
 320px and 444px without horizontal clipping.
 
 Desktop Week retains every hour from 00:00 through 23:00 and initially scrolls to
-10:00. Overlapping visible blocks use separate columns; overnight records are clipped
+10:00. Overlapping visible blocks use separate columns. A narrow block shows the title and start time, with the full interval available in its accessible name and tooltip; overnight records are clipped
 to each displayed day rather than dropped. The initial narrow view is Day. Day
 navigation advances one date; Week and Events advance seven dates. Today returns to
 the current local date, and period labels include the actual day/week boundaries.
@@ -42,7 +36,7 @@ Creation defaults to the selected date and keeps the form's full time choices. T
 Day list replaces its former timeline; desktop Week retains hour-slot creation.
 The final hour defaults its end to 23:59 so the one-date form starts with a valid
 interval instead of crossing midnight.
-The former mini-calendar/sidebar is replaced by the approved single-toolbar layout.
+The create action uses the selected date. Teachers can also open the create form from Today.
 
 Event forms require a title, date and valid start/end time with start before end.
 Local form time is converted to UTC for transport and formatted locally for display.
@@ -52,8 +46,7 @@ Attendance is explicit: choose students or choose an event without students. An
 empty untouched selection must not silently invite the school. Existing event
 attendees remain available while editing even if not present in the simple roster.
 
-Event links use `?eventId=...`; opening a link must wait for successful event loading
-before deciding that the event is unavailable. Calendar navigation allows past days
+Event details URLs include the event ID and a school-verified share token. Opening details from the calendar keeps the current date, view and scroll position. If the link cannot be issued, the selected summary stays open and offers a retry. Incoming links check school access and wait for event loading before reporting an unavailable event. Calendar navigation allows past days
 and supports returning to Today.
 
 Deletion opens a confirmation dialog. Cancel keeps the event; successful deletion

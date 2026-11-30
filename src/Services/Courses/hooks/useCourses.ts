@@ -147,7 +147,7 @@ export function useCourses(schoolPublicId: string) {
       return null;
     }
     const query = new URLSearchParams({ course: coursePublicId, item: itemPublicId });
-    return `/app/schools/${encodeURIComponent(schoolPublicId)}/homework/${encodeURIComponent(assignment.publicId)}?${query.toString()}`;
+    return `/app/homework/${encodeURIComponent(assignment.publicId)}?${query.toString()}`;
   };
   return {
     scope, accountPublicId, state, read, save, remove, activity, approve, getMaterial, getHomeworkPath,

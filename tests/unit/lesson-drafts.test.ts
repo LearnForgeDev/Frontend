@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearSavedLessonDraft, normalizeLessonDocument, readLessonDraft, writeLessonDraft } from '../../src/Services/Lessons/hooks/useLessonEditor/useLessonEditor.utils';
+import { finishLessonDraftPublication, normalizeLessonDocument, readLessonDraft, writeLessonDraft } from '../../src/Services/Lessons/hooks/useLessonEditor/useLessonEditor.utils';
 import { validateLessonTitle } from '../../src/Services/Lessons/validation/lessonTitle';
 
 const scope = { userPublicId: 'teacher', schoolPublicId: 'school', lessonId: '1' };
@@ -18,11 +18,26 @@ describe('Черновик урока', () => {
 
   it('сохранение старой версии не удаляет более новый черновик', () => {
     const newer = normalizeLessonDocument({ root: { type: 'root', children: [{ type: 'paragraph', children: [] }], version: 1 } })!;
-    writeLessonDraft(scope, newer);
-    clearSavedLessonDraft(scope, document);
-    expect(readLessonDraft(scope)?.document).toEqual(newer);
-    clearSavedLessonDraft(scope, newer);
+    writeLessonDraft(scope, newer, 'base');
+    finishLessonDraftPublication(scope, { document, storageKey: 'base' }, document, 'published');
+    expect(readLessonDraft(scope)).toEqual({ document: newer, storageKey: 'base' });
+    finishLessonDraftPublication(scope, { document: newer, storageKey: 'base' }, newer, 'next');
     expect(readLessonDraft(scope)).toBeUndefined();
+  });
+
+  it('сохраняет выбор обложки, сделанный после начала публикации', () => {
+    const newest = { ...document, card: { mode: 'passage' as const, value: 'Фрагмент' } };
+    writeLessonDraft(scope, newest, 'base');
+    finishLessonDraftPublication(scope, { document, storageKey: 'base' }, newest, 'published');
+    expect(readLessonDraft(scope)).toEqual({ document: newest, storageKey: 'published' });
+    finishLessonDraftPublication(scope, { document: newest, storageKey: 'published' }, newest, 'next');
+    expect(readLessonDraft(scope)).toBeUndefined();
+  });
+
+  it('сохраняет версию черновика, если другая вкладка уже получила новый исходник', () => {
+    writeLessonDraft(scope, document, 'concurrent');
+    finishLessonDraftPublication(scope, { document, storageKey: 'base' }, document, 'published');
+    expect(readLessonDraft(scope)).toEqual({ document, storageKey: 'concurrent' });
   });
 
   it('сохраняет версию, на основе которой началось редактирование', () => {

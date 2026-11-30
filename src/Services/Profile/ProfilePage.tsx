@@ -1,5 +1,5 @@
-import { Box, IconButton, Typography } from '@mui/material';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
+import { Box, Typography } from '@mui/material';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
@@ -14,6 +14,8 @@ export default function ProfilePage() {
   const profile = useProfilePage();
   const { user, schoolsQuery, schedule } = profile;
 
+  useHeader({ title: PROFILE_PAGE_TEXT.title, back: { label: PROFILE_PAGE_TEXT.back, onClick: profile.goBack } });
+
   if (!user) {
     return (
       <Box sx={S.notAuthContainerSx}>
@@ -24,11 +26,6 @@ export default function ProfilePage() {
 
   return (
     <Box sx={S.pageRootSx}>
-      <Box component="header" sx={S.headerSx}>
-        <IconButton onClick={profile.goBack} sx={S.backButtonSx} aria-label={PROFILE_PAGE_TEXT.back} title={PROFILE_PAGE_TEXT.back}><ArrowBackRoundedIcon /></IconButton>
-        <Typography component="h1" sx={S.pageTitleSx}>{PROFILE_PAGE_TEXT.title}</Typography>
-        <Typography sx={S.subtitleSx}>{PROFILE_PAGE_TEXT.subtitle}</Typography>
-      </Box>
       <ProfileCard user={user} onLogout={profile.logout} />
       <Box sx={S.contentGridSx}>
         <ProfileSectionCard

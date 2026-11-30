@@ -9,7 +9,6 @@ import RutubePlugin from '../TextEditorComponents/plugins/RutubePlugin.tsx';
 import EquationsPlugin from '../TextEditorComponents/plugins/EquationsPlugin.tsx';
 import FilesPlugin from '../TextEditorComponents/plugins/FilesPlugin.tsx';
 import ToggleIsEditable from '../TextEditorComponents/plugins/ToggleIsEditable.tsx';
-import ControlsPlugin from '../TextEditorComponents/plugins/ControlsPlugin.tsx';
 import LoadPreviousStatePlugin from '../TextEditorComponents/plugins/LoadPreviousStatePlugin.tsx';
 import AutoSavePlugin from '../TextEditorComponents/plugins/AutoSavePlugin.tsx';
 import Toolbar from '../TextEditorComponents/ui/Toolbar.tsx';
@@ -22,10 +21,7 @@ export default function TextEditor({
   isEditMode,
   editorState,
   isSaving = false,
-  isSaveBlocked = false,
-  saveStatus = 'saved',
   onDraft,
-  onSave,
 }: TextEditorProps) {
   const [hasLoadError, setHasLoadError] = useState(false);
   if (hasLoadError) {
@@ -48,7 +44,6 @@ export default function TextEditor({
       />
       {isEditMode && onDraft && <AutoSavePlugin onDraft={onDraft} initialDocument={editorState} />}
 
-      {isEditMode && onSave && <ControlsPlugin onSave={onSave} isSaving={isSaving} isSaveBlocked={isSaveBlocked} status={saveStatus} />}
     </RichEditorCore>
   );
 }

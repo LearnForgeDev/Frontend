@@ -3,6 +3,7 @@ import type { Lesson } from '@/Services/Lessons/components/FileManager/FileManag
 
 export interface LessonCardProps {
   lesson: Lesson;
+  schoolPublicId: string;
   selected: boolean;
   onClick: (e: MouseEvent) => void;
   onOpen: () => void;

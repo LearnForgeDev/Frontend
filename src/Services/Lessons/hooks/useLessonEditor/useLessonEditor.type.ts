@@ -1,4 +1,4 @@
-import type { SerializedDocument } from '@lexical/file';
+import type { ArticleDocument } from '../../articlePreview.content.type';
 
 export interface UseLessonEditorProps {
   lessonId: string | number;
@@ -11,6 +11,6 @@ export interface LessonDraftScope {
 }
 
 export interface LessonDraft {
-  document: SerializedDocument;
+  document: ArticleDocument;
   storageKey?: string;
 }

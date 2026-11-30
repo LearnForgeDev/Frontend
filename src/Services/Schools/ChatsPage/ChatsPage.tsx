@@ -1,7 +1,7 @@
-import { useParams } from 'react-router-dom';
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import ChatsWorkspace from './components/ChatsWorkspace/ChatsWorkspace';
 
 export default function ChatsPage() {
-  const { schoolPublicId = '' } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
   return <ChatsWorkspace key={schoolPublicId} schoolPublicId={schoolPublicId} />;
 }

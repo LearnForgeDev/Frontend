@@ -6,6 +6,20 @@ const apiClient = createApiClient({});
 const queryFn = createQueryFnWithRefresh();
 
 export const lessonsEndpoints = {
+  async uploadCover(schoolPublicId: string, lessonId: string, file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    const { data } = await queryFn.post<{ publicId: string }>(`/api/ApiLessons/${schoolPublicId}/${encodeURIComponent(lessonId)}/covers`, form);
+    return data;
+  },
+
+  async getCover(schoolPublicId: string, lessonId: string, coverId: string, signal?: AbortSignal) {
+    const { data } = await queryFn.get<Blob>(`/api/ApiLessons/${schoolPublicId}/${encodeURIComponent(lessonId)}/covers/${encodeURIComponent(coverId)}`, {
+      responseType: 'blob', signal,
+    });
+    return data;
+  },
+
   async getLessons(schoolPublicId: string): Promise<Lesson[]> {
     const queryKey = [`/api/ApiLessons/${schoolPublicId}/all`];
     const response = await apiClient.fetchQuery({

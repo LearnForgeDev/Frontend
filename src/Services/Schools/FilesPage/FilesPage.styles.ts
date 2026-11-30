@@ -1,7 +1,6 @@
 import type { Theme } from '@mui/material/styles';
 
 export const styles = {
-  uploadActions: { display: 'flex', gap: 1, flexWrap: 'wrap' },
   filterControl: { minWidth: 150 },
   loading: { display: 'flex', justifyContent: 'center', p: 8 },
   empty: { p: 6, textAlign: 'center', backgroundColor: 'background.paper' },
@@ -10,22 +9,11 @@ export const styles = {
   fileCell: { fontWeight: 500, maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   fileRow: { display: 'flex', alignItems: 'center', gap: 1.5 },
   container: {
-    maxWidth: '1200px',
-    margin: '0 auto',
+    width: '100%',
     display: 'flex',
     flexDirection: 'column',
-    height: '100%',
+    minHeight: '100%',
     gap: (theme: Theme) => theme.spacing(3),
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: (theme: Theme) => theme.spacing(2),
-  },
-  title: {
-    fontWeight: 700,
   },
   toolbar: {
     display: 'flex',

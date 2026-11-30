@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { expireStoredJwt, login } from './auth.utils';
+import { expireStoredJwt, login, storedSchool } from './auth.utils';
 import { BACKEND_TIMEOUT_MS, SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import { SESSION_REFRESH_CASES, SESSION_REFRESH_PATH } from './session-refresh.const';
 
@@ -33,7 +33,7 @@ for (const { name, removeCookie } of SESSION_REFRESH_CASES) {
     const identity = await page.evaluate(() => JSON.parse(localStorage.getItem('user_identity')!));
     expect(identity.refreshToken).not.toBe(previousRefreshToken);
     expect(identity.exp).toBeGreaterThan(Date.now());
-    expect(identity.activeSchoolPublicId).toBe(SCHOOL_ID);
+    expect(await storedSchool(page, identity.userPublicId)).toBe(SCHOOL_ID);
     expect(rejectedRequests).toHaveLength(removeCookie ? 1 : 0);
   });
 }

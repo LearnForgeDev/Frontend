@@ -1,6 +1,6 @@
 # Homework
 
-Back navigation uses circular arrow-only controls in each local page header.
+The shared header shows the assignment title and a labeled back control. A course entry returns to the originating course step.
 Accessible names and titles retain the assignment, roster and course return
 destinations, including the originating course item query parameters.
 

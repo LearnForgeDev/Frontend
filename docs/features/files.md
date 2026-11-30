@@ -1,5 +1,7 @@
 # Files and materials
 
+Upload and camera actions live in the shared page header. Search, filters and list/grid controls stay with the file list.
+
 ## Status and scope
 
 Implemented at `files`: listing/filtering, direct upload, download, preview and

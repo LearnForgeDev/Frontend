@@ -1,3 +1,4 @@
+vi.mock('@/Services/Schools/hooks/useSchoolId', () => ({ useSchoolId: () => 'school' }));
 import { createElement } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,9 +27,9 @@ function renderManager() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   clients.add(client);
   const onOpenLesson = vi.fn();
-  render(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, { initialEntries: ['/app/schools/school/lessons'] },
+  render(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, { initialEntries: ['/app/lessons'] },
     createElement(Routes, null, createElement(Route, {
-      path: '/app/schools/:schoolPublicId/lessons',
+      path: '/app/lessons',
       element: createElement(LessonsProvider, null, createElement(ContextState), createElement(FileManager, { onOpenLesson })),
     })),
   )));

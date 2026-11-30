@@ -1,13 +1,17 @@
-import { cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useHandleEventIdParam } from './useHandleEventIdParam';
 import type { ScheduleEvent } from '../../Scheduling.type';
 
 const setSelectedEventId = vi.fn();
 const setSelectedDate = vi.fn();
-const setSearchParams = vi.fn();
+const navigate = vi.fn();
 let searchParams = new URLSearchParams('eventId=lesson');
-vi.mock('react-router-dom', () => ({ useSearchParams: () => [searchParams, setSearchParams] }));
+vi.mock('react-router-dom', () => ({
+  useSearchParams: () => [searchParams],
+  useLocation: () => ({ pathname: '/app/schedule', hash: '#calendar', state: { calendarView: 'week' } }),
+  useNavigate: () => navigate,
+}));
 vi.mock('@/Storage/SchedulingContext/SchedulingContext', () => ({ useSchedulingContext: () => ({ setSelectedEventId, setSelectedDate }) }));
 vi.mock('../useSchoolId/useSchoolId', () => ({ useSchoolId: () => 'school' }));
 const event: ScheduleEvent = {
@@ -40,6 +44,22 @@ describe('Ссылка на занятие', () => {
     expect(result.current.isUnavailable).toBe(false);
     rerender({ success: true });
     expect(result.current.isUnavailable).toBe(true);
+  });
+
+  it('сохраняет текущую дату, состояние и фрагмент при открытии из календаря', () => {
+    searchParams = new URLSearchParams('filter=all');
+    const { result, rerender } = renderHook(() => useHandleEventIdParam([event], true));
+    act(() => result.current.open(event.id, 'opaque'));
+    expect(navigate).toHaveBeenLastCalledWith({
+      pathname: '/app/schedule', search: 'filter=all&eventId=lesson&share=opaque', hash: '#calendar',
+    }, { replace: false, state: { calendarView: 'week' }, preventScrollReset: true });
+    searchParams = new URLSearchParams('filter=all&eventId=lesson&share=opaque');
+    rerender();
+    expect(setSelectedDate).not.toHaveBeenCalled();
+    act(() => result.current.dismiss());
+    expect(navigate).toHaveBeenLastCalledWith({
+      pathname: '/app/schedule', search: 'filter=all', hash: '#calendar',
+    }, { replace: true, state: { calendarView: 'week' }, preventScrollReset: true });
   });
 
   it('обрабатывает новое событие в URL без размонтирования страницы', () => {

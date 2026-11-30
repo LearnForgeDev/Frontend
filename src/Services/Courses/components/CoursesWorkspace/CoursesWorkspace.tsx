@@ -1,5 +1,6 @@
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import type { CoursesWorkspaceProps } from './CoursesWorkspace.type';
-import { Alert, Box, Button, InputAdornment, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, InputAdornment, TextField } from '@mui/material';
 import { Add, Search } from '@mui/icons-material';
 import CourseEditorModal from '../../components/CourseEditorModal/CourseEditorModal';
 import CoursesList from '../../components/CoursesList/CoursesList';
@@ -9,14 +10,11 @@ import { styles } from './CoursesWorkspace.styles';
 
 export default function CoursesWorkspace({ schoolPublicId }: CoursesWorkspaceProps) {
   const view = useCoursesPage(schoolPublicId);
+  useHeader({
+    title: 'Курсы',
+    actions: view.canManage && <Button variant="contained" startIcon={<Add />} onClick={view.openEditor} sx={styles.primaryButton}>Создать курс</Button>,
+  });
   return <Box sx={styles.page}>
-    <Box sx={styles.header}>
-      <Box sx={styles.titleGroup}>
-        <Typography component="h1" variant="h4">Курсы</Typography>
-        <Typography sx={styles.muted}>{view.canManage ? 'Программы обучения, ученики и их прогресс.' : 'Ваша программа обучения.'}</Typography>
-      </Box>
-      {view.canManage && <Button variant="contained" startIcon={<Add />} onClick={view.openEditor} sx={styles.primaryButton}>Создать курс</Button>}
-    </Box>
     {view.query.isPending && <CourseState kind="loading" title="Загружаем курсы" />}
     {view.query.isError && !view.hasData && <CourseState kind="error" title="Курсы сейчас недоступны" description="Проверьте доступ к школе или попробуйте ещё раз." actionLabel="Повторить" onAction={() => void view.query.refetch()} />}
     {view.query.isError && view.hasData && <Alert severity="warning" action={<Button color="inherit" disabled={view.query.isFetching} onClick={() => void view.query.refetch()}>Повторить</Button>}>Не удалось обновить курсы. Показываем сохранённые данные.</Alert>}

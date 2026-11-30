@@ -1,0 +1,1 @@
+export const MINI_CALENDAR_CELL_SIZE_PX = 32;

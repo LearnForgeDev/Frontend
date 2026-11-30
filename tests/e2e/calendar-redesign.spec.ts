@@ -1,3 +1,4 @@
+import { chooseScheduleView } from './schedule-view.utils';
 import { devices } from '@playwright/test';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import { test, expect } from './fixtures';
@@ -64,13 +65,15 @@ async function expectControlsToFit(page: Page, width: number) {
 }
 
 async function expectWorkspaceToFit(page: Page, width: number) {
-  await expect(page.getByRole('banner')).toHaveCount(0);
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('heading', { name: 'Расписание' })).toBeVisible();
   const workspace = page.getByTestId('schedule-workspace');
   await expect(workspace).toBeVisible();
   const bounds = await workspace.boundingBox();
   expect(bounds).not.toBeNull();
   expect(bounds!.x).toBeCloseTo(0, 0);
-  expect(bounds!.y).toBeCloseTo(0, 0);
+  const headerBounds = await header.boundingBox();
+  expect(bounds!.y).toBeCloseTo(headerBounds!.y + headerBounds!.height, 0);
   expect(bounds!.width).toBeCloseTo(width, 0);
   const mobileNav = page.getByTestId('nav-mobile-more');
   await expect(mobileNav).toBeInViewport({ ratio: 1 });
@@ -158,8 +161,11 @@ for (const width of [320, 444]) {
     await expect(dialog.getByText('Описание календарного занятия', { exact: true })).toBeVisible();
     await expect(dialog.getByTestId('schedule-event-edit')).toBeVisible();
     await expect(dialog.getByTestId('schedule-event-delete')).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('eventId')).toBe(week.events[6].id);
+    expect(new URL(page.url()).searchParams.get('share')).toBeTruthy();
     await capture(page, testInfo, `calendar-${width}-details`);
     await dialog.getByTestId('schedule-event-close').click();
+    await expect(controls.getByRole('button', { name: 'События', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('schedule-selected-event')).toContainText(week.events[6].title);
     await page.getByTestId('schedule-selected-event').getByRole('button', { name: 'Подробнее', exact: true }).click();
     await expect(page.getByRole('dialog').getByTestId('schedule-event-title')).toHaveText(week.events[6].title);
@@ -173,12 +179,13 @@ test('SCHEDULE-16: неделя на компьютере сохраняет в�
   await page.goto(`${SCHOOL_PATH}/schedule`);
   const workspace = await page.getByTestId('schedule-workspace').boundingBox();
   expect(workspace).not.toBeNull();
-  expect(workspace!.y).toBeCloseTo(0, 0);
+  const header = await page.getByRole('banner').boundingBox();
+  expect(workspace!.y).toBeCloseTo(header!.height, 0);
   expect(workspace!.x + workspace!.width).toBeCloseTo(1440, 0);
-  expect(workspace!.height).toBeCloseTo(1000, 0);
+  expect(workspace!.y + workspace!.height).toBeCloseTo(1000, 0);
   const calendar = page.getByTestId('schedule-calendar');
-  await page.getByRole('group', { name: 'Вид расписания', exact: true }).getByRole('button', { name: 'Неделя', exact: true }).click();
-  await expectControlsToFit(page, 1440);
+  await chooseScheduleView(page, 'Неделя');
+  await expect(page.getByRole('combobox', { name: 'Вид расписания' })).toBeInViewport();
   await expect(calendar.locator('[data-testid^="schedule-slot-"]')).toHaveCount(7 * 24);
   const expectedSlots = week.days.flatMap(day => Array.from({ length: 24 }, (_, hour) => `schedule-slot-${day.slotDate}-${hour}`));
   expect(await calendar.locator('[data-testid^="schedule-slot-"]').evaluateAll(slots => slots.map(slot => slot.getAttribute('data-testid')))).toEqual(expectedSlots);
@@ -192,7 +199,7 @@ test('SCHEDULE-16: неделя на компьютере сохраняет в�
   }
   await calendar.getByRole('button', { name: new RegExp(`^${outsideToday.title} · `) }).click();
   await expect(page.getByTestId('schedule-selected-event')).toContainText(outsideToday.title);
-  await page.getByRole('group', { name: 'Вид расписания', exact: true }).getByRole('button', { name: 'День', exact: true }).click();
+  await chooseScheduleView(page, 'День');
   await expect(page.getByTestId('schedule-selected-event')).toHaveCount(0);
   for (const direction of ['schedule-next', 'schedule-previous']) {
     const currentDay = await expectListEvent(calendar, page, week.events[week.todayIndex]);
@@ -203,7 +210,7 @@ test('SCHEDULE-16: неделя на компьютере сохраняет в�
     await page.getByTestId('schedule-today').click();
     await expectListEvent(calendar, page, week.events[week.todayIndex]);
   }
-  await page.getByRole('group', { name: 'Вид расписания', exact: true }).getByRole('button', { name: 'Неделя', exact: true }).click();
+  await chooseScheduleView(page, 'Неделя');
   for (const [index, time] of [[0, '06:00'], [6, '22:00']] as const) {
     const event = week.events[index];
     const button = calendar.getByRole('button', { name: new RegExp(`^${event.title} · `) });
@@ -222,7 +229,7 @@ test('SCHEDULE-16: неделя на компьютере сохраняет в�
   await calendar.getByTestId(`schedule-slot-${week.days[week.todayIndex].slotDate}-10`).scrollIntoViewIfNeeded();
   await capture(page, testInfo, 'calendar-desktop-week');
   await calendar.getByRole('button', { name: new RegExp(`^${outsideToday.title} · `) }).click();
-  await page.getByRole('group', { name: 'Вид расписания', exact: true }).getByRole('button', { name: 'День', exact: true }).click();
+  await chooseScheduleView(page, 'День');
   await expect(page.getByTestId('schedule-selected-event')).toHaveCount(0);
   await expectListEvent(calendar, page, week.events[week.todayIndex]);
   await capture(page, testInfo, 'calendar-desktop-day');

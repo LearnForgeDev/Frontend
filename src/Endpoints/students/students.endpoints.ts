@@ -49,15 +49,15 @@ export const studentsEndpoints = {
     return (await queryFn.get<StudentGroupDirectory>(managedGroupsPath(schoolPublicId))).data;
   },
 
-  async createGroup(schoolPublicId: string, { publicId, name, memberPublicIds }: ManagedStudentGroup): Promise<ManagedStudentGroup> {
+  async createGroup(schoolPublicId: string, { publicId, name, memberPublicIds, color }: ManagedStudentGroup): Promise<ManagedStudentGroup> {
     return (await queryFn.post<ManagedStudentGroup>(`${managedGroupsPath(schoolPublicId)}/${encodeURIComponent(publicId)}`, {
-      name, memberPublicIds,
+      name, memberPublicIds, color,
     })).data;
   },
 
-  async updateGroup(schoolPublicId: string, { publicId, name, memberPublicIds }: ManagedStudentGroup): Promise<ManagedStudentGroup> {
+  async updateGroup(schoolPublicId: string, { publicId, name, memberPublicIds, color }: ManagedStudentGroup): Promise<ManagedStudentGroup> {
     return (await queryFn.put<ManagedStudentGroup>(`${managedGroupsPath(schoolPublicId)}/${encodeURIComponent(publicId)}`, {
-      name, memberPublicIds,
+      name, memberPublicIds, color,
     })).data;
   },
 

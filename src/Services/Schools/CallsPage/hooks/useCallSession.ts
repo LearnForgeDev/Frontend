@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createSchoolLink } from '@/Endpoints/SchoolLinks/schoolLinks';
+import { createSchoolLinkQueryKey, schoolLinkQueryKey } from '@/Services/Schools/schools.links';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { meetEndpoints } from '@/Endpoints';
 import { ToastSeverity, useToastStore } from '@/Storage/useToastStore';
@@ -15,6 +18,8 @@ const logger = createDebugger('CallSession');
 
 export function useCallSession(schoolPublicId: string) {
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const userPublicId = useGlobalContext(state => state.auth.user?.userPublicId);
   const [searchParams, setSearchParams] = useSearchParams();
   const activeRoom = searchParams.get('room')?.trim() || '';
   const activeCallTitle = searchParams.get('title')?.trim() || '';
@@ -57,6 +62,22 @@ export function useCallSession(schoolPublicId: string) {
       }
     },
   });
+  const share = searchParams.get('share');
+  const link = useQuery({
+    queryKey: createSchoolLinkQueryKey(userPublicId, schoolPublicId, `call/${activeRoom}`),
+    enabled: Boolean(userPublicId && session.data && activeRoom && share === null),
+    queryFn: () => createSchoolLink(schoolPublicId, `call/${activeRoom}`),
+    retry: false,
+    staleTime: Infinity,
+  });
+  useEffect(() => {
+    if (share === null && link.data && link.data.target === `call/${activeRoom}` && link.data.schoolPublicId === schoolPublicId) {
+      client.setQueryData(schoolLinkQueryKey(userPublicId, link.data.id), link.data);
+      const next = new URLSearchParams(searchParams);
+      next.set('share', link.data.id);
+      setSearchParams(next, { replace: true });
+    }
+  }, [activeRoom, client, link.data, schoolPublicId, searchParams, setSearchParams, share, userPublicId]);
   const domain = session.data?.domain;
   const roomName = session.data?.roomName;
   const jwt = session.data?.jwt;
@@ -103,7 +124,7 @@ export function useCallSession(schoolPublicId: string) {
         if (document.fullscreenElement) {
           void document.exitFullscreen().catch(() => addToast(CALL_FULLSCREEN_ERROR, ToastSeverity.ERROR));
         }
-        navigate(`/app/schools/${schoolPublicId}/today`);
+        navigate(`/app/today`);
       });
     }).catch(() => {
       if (disposed) {
@@ -151,6 +172,7 @@ export function useCallSession(schoolPublicId: string) {
 
   return {
     containerRef, pageRef, activeRoom, activeCallTitle, isFullscreen, toggleFullscreen,
+    shareError: share === null && link.isError, retryShare: () => void link.refetch(),
     isPending: session.isFetching, callError, isConnected: !!session.data && !callError,
     retry: () => setAttempt(value => value + 1), close: () => setSearchParams({}),
     invites, isInviteDialogOpen, openInvite: () => setIsInviteDialogOpen(true),

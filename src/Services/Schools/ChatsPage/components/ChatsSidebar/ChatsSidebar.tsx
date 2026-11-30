@@ -1,6 +1,5 @@
 import { Alert, Avatar, Box, Button, List, ListItemAvatar, ListItemButton, ListItemText, Tab, Tabs, Typography } from '@mui/material';
 import { ClipLoader } from 'react-spinners';
-import AddIcon from '@mui/icons-material/Add';
 import GroupIcon from '@mui/icons-material/Group';
 import PersonIcon from '@mui/icons-material/Person';
 import type { ChatsWorkspaceState } from '../../hooks/useChatsWorkspace';
@@ -10,10 +9,6 @@ import { styles } from './ChatsSidebar.styles';
 
 export default function ChatsSidebar({ view }: { view: ChatsWorkspaceState }) {
   return <>
-    <Box sx={pageStyles.sidebarHeader}>
-      <Typography variant="h5" sx={pageStyles.sidebarTitle}>Чаты</Typography>
-      <Button data-testid="chat-create" size="small" variant="outlined" startIcon={<AddIcon />} onClick={view.openDialog}>{view.activeTab === 'branch' ? 'Создать' : 'Написать'}</Button>
-    </Box>
     <Box sx={pageStyles.tabsContainer}>
       <Tabs value={view.activeTab} onChange={(_, value) => view.setActiveTab(value)} variant="fullWidth" aria-label="Тип чата">
         <Tab icon={<GroupIcon />} label="Группы" value="branch" /><Tab icon={<PersonIcon />} label="Личные" value="direct" />

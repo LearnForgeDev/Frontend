@@ -88,7 +88,7 @@ describe('Автоматическое обновление JWT', () => {
 
     expect(mocks.adapter.mock.calls.filter(([config]) => config.url === SESSION_TEST_REFRESH_PATH)).toHaveLength(1);
     expect(results.map(({ data }) => data.refreshToken)).toEqual([refreshed.refreshToken, refreshed.refreshToken]);
-    expect(storedIdentity().activeSchoolPublicId).toBe(SESSION_TEST_SCHOOL_ID);
+    expect(localStorage.getItem(`learnforge.school.${storedIdentity().userPublicId}`)).toBe(SESSION_TEST_SCHOOL_ID);
   });
 
   it('восстанавливает запрос после серверного 401 до локального истечения JWT', async () => {
@@ -315,7 +315,7 @@ describe('Автоматическое обновление JWT', () => {
     await waitFor(() => expect(result.current.user?.refreshToken).toBe(refreshed.refreshToken));
     expect(result.current.isError).toBe(false);
     expect(result.current.isPending).toBe(false);
-    expect(storedIdentity().activeSchoolPublicId).toBe(SESSION_TEST_SCHOOL_ID);
+    expect(localStorage.getItem(`learnforge.school.${storedIdentity().userPublicId}`)).toBe(SESSION_TEST_SCHOOL_ID);
     expect(attempts).toBe(2);
     client.clear();
   });

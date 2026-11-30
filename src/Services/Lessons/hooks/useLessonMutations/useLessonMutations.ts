@@ -1,3 +1,4 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lessonsEndpoints } from '@/Endpoints';
 import type { AppError } from '@/Endpoints';
@@ -6,11 +7,10 @@ import type {
   DeleteLessonVars,
 } from '@/Services/Lessons/hooks/useLessonMutations/useLessonMutations.type';
 import type { Lesson } from '@/Services/Lessons/components/FileManager/FileManager.type';
-import { useParams } from 'react-router-dom';
 
 export function useLessonMutations() {
   const queryClient = useQueryClient();
-  const { schoolPublicId } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
 
   if (!schoolPublicId) {
     throw new Error('useLessonMutations must have a valid schoolPublicId');

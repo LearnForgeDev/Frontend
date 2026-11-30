@@ -88,7 +88,7 @@ test('CHAT-12: мобильный чат возвращается к списк�
   await actor.page.getByTestId('chat-message-input').fill(message);
   await actor.page.getByTestId('chat-send').click();
   await expect(actor.page.getByText(message, { exact: true })).toBeVisible();
-  await actor.page.getByTestId('chat-back').click();
+  await actor.page.getByRole('button', { name: 'К списку чатов' }).click();
   await expect(actor.page.getByText('Общий чат CI', { exact: true })).toBeVisible();
   await actor.page.getByText('Общий чат CI', { exact: true }).click();
   await expect(actor.page.getByText(message, { exact: true })).toBeVisible();

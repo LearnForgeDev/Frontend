@@ -27,7 +27,7 @@ export function InviteTokenWidget({ schoolPublicId }: InviteTokenWidgetProps) {
         startIcon={<AddRoundedIcon />}
         onClick={() => setIsOpen(true)}
       >
-        Пригласить в школу
+        Пригласить
       </Button>
 
       <Dialog fullScreen open={isOpen} onClose={() => setIsOpen(false)}>

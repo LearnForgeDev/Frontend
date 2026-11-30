@@ -64,6 +64,8 @@ it('retries loading and keeps the same group ID and selected members after a fai
   const save = within(dialog).getByRole('button', { name: 'Сохранить' });
   expect(save).toHaveProperty('disabled', true);
   fireEvent.change(within(dialog).getByLabelText('Название группы'), { target: { value: 'Вторник' } });
+  fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Цвет группы' }));
+  fireEvent.click(await screen.findByRole('option', { name: /Охра/ }));
   fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Участники' }));
   fireEvent.click(await screen.findByRole('option', { name: student.displayName }));
   fireEvent.click(save);
@@ -74,7 +76,7 @@ it('retries loading and keeps the same group ID and selected members after a fai
   expect(within(screen.getByRole('row', { name: /Ирина/ })).getByText(/Вторник/)).toBeTruthy();
   expect(requests.post).toHaveBeenCalledTimes(2);
   expect(requests.post.mock.calls[1]).toEqual(requests.post.mock.calls[0]);
-  expect(requests.post.mock.calls[0][1]).toEqual({ name: 'Вторник', memberPublicIds: [student.userPublicId] });
+  expect(requests.post.mock.calls[0][1]).toEqual({ name: 'Вторник', memberPublicIds: [student.userPublicId], color: 'ochre' });
 });
 
 it('updates an existing group and keeps it visible when the backend rejects deletion', async () => {
@@ -88,7 +90,7 @@ it('updates an existing group and keeps it visible when the backend rejects dele
   fireEvent.change(screen.getByLabelText('Название группы'), { target: { value: 'Среда' } });
   fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
   await waitFor(() => expect(requests.put).toHaveBeenCalledWith(
-    `${path}/group`, { name: 'Среда', memberPublicIds: [student.userPublicId] },
+    `${path}/group`, { name: 'Среда', memberPublicIds: [student.userPublicId], color: 'blue' },
   ));
 
   fireEvent.click(await screen.findByRole('button', { name: 'Удалить группу Среда' }));
@@ -100,10 +102,13 @@ it('updates an existing group and keeps it visible when the backend rejects dele
   expect(requests.delete).toHaveBeenCalledWith(`${path}/group`);
 });
 
-it('keeps unsaved input when a newer membership would be overwritten', async () => {
+it.each([
+  { ...group, memberPublicIds: [] },
+  { ...group, color: 'red' },
+])('keeps unsaved input when a newer group would be overwritten (%j)', async updated => {
   openGroups();
   fireEvent.click(await screen.findByRole('button', { name: 'Изменить группу Понедельник' }));
-  requests.get.mockResolvedValue({ data: { groups: [{ ...group, memberPublicIds: [] }], members: [student] } });
+  requests.get.mockResolvedValue({ data: { groups: [updated], members: [student] } });
   fireEvent.change(screen.getByLabelText('Название группы'), { target: { value: 'Среда' } });
   fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 

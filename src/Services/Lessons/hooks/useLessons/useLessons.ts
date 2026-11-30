@@ -1,13 +1,13 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useQuery } from '@tanstack/react-query';
 import { lessonsEndpoints } from '@/Endpoints';
 import { useLessonsContext } from '@/Storage/LessonsContext/LessonsContext.tsx';
 import type { UseLessonsReturn } from '@/Services/Lessons/hooks/useLessons/useLessons.type';
 import type { Lesson } from '@/Services/Lessons/components/FileManager/FileManager.type';
 import type { AppError } from '@/Endpoints';
-import { useParams } from 'react-router-dom';
 
 export function useLessons(): UseLessonsReturn {
-  const { schoolPublicId } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
 
   if (!schoolPublicId) {
     throw new Error('No active school public id');

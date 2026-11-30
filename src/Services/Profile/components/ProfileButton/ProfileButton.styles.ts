@@ -15,7 +15,7 @@ export const profileNameSx: SxProps<Theme> = {
 };
 
 export const profileHintSx: SxProps<Theme> = {
-  color: 'var(--app-text-subtle)',
+  color: 'var(--app-text-muted)',
   fontSize: '0.72rem',
 };
 
