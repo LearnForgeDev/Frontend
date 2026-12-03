@@ -1,5 +1,5 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
 import { filesEndpoints } from '@/Endpoints';
 import { useToast } from '@/Storage/useToastStore';
 import { useLessonQuery } from '../useLessonQuery';
@@ -7,7 +7,7 @@ import type { UseLessonEditorProps } from './useLessonEditor.type';
 import { normalizeLessonDocument } from './useLessonEditor.utils';
 
 export const useLessonEditor = ({ lessonId }: UseLessonEditorProps) => {
-  const { schoolPublicId = '' } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
   const toast = useToast();
   const lessonQuery = useLessonQuery(schoolPublicId, lessonId);
   const lesson = lessonQuery.data;

@@ -6,15 +6,13 @@ remain owned by Lessons. Homework uses its own compact rich-text toolbar and own
 its uploads, answers and save lifecycle. Each editor has its own identity and focus;
 mounting a homework question does not steal focus from another input.
 
-Article back navigation is an arrow-only circular control in the local page header.
-Its accessible name and title describe the existing catalogue destination.
+The shared page header owns the article title, catalogue back action and publication controls.
 
 ## Status and scope
 
 Implemented: school lesson catalogue, creation/deletion, server-backed rename,
 document viewing, publishing and local drafts. Routes are `lessons` and
-`lessons/:lessonId`. Desktop editing requires `?edit=true` and teaching capability;
-mobile document editing is disabled by the current device check.
+`lessons/:lessonId`. Teachers can edit on tablets and computers through `?edit=true`. On phones, teachers can browse the catalogue and read articles. Opening an article from the catalogue or an edit link shows a Russian read-only notice. Article creation, renaming, deletion and publishing are available on tablets and computers. Students read published content.
 
 ## Behavior and rules
 
@@ -53,11 +51,21 @@ no centered sheet width cap. Course article readers use the same full-width,
 scrollable document area. This sizing does not make embedded homework editors
 full-screen or change draft, publication or mobile-editing rules.
 
+## Catalogue cards
+
+The searchable catalogue and the editor's live card share the same cover, title and excerpt layout.
+The default cover comes from the first usable image in document order. Without an image the card typesets an opening passage.
+Teachers can select an article image, choose a text passage, or upload a school image. The editor updates its card while typing.
+Removing the selected image or passage restores automatic selection. The panel stacks on a tablet and can be toggled in the header.
+
+Cover choices travel with the local article draft. Explicit publication commits the choice and document under the same storage-version check.
+The school catalogue receives resolved preview metadata on its existing list response. The article-specific cover endpoint serves uploaded draft images only to the uploader. After publication it checks both article and source access before serving the published cover to another reader. Uploads belong to one article and stay out of the school file directory.
+The backend backfills existing documents independently. An article without metadata or a readable image still displays its title and available excerpt.
+
 ## Data and dependencies
 
 The backend owns lesson metadata and published content. Local draft keys include
-user, school and lesson IDs. Drafts retain their base storage key, and clearing a
-saved draft checks its document so a newer local edit is not removed by an old save.
+user, school and lesson IDs. Changes made in the publishing editor while a save is pending retain the resulting storage key for recovery and the next save. A different draft from another tab keeps its original base and conflict checks.
 
 Successful saving updates lesson metadata/content caches and invalidates lesson
 lists, courses and course lesson-content queries. Content and file ownership are
@@ -70,7 +78,7 @@ Keep drafts after publication errors and show storage failures separately. Do no
 claim publication from a toast alone. Preserve concurrent-save/version protection.
 Catalogue deletion now offers confirmation/cancel. External media and graph-service
 availability are separate from document persistence.
-Mobile viewing does not imply mobile editing support.
+Phone viewing keeps the published document and media accessible.
 
 ## Verification
 

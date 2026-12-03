@@ -1,5 +1,6 @@
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import type { Props } from './FilesToolbar.type';
-import { Box, Typography, Button, TextField, CircularProgress, FormControl, InputLabel, Select, MenuItem, ToggleButtonGroup, ToggleButton, InputAdornment } from '@mui/material';
+import { Box, Button, TextField, CircularProgress, FormControl, InputLabel, Select, MenuItem, ToggleButtonGroup, ToggleButton, InputAdornment } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import SearchIcon from '@mui/icons-material/Search';
 import GridViewIcon from '@mui/icons-material/GridView';
@@ -9,50 +10,33 @@ import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
 import { styles } from '../FilesPage.styles';
 
 export default function FilesToolbar({ fileInputRef, cameraInputRef, handleUploadFiles, isMobile, isUploading, search, setSearch, filterType, setFilterType, viewMode, setViewMode }: Props) {
+  useHeader({
+    title: 'Файлы',
+    actions: <>
+      {isMobile && <Button
+        variant="outlined"
+        startIcon={<PhotoCameraRoundedIcon />}
+        data-testid="files-camera" onClick={() => cameraInputRef.current?.click()}
+        disabled={isUploading}
+      >
+        Снять
+      </Button>}
+      <Button
+        variant="contained"
+        startIcon={isUploading ? <CircularProgress size={20} color="inherit" /> : <CloudUploadIcon />}
+        data-testid="files-upload" onClick={() => fileInputRef.current?.click()}
+        disabled={isUploading}
+      >
+        {isUploading ? 'Загрузка...' : 'Загрузить файл'}
+      </Button>
+    </>,
+  });
   return (
     <>
-      <Box sx={styles.header}>
-        <Typography variant="h4" component="h1" sx={styles.title}>
-          Файлы
-        </Typography>
-        <Box sx={styles.uploadActions}>
-          <input
-            data-testid="files-input" type="file"
-            multiple
-            hidden
-            ref={fileInputRef}
-            onChange={(e) => { void handleUploadFiles(e.target.files); }}
-          />
-          <input
-            type="file"
-            accept="image/*"
-            data-testid="files-camera-input" capture="environment"
-            hidden
-            ref={cameraInputRef}
-            onChange={(event) => { void handleUploadFiles(event.target.files); }}
-          />
-          {isMobile && (
-            <Button
-              variant="outlined"
-              startIcon={<PhotoCameraRoundedIcon />}
-              data-testid="files-camera" onClick={() => cameraInputRef.current?.click()}
-              disabled={isUploading}
-            >
-              Снять
-            </Button>
-          )}
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={isUploading ? <CircularProgress size={20} color="inherit" /> : <CloudUploadIcon />}
-            data-testid="files-upload" onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-          >
-            {isUploading ? 'Загрузка...' : 'Загрузить файл'}
-          </Button>
-        </Box>
-      </Box>
-
+      <input data-testid="files-input" type="file" multiple hidden ref={fileInputRef}
+        onChange={event => { void handleUploadFiles(event.target.files); }} />
+      <input type="file" accept="image/*" data-testid="files-camera-input" capture="environment" hidden ref={cameraInputRef}
+        onChange={event => { void handleUploadFiles(event.target.files); }} />
       <Box sx={styles.toolbar}>
         <Box sx={styles.searchAndFilter}>
           <TextField

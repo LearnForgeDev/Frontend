@@ -1,6 +1,7 @@
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import type { CourseWorkspaceProps } from './CourseWorkspace.type';
-import { Alert, Box, Button, Chip, IconButton, Typography } from '@mui/material';
-import { ArrowBack, DeleteOutlined, EditOutlined } from '@mui/icons-material';
+import { Alert, Box, Button, Chip, Typography } from '@mui/material';
+import { DeleteOutlined, EditOutlined } from '@mui/icons-material';
 import PillButtonGroup from '@/Assets/Components/PillButtonGroup/PillButtonGroup';
 import { Modal } from '@/Assets/Components/Modal/Modal';
 import CourseEditorModal from '../../components/CourseEditorModal/CourseEditorModal';
@@ -16,19 +17,19 @@ import { styles } from './CourseWorkspace.styles';
 export default function CourseWorkspace({ schoolPublicId, coursePublicId }: CourseWorkspaceProps) {
   const view = useCoursePage(schoolPublicId, coursePublicId);
   const { course } = view;
+  useHeader({
+    title: course?.title ?? 'Курс',
+    back: { label: 'Все курсы', onClick: view.goBack },
+    actions: course?.canManage && <>
+      <Button variant="outlined" startIcon={<EditOutlined />} onClick={() => view.setDialog('edit')} sx={styles.button}>Настройки</Button>
+      <Button color="error" startIcon={<DeleteOutlined />} onClick={() => view.setDialog('delete')} sx={styles.button}>Удалить</Button>
+    </>,
+  });
   return <Box sx={styles.page}>
-      <Box component="header" sx={styles.header}>
-        <IconButton onClick={view.goBack} sx={styles.backButton} aria-label="Все курсы" title="Все курсы"><ArrowBack /></IconButton>
-        {course ? <Box sx={styles.titleGroup}>
-          <Typography component="h1" variant="h4" sx={styles.title}>{course.title}</Typography>
-          {course.description && <Typography sx={styles.description}>{course.description}</Typography>}
-          <Box sx={styles.meta}><Chip size="small" variant="outlined" label={formatBlockCount(course.itemCount)} /></Box>
-        </Box> : <Typography component="h1" variant="h4" sx={styles.title}>Курс</Typography>}
-        {course?.canManage && <Box sx={styles.headerActions}>
-          <Button variant="outlined" startIcon={<EditOutlined />} onClick={() => view.setDialog('edit')} sx={styles.button}>Настройки</Button>
-          <Button color="error" startIcon={<DeleteOutlined />} onClick={() => view.setDialog('delete')} sx={styles.button}>Удалить</Button>
-        </Box>}
-      </Box>
+    {course && <Box sx={styles.titleGroup}>
+      {course.description && <Typography sx={styles.description}>{course.description}</Typography>}
+      <Box sx={styles.meta}><Chip size="small" variant="outlined" label={formatBlockCount(course.itemCount)} /></Box>
+    </Box>}
     {view.query.isPending && <CourseState kind="loading" title="Загружаем курс" />}
     {view.query.isError && !course && <CourseState kind="error" title="Не удалось открыть курс" description="Проверьте доступ к курсу или попробуйте ещё раз." actionLabel="Повторить" onAction={() => void view.query.refetch()} />}
     {view.query.isError && course && <Alert severity="warning" action={<Button color="inherit" disabled={view.query.isFetching} onClick={() => void view.query.refetch()}>Повторить</Button>}>Не удалось обновить курс. Показываем сохранённые данные.</Alert>}

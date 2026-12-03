@@ -6,11 +6,15 @@ import { useMediaQuery, useTheme } from '@mui/material';
 
 import { SchedulingContext } from '@/Services/Scheduling/SchedulingContext.context';
 
-export function SchedulingProvider({ children }: { children: ReactNode }) {
+export function SchedulingProvider({ children, initialDate, initialView }: {
+  children: ReactNode;
+  initialDate?: Date;
+  initialView?: ScheduleView;
+}) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-  const [selectedView, setSelectedView] = useState<ScheduleView>(() => isMobile ? 'day' : 'week');
+  const [selectedDate, setSelectedDate] = useState<Date>(() => initialDate ?? new Date());
+  const [selectedView, setSelectedView] = useState<ScheduleView>(() => initialView ?? (isMobile ? 'day' : 'week'));
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const view = selectedView;
 

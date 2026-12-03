@@ -1,6 +1,6 @@
 # User profile
 
-The local header uses a circular arrow-only Back control. Its accessible name and
+The shared header uses a circular arrow-only Back control. Its accessible name and
 title retain the return action without adding visible text.
 
 ## Status and scope
@@ -28,7 +28,8 @@ without a school. Back does not depend on external browser history.
 
 The route is outside a school URL. It selects the available stored active school,
 otherwise the first teaching membership, otherwise the first membership. The schedule
-query and event link both use that confirmed school. With no memberships, no schedule
+query and event link both use that confirmed school. Opening the event records
+that selection before navigating into the calendar. With no memberships, no schedule
 request or event-creation action is available.
 
 The school-card action opens onboarding. Teachers and owners in the selected school

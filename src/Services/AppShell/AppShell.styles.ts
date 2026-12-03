@@ -1,10 +1,8 @@
 import type { SxProps, Theme } from '@mui/material/styles';
 import {
   APP_COLLAPSED_SIDEBAR_WIDTH_PX,
-  APP_CONTENT_MAX_WIDTH_PX,
   APP_MOBILE_NAV_HEIGHT_PX,
   APP_SIDEBAR_WIDTH_PX,
-  APP_TOPBAR_HEIGHT_PX,
 } from './AppShell.const';
 
 export const rootSx: SxProps<Theme> = {
@@ -26,36 +24,10 @@ export const sidebarSx: SxProps<Theme> = {
   zIndex: 1200,
 };
 
-export const brandSx: SxProps<Theme> = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 1.25,
-  minHeight: APP_TOPBAR_HEIGHT_PX,
-  px: 2.5,
-  color: 'var(--app-text)',
-  textDecoration: 'none',
-  fontFamily: 'Manrope, sans-serif',
-  fontWeight: 800,
-  fontSize: '1.05rem',
-};
-
-export const logoFrameSx: SxProps<Theme> = {
-  width: 36,
-  height: 36,
-  flexShrink: 0,
-};
-
-export const logoSx: SxProps<Theme> = {
-  display: 'block',
-  width: '100%',
-  height: '100%',
-  objectFit: 'contain',
-};
-
 export const schoolSwitcherWrapSx: SxProps<Theme> = {
   flexShrink: 0,
   px: 1.5,
-  pb: 2,
+  py: 2,
 };
 
 export const navigationSx: SxProps<Theme> = {
@@ -93,29 +65,71 @@ export const navigationItemSx: SxProps<Theme> = {
     transform: 'translateY(1px)',
   },
   '&:focus-visible': {
-    outline: '3px solid var(--app-focus)',
+    outline: '3px solid var(--app-primary)',
     outlineOffset: 2,
   },
 };
 
 export const mainSx: SxProps<Theme> = {
   ml: { xs: 0, lg: 'var(--app-sidebar-width)' },
+  height: '100dvh',
+  boxSizing: 'border-box',
   pb: { xs: `${APP_MOBILE_NAV_HEIGHT_PX}px`, lg: 0 },
-  minHeight: '100dvh',
   display: 'flex',
   flexDirection: 'column',
+  overflow: 'hidden',
+};
+
+export const headerSx: SxProps<Theme> = {
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: { xs: 1, sm: 2 },
+  px: { xs: 2, sm: 3 },
+  py: 1,
+  minHeight: 60,
+  flexShrink: 0,
+  borderBottom: '1px solid var(--app-border)',
+  backgroundColor: 'var(--app-surface)',
+};
+
+export const headerTitleSx: SxProps<Theme> = {
+  flex: '1 1 10rem',
+  minWidth: 0,
+  fontSize: { xs: '1.25rem', sm: '1.5rem' },
+  fontWeight: 800,
+  overflowWrap: 'anywhere',
+};
+
+export const headerActionsSx: SxProps<Theme> = {
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: 1,
+  maxWidth: '100%',
+};
+
+export const backButtonSx: SxProps<Theme> = {
+  width: 44,
+  height: 44,
+  border: '1px solid var(--app-border-strong)',
+  color: 'var(--app-text)',
 };
 
 export const contentSx: SxProps<Theme> = {
   flex: 1,
+  minHeight: 0,
   minWidth: 0,
   width: '100%',
-  maxWidth: APP_CONTENT_MAX_WIDTH_PX,
-  mx: 'auto',
-  px: { xs: 2, sm: 3, lg: 4 },
-  pt: 2,
-  pb: { xs: 2, sm: 3, lg: 4 },
   boxSizing: 'border-box',
+  overflow: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+};
+
+export const paddedContentSx: SxProps<Theme> = {
+  ...contentSx,
+  p: { xs: 2, sm: 3, lg: 4 },
 };
 
 export const mobileNavigationSx: SxProps<Theme> = {
@@ -128,7 +142,7 @@ export const mobileNavigationSx: SxProps<Theme> = {
   zIndex: 1200,
   '& .MuiBottomNavigationAction-root': {
     minWidth: 0,
-    color: 'var(--app-text-subtle)',
+    color: 'var(--app-text-muted)',
   },
   '& .Mui-selected': {
     color: 'var(--app-primary-strong)',
@@ -145,12 +159,6 @@ export const moreSheetSx: SxProps<Theme> = {
 export const collapsedRootSx: SxProps<Theme> = {
   ...rootSx,
   '--app-sidebar-width': `${APP_COLLAPSED_SIDEBAR_WIDTH_PX}px`,
-};
-
-export const collapsedBrandSx: SxProps<Theme> = {
-  ...brandSx,
-  justifyContent: 'center',
-  px: 0,
 };
 
 export const collapsedNavigationItemSx: SxProps<Theme> = {
@@ -185,11 +193,7 @@ export const sidebarToggleSx: SxProps<Theme> = {
     backgroundColor: 'var(--app-surface-muted)',
   },
   '&.Mui-focusVisible': {
-    outline: '3px solid var(--app-focus)',
+    outline: '3px solid var(--app-primary)',
     outlineOffset: 2,
   },
 };
-
-export const canvasMainSx: SxProps<Theme> = { ...mainSx, height: '100dvh', overflow: 'hidden' };
-
-export const canvasContentSx: SxProps<Theme> = { ...contentSx, maxWidth: 'none', minHeight: 0, px: 0, pt: 0, pb: 0, display: 'flex', flexDirection: 'column' };

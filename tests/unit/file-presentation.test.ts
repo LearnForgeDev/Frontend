@@ -147,7 +147,7 @@ it('formats stored file metadata and groups documents without case-sensitive ext
 
 it('opens a lesson card from the keyboard and routes its management menu without selecting it', () => {
   const actions = { onClick: vi.fn(), onOpen: vi.fn(), onRename: vi.fn(), onMove: vi.fn(), onDelete: vi.fn() };
-  render(createElement(LessonCard, { ...actions, lesson: { id: 'lesson', publicId: 'lesson', title: 'Алгебра' }, selected: true, canManage: true }));
+  render(createElement(LessonCard, { ...actions, schoolPublicId: 'school', lesson: { id: 'lesson', publicId: 'lesson', title: 'Алгебра' }, selected: true, canManage: true }));
   const card = screen.getByRole('button', { name: 'Статья: Алгебра' });
   fireEvent.keyDown(card, { key: ' ' });
   expect(actions.onOpen).toHaveBeenCalledOnce();

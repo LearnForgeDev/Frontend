@@ -25,7 +25,8 @@ export function useProfilePage() {
     if (!activeSchool || !closestEvent) {
       return;
     }
-    navigate(`/app/schools/${encodeURIComponent(activeSchool.schoolPublicId)}/schedule?eventId=${encodeURIComponent(closestEvent.id)}`);
+    rememberCurrentSchool();
+    navigate(`/app/schedule?eventId=${encodeURIComponent(closestEvent.id)}`);
   };
   const schoolItems = schoolsQuery.data?.map((school) => ({
     id: school.schoolPublicId,

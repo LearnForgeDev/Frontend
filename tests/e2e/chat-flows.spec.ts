@@ -165,8 +165,11 @@ test('CHAT-11 CALL-02: создание звонка из группы отпр�
   if (!href) {
     throw new Error('The call invitation link has no destination.');
   }
-  expect(href).toContain(`${SCHOOL_PATH}/calls?`);
-  expect(new URL(href).searchParams.get('room')).toBe(room);
+  const destination = new URL(href);
+  expect(destination.pathname).toBe(`${SCHOOL_PATH}/calls`);
+  expect(destination.searchParams.get('room')).toBe(room);
+  expect(destination.searchParams.get('share')).toBeTruthy();
+  expect(href).not.toContain(SCHOOL_ID);
   await join.click();
   await expect(recipient.page).toHaveURL(href);
 });

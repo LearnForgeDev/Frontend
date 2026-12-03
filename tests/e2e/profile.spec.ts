@@ -1,8 +1,8 @@
 import { openProfile } from './navigation.utils';
 import { test, expect } from './fixtures';
-import { login } from './auth.utils';
+import { login, storedSchool } from './auth.utils';
 import { PROFILE_LAYOUT_PIXEL_TOLERANCE, PROFILE_LAYOUT_WIDTHS, PROFILE_MOBILE_VIEWPORT, PROFILE_STACK_MAX_WIDTH_PX } from './profile.const';
-import { OTHER_SCHOOL_ID, OTHER_SCHOOL_PATH } from './flows.const';
+import { OTHER_SCHOOL_ID, LEGACY_OTHER_SCHOOL_PATH } from './flows.const';
 import { SCHOOL_PATH } from './core.const';
 
 for (const role of ['owner', 'teacher', 'student']) {
@@ -64,15 +64,16 @@ for (const role of ['owner', 'teacher', 'student']) {
 }
 
 test('профиль сохраняет текущую школу и возвращает на исходный адрес', async ({ actors }) => {
-  const { page } = await actors('teacher');
-  const source = `${OTHER_SCHOOL_PATH}/lessons?view=recent#materials`;
-  await page.goto(source);
+  const { page, identity } = await actors('teacher');
+  const source = `${SCHOOL_PATH}/lessons?view=recent#materials`;
+  await page.goto(`${LEGACY_OTHER_SCHOOL_PATH}/lessons?view=recent#materials`);
+  await expect(page).toHaveURL(source);
   await expect(page.getByRole('heading', { name: 'Статьи', exact: true })).toBeVisible();
   await openProfile(page);
   await expect(page).toHaveURL(/\/app\/profile$/);
   await expect(page.getByRole('button', { name: /CI Other School/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Создать занятие', exact: true })).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('user_identity') ?? '{}').activeSchoolPublicId)).toBe(OTHER_SCHOOL_ID);
+  expect(await storedSchool(page, identity.userPublicId)).toBe(OTHER_SCHOOL_ID);
   await page.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page).toHaveURL(source);
 });

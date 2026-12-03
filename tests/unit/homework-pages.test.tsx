@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react';
+import WorkspaceFrame from '@/Services/AppShell/components/WorkspaceFrame/WorkspaceFrame';
 import type { HomeworkAttemptDto, HomeworkDto, HomeworkReviewInput } from '@/Endpoints/Homework/homework.type';
 import type { HomeworkMetadataProps } from '@/Services/Homework/components/HomeworkMetadata/HomeworkMetadata.type';
 import type { HomeworkAudienceProps } from '@/Services/Homework/components/HomeworkAudience/HomeworkAudience.type';
@@ -6,7 +8,7 @@ import type { HomeworkQuestionViewProps } from '@/Services/Homework/components/H
 import type { HomeworkStudentAnswerProps } from '@/Services/Homework/components/HomeworkStudentAnswer/HomeworkStudentAnswer.type';
 import type { HomeworkAttachmentProps } from '@/Services/Homework/components/HomeworkAttachment/HomeworkAttachment.type';
 import type { HomeworkCountdownProps } from '@/Services/Homework/components/HomeworkCountdown/HomeworkCountdown.type';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render as renderPage, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { homeworkAttempt, homeworkDefinition, homeworkQuestion, HOMEWORK_TEST_TIME } from '@/Services/Homework/homework.testUtils';
 import HomeworkPage from '@/Services/Homework/HomeworkPage';
@@ -16,6 +18,8 @@ import HomeworkAttemptPage from '@/Services/Homework/HomeworkAttemptPage';
 import HomeworkReviewPage from '@/Services/Homework/HomeworkReviewPage';
 import { useHomeworkRealtime } from '@/Services/Homework/hooks/useHomeworkRealtime';
 import HomeworkCountdown from '@/Services/Homework/components/HomeworkCountdown/HomeworkCountdown';
+
+const render = (page: ReactElement) => renderPage(page, { wrapper: WorkspaceFrame });
 
 const navigate = vi.fn();
 let canTeach = true;
@@ -102,11 +106,11 @@ describe('Homework details', () => {
     search = new URLSearchParams({ course: 'course/one?two', item: 'item?one&two' });
     const view = render(<HomeworkDetailPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Вернуться к курсу' }));
-    expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/courses/course%2Fone%3Ftwo?item=item%3Fone%26two');
+    expect(navigate).toHaveBeenLastCalledWith('/app/courses/course%2Fone%3Ftwo?item=item%3Fone%26two');
     search = new URLSearchParams('course=course-1');
     view.rerender(<HomeworkDetailPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Вернуться к курсу' }));
-    expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/courses/course-1');
+    expect(navigate).toHaveBeenLastCalledWith('/app/courses/course-1');
   });
   it.each([true, false])('retains an armed deadline after publication or queue cancellation, published=%s', published => {
     homeworkView.definition = homeworkDefinition({ canManage: true, activeVersion: published ? 2 : 1, draftVersion: published ? null : 2, queuedVersion: null, blockers: [] });
@@ -152,11 +156,11 @@ describe('Homework details', () => {
     attemptsView.attempts = [homeworkAttempt({ status: 4 })];
     view.rerender(<HomeworkDetailPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Продолжить попытку' }));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/schools/school/homework/homework-1/attempts/attempt-1?course=course-1&item=item-1'));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/homework/homework-1/attempts/attempt-1?course=course-1&item=item-1'));
     fireEvent.click(screen.getByRole('button', { name: 'Вернуться к курсу' }));
-    expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/courses/course-1?item=item-1');
+    expect(navigate).toHaveBeenLastCalledWith('/app/courses/course-1?item=item-1');
     fireEvent.click(screen.getByRole('button', { name: 'Открыть' }));
-    expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/homework/homework-1/attempts/attempt-1?course=course-1&item=item-1');
+    expect(navigate).toHaveBeenLastCalledWith('/app/homework/homework-1/attempts/attempt-1?course=course-1&item=item-1');
     fireEvent.click(screen.getByRole('button', { name: 'Все домашние задания' }));
     expect(navigate).toHaveBeenLastCalledWith('..', { relative: 'path' });
   });
@@ -170,10 +174,10 @@ describe('Homework details', () => {
     expect(homeworkView.forceFinish).toHaveBeenCalledWith('attempt-1');
     expect(screen.getByText('Осталось 30 секунд')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Открыть работу' }));
-    expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/homework/homework-1/attempts/attempt-1/review?course=course-1&item=item-1');
+    expect(navigate).toHaveBeenLastCalledWith('/app/homework/homework-1/attempts/attempt-1/review?course=course-1&item=item-1');
     fireEvent.click(screen.getByRole('button', { name: 'Отменить публикацию и изменить' }));
     await waitFor(() => expect(homeworkView.cancelQueue).toHaveBeenCalled());
-    await waitFor(() => expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/homework/homework-1/edit'));
+    await waitFor(() => expect(navigate).toHaveBeenLastCalledWith('/app/homework/homework-1/edit'));
   });
   it('starts a draft and confirms deletion only after explicit dialog action', async () => {
     homeworkView.definition = homeworkDefinition({ canManage: true });
@@ -187,7 +191,7 @@ describe('Homework details', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Удалить' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Удалить' }));
     await waitFor(() => expect(homeworkView.remove).toHaveBeenCalledWith('homework-1'));
-    await waitFor(() => expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/homework'));
+    await waitFor(() => expect(navigate).toHaveBeenLastCalledWith('/app/homework'));
   });
 });
 
@@ -197,9 +201,9 @@ describe('Homework editor', () => {
     render(<HomeworkEditorPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить метаданные' }));
     await waitFor(() => expect(homeworkView.create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Новое задание', allowedUserPublicIds: [], allowedGroupIds: [] })));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/schools/school/homework/homework-1/edit'));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/homework/homework-1/edit'));
     fireEvent.click(screen.getByRole('button', { name: 'Все задания' }));
-    expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/homework');
+    expect(navigate).toHaveBeenLastCalledWith('/app/homework');
   });
   it('exposes loading, retry, denied access and immutable-version states', () => {
     homeworkView.definition = undefined;
@@ -239,7 +243,7 @@ describe('Homework editor', () => {
     await waitFor(() => expect(homeworkView.saveQuestion).toHaveBeenLastCalledWith(null, expect.any(Object)));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Опубликовать версию 1' }).hasAttribute('disabled')).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'Опубликовать версию 1' }));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/schools/school/homework/homework-1'));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/homework/homework-1'));
     fireEvent.click(screen.getAllByRole('button', { name: 'Удалить' })[1]);
     expect(homeworkView.removeQuestion).toHaveBeenCalledWith(12);
   });
@@ -252,7 +256,7 @@ describe('Homework editor', () => {
     fireEvent.change(view.container.querySelector('input[type=file]')!, { target: { files: [file] } });
     expect(homeworkView.uploadQuestionImage).toHaveBeenCalledWith(11, file, 3);
     fireEvent.click(screen.getByRole('button', { name: 'К заданию' }));
-    expect(navigate).toHaveBeenCalledWith('/app/schools/school/homework/homework-1');
+    expect(navigate).toHaveBeenCalledWith('/app/homework/homework-1');
   });
   it('appends a new question after the highest surviving position following deletion', async () => {
     homeworkView.definition = homeworkDefinition({ canManage: true, canEditDefinition: true, questions: [homeworkQuestion(), homeworkQuestion({ id: 13, position: 2 })] });
@@ -294,7 +298,7 @@ describe('Student attempt', () => {
     expect(attemptView.submit).toHaveBeenCalled();
     expect(screen.getByText(/Осталось 30 сек/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Вернуться к курсу' }));
-    expect(navigate).toHaveBeenCalledWith('/app/schools/school/courses/course-1?item=item-1');
+    expect(navigate).toHaveBeenCalledWith('/app/courses/course-1?item=item-1');
   });
   it('disables conflicted answers and keeps forced/unsaved recovery visible', () => {
     attemptView.attempt = homeworkAttempt({ wasForced: true, status: 1, score: 0, maxScore: 1, reviewComment: 'Проверьте решение' });
@@ -379,7 +383,7 @@ describe('Teacher review', () => {
     expect(reviewView.discard).toHaveBeenCalled();
     expect(attemptView.refresh).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'К работам учеников' }));
-    expect(navigate).toHaveBeenCalledWith('/app/schools/school/homework/homework-1');
+    expect(navigate).toHaveBeenCalledWith('/app/homework/homework-1');
   });
   it('renders objective answer keys and locks released reviews', () => {
     const question = homeworkQuestion({ questionType: 1, options: [{ id: 9, position: 0, text: 'Правильный вариант', value: null, isCorrect: true }] });

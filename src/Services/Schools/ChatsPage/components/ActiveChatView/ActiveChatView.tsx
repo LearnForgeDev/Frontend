@@ -1,6 +1,5 @@
 import type { ActiveChatViewProps } from './ActiveChatView.type';
-import { Avatar, Box, Chip, IconButton, Typography } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Avatar, Box, Chip, Typography } from '@mui/material';
 import GroupIcon from '@mui/icons-material/Group';
 import PersonIcon from '@mui/icons-material/Person';
 
@@ -14,14 +13,13 @@ import { formatChatMessageTime, getChatStatusColor, getChatStatusLabel } from '@
 import { styles as pageStyles } from '../../ChatsPage.styles';
 import { styles } from './ActiveChatView.styles';
 
-export default function ActiveChatView({ activeThread, isMobile, onBack }: ActiveChatViewProps) {
+export default function ActiveChatView({ activeThread, isMobile }: ActiveChatViewProps) {
   const { messages, status, call, downloadFile, messagesEndRef, previewImage, previewImageFileId, closePreview, sendMessage } = useActiveChat(activeThread);
   return <Box sx={styles.root}>
-    <Box component="header" sx={pageStyles.chatHeader}>
-      {isMobile && <IconButton data-testid="chat-back" onClick={onBack} sx={styles.back} aria-label="К списку чатов" title="К списку чатов"><ArrowBackIcon /></IconButton>}
+    <Box sx={pageStyles.chatHeader}>
       <Avatar sx={styles.avatar}>{activeThread.type === 'branch' ? <GroupIcon /> : <PersonIcon />}</Avatar>
       <Box sx={pageStyles.chatHeaderIdentity}>
-        <Typography variant="subtitle1" sx={pageStyles.chatHeaderTitle} noWrap>{activeThread.name}</Typography>
+        {!isMobile && <Typography variant="subtitle1" sx={pageStyles.chatHeaderTitle} noWrap>{activeThread.name}</Typography>}
         <Typography variant="caption" color="text.secondary" sx={styles.subtitle}>{activeThread.type === 'branch' ? 'Групповой чат' : 'Личный чат'}</Typography>
       </Box>
       <ChatCallInviteButton onClick={call.createCallInvite} disabled={status !== 'connected'} isPending={call.isPending} />

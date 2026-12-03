@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
+import { useNavigate } from 'react-router-dom';
 import { useLessons } from './useLessons/useLessons';
 import { useLessonMutations } from './useLessonMutations/useLessonMutations';
 import { useCreateLessonFlow } from './useCreateLessonFlow/useCreateLessonFlow';
 import type { LessonsMainPageProps } from '../LessonsMainPage.type';
 
 export function useLessonsWorkspace({ onOpenLesson }: LessonsMainPageProps) {
-  const { schoolPublicId = '' } = useParams();
   const navigate = useNavigate();
+  const schoolPublicId = useSchoolId();
   const query = useLessons();
   const mutations = useLessonMutations();
   const [renameId, setRenameId] = useState<string | null>(null);
@@ -16,7 +17,7 @@ export function useLessonsWorkspace({ onOpenLesson }: LessonsMainPageProps) {
       onOpenLesson(id, title);
     }
     else {
-      navigate(`/app/schools/${schoolPublicId}/lessons/${id}?edit=true`);
+      navigate(`/app/lessons/${id}?edit=true`);
     }
   };
   const create = useCreateLessonFlow({ onSuccess: openLesson });

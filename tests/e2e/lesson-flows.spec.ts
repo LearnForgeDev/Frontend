@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import { createLesson, uniqueName, openLessonEditor, saveLesson, readJson } from './flows.utils';
-import { MOBILE_USER_AGENT, ERROR_RESPONSE } from './flows.const';
+import { MOBILE_USER_AGENT, ERROR_RESPONSE, PNG_BYTES } from './flows.const';
 
 test('LESSON-03 EDITOR-01: карточка открывается клавиатурой, прямая ссылка читает урок', async ({ actors }) => {
   const actor = await actors('teacher');
@@ -14,7 +14,7 @@ test('LESSON-03 EDITOR-01: карточка открывается клавиа�
   await expect(actor.page.getByTestId('lesson-editor')).toHaveAttribute('contenteditable', 'true');
   await actor.page.goto(`${SCHOOL_PATH}/lessons/${lesson.id}`);
   await expect(actor.page.getByTestId('lesson-editor')).toHaveAttribute('contenteditable', 'false');
-  await actor.page.getByTestId('lesson-back').click();
+  await actor.page.getByRole('button', { name: 'К статьям' }).click();
   await expect(actor.page).toHaveURL(url => url.pathname.replace(/\/$/, '') === `${SCHOOL_PATH}/lessons`);
 });
 
@@ -136,8 +136,18 @@ test('EDITOR-06: отмена и повтор возвращают состоя�
 test('EDITOR-12: мобильный просмотр не включает редактирование', async ({ actors }) => {
   const actor = await actors('teacher', { userAgent: MOBILE_USER_AGENT, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const lesson = await createLesson(actor);
-  await actor.page.goto(`${SCHOOL_PATH}/lessons/${lesson.id}?edit=true`);
+  await actor.page.goto(`${SCHOOL_PATH}/today`);
+  await expect(actor.page.getByTestId('today-schedule-create')).toBeVisible();
+  await expect(actor.page.getByTestId('today-lesson-create')).toHaveCount(0);
+  await actor.page.goto(`${SCHOOL_PATH}/lessons`);
+  const card = actor.page.getByTestId(`lesson-${lesson.id}`);
+  await expect(card).toBeVisible();
+  await expect(actor.page.getByTestId('lesson-create')).toHaveCount(0);
+  await expect(card.getByTestId('lesson-options')).toHaveCount(0);
+  await card.click();
+  await expect(actor.page.getByText('На телефоне статью можно только читать.', { exact: false })).toBeVisible();
   await expect(actor.page.getByTestId('lesson-editor')).toHaveAttribute('contenteditable', 'false');
+  await expect(actor.page.getByTestId('lesson-rename')).toHaveCount(0);
   await expect(actor.page.getByTestId('editor-save')).toHaveCount(0);
   await expect(actor.page.locator('.toolbar')).toHaveCount(0);
 });
@@ -157,4 +167,53 @@ test('COMMON-03 LESSON-02: повторное нажатие создания н
   expect(created).toHaveLength(1);
   await actor.page.reload();
   await expect(actor.page.getByTestId('lesson-editor')).toHaveAttribute('contenteditable', 'true');
+});
+
+test('На планшете преподаватель публикует статью с карточкой из её текста', async ({ actors }) => {
+  const actor = await actors('teacher', { viewport: { width: 768, height: 1024 }, userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148', isMobile: true, hasTouch: true });
+  const lesson = await createLesson(actor);
+  await openLessonEditor(actor.page, lesson);
+  const passage = 'Отрезок между двумя точками.';
+  await expect(actor.page.getByTestId('lesson-rename')).toBeEnabled();
+  await actor.page.getByTestId('lesson-editor').fill(passage);
+  await actor.page.getByRole('button', { name: 'Карточка статьи' }).click();
+  await actor.page.getByRole('button', { name: 'Выбрать фрагмент' }).click();
+  await actor.page.getByLabel('Фрагмент статьи').selectOption(passage);
+  await actor.page.getByTestId('editor-save').click();
+  await expect(actor.page.getByText('Сохранено на сервере')).toBeVisible();
+  await actor.page.getByRole('button', { name: 'К статьям' }).click();
+  await expect(actor.page.getByTestId('lesson-' + lesson.id)).toContainText(passage);
+  await expect(actor.page.getByTestId('lesson-create')).toBeEnabled();
+  await expect(actor.page.getByTestId('lesson-' + lesson.id).getByTestId('lesson-options')).toBeEnabled();
+});
+
+test('Обложка загружается в черновик и появляется у ученика после публикации', async ({ actors }) => {
+  const teacher = await actors('teacher', { viewport: { width: 1440, height: 900 } });
+  const reader = await actors('student');
+  const lesson = await createLesson(teacher);
+  const passage = 'Черновик описания карточки.';
+  await openLessonEditor(teacher.page, lesson);
+  await teacher.page.getByTestId('lesson-editor').fill(passage);
+  const panel = teacher.page.getByRole('complementary', { name: 'Карточка статьи' });
+  await panel.getByRole('radio', { name: 'Загрузить' }).check();
+  const uploadResponse = teacher.page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === `/api/ApiLessons/${SCHOOL_ID}/${lesson.id}/covers`);
+  await panel.locator('input[type="file"]').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG_BYTES });
+  const uploadedResponse = await uploadResponse;
+  expect(uploadedResponse.ok()).toBe(true);
+  const uploaded = await uploadedResponse.json() as { publicId: string };
+  const coverPath = `/api/ApiLessons/${SCHOOL_ID}/${lesson.id}/covers/${uploaded.publicId}`;
+  expect([403, 404]).toContain((await reader.page.request.get(coverPath)).status());
+  await expect(panel.locator('img')).toHaveJSProperty('naturalWidth', 1);
+  await reader.page.goto(SCHOOL_PATH + '/lessons');
+  const card = reader.page.getByTestId('lesson-' + lesson.id);
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText(passage);
+  await expect(card.locator('img')).toHaveCount(0);
+  await teacher.page.reload();
+  await expect(panel.locator('img')).toHaveJSProperty('naturalWidth', 1);
+  await saveLesson(teacher.page, lesson);
+  await reader.page.reload();
+  await expect(card).toContainText(passage);
+  expect((await reader.page.request.get(coverPath)).ok()).toBe(true);
+  await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 1);
 });

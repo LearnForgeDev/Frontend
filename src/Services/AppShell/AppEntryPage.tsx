@@ -1,12 +1,10 @@
 import { Alert, Box, Button } from '@mui/material';
 import { ClipLoader } from 'react-spinners';
 import { Navigate } from 'react-router-dom';
-import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
-import { useMySchools } from '@/Services/Schools/hooks/useMySchools';
+import { useSchoolSelection } from '@/Services/Schools/hooks/useSchoolSelection';
 
 export default function AppEntryPage() {
-  const activeSchoolPublicId = useGlobalContext((state) => state.auth.user?.activeSchoolPublicId);
-  const schoolsQuery = useMySchools();
+  const { school, schoolsQuery } = useSchoolSelection();
 
   if (schoolsQuery.isLoading) {
     return (
@@ -29,12 +27,9 @@ export default function AppEntryPage() {
     );
   }
 
-  const schools = schoolsQuery.data ?? [];
-  const activeSchool = schools.find((item) => item.schoolPublicId === activeSchoolPublicId) ?? schools[0];
-
-  if (!activeSchool) {
+  if (!school) {
     return <Navigate to="/onboarding" replace />;
   }
 
-  return <Navigate to={`/app/schools/${activeSchool.schoolPublicId}/today`} replace />;
+  return <Navigate to="/app/today" replace />;
 }

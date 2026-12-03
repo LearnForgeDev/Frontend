@@ -1,10 +1,10 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useState } from 'react';
 import { useLessonMutations } from '../useLessonMutations/useLessonMutations';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNotification } from '@/Assets/Hooks/useNotification/useNotification';
 import type { UseCreateLessonFlowReturn } from './useCreateLessonFlow.type';
 import { filesEndpoints } from '@/Endpoints';
-import { useParams } from 'react-router-dom';
 import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
 const logger = createDebugger('useCreateLessonFlow');
 
@@ -17,7 +17,7 @@ export function useCreateLessonFlow({
   const { createLesson } = useLessonMutations();
   const queryClient = useQueryClient();
   const { createNotification } = useNotification();
-  const { schoolPublicId } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
   const [isFileUploading, setIsFileUploading] = useState(false);
 
   const handleCreateLesson = async (title: string = 'Новая статья', description: string = '') => {

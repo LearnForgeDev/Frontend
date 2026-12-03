@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Box, IconButton, Tooltip } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ProfileButton from '@/Services/Profile/components/ProfileButton/ProfileButton';
+import WorkspaceFrame from './components/WorkspaceFrame/WorkspaceFrame';
 import DesktopNavigation from './components/DesktopNavigation/DesktopNavigation';
 import MobileNavigation from './components/MobileNavigation/MobileNavigation';
 import SchoolSwitcher from './components/SchoolSwitcher/SchoolSwitcher';
@@ -18,31 +19,23 @@ export default function AppShell() {
   const [isSidebarCollapsed, setSidebarCollapsed] = useState(false);
   const sidebarToggleLabel = isSidebarCollapsed ? SIDEBAR_EXPAND_LABEL : SIDEBAR_COLLAPSE_LABEL;
   const location = useLocation();
-  const isFullCanvas = /\/(?:schedule|lessons\/[^/]+)\/?$/.test(location.pathname);
   const { schoolPublicId, school, capabilities, schoolsQuery, selectSchool } = useCurrentSchool();
   const schools = schoolsQuery.data ?? [];
   const hasSchools = schools.length > 0;
   const navigationItems = schoolPublicId ? getVisibleNavigationItems(capabilities) : [];
   const activeItem = navigationItems.find((item) => (
-    location.pathname.includes(`/schools/${schoolPublicId}/${item.path}`)
+    location.pathname === `/app/${item.path}` || location.pathname.startsWith(`/app/${item.path}/`)
   ));
 
   const handleSelectNavigation = (item: AppNavigationItem) => {
     if (schoolPublicId) {
-      navigate(`/app/schools/${encodeURIComponent(schoolPublicId)}/${item.path}`);
+      navigate(`/app/${item.path}`);
     }
   };
-
 
   return (
     <Box sx={isSidebarCollapsed ? S.collapsedRootSx : S.rootSx}>
       <Box component="aside" sx={S.sidebarSx}>
-        <Box component={Link} to="/app" sx={isSidebarCollapsed ? S.collapsedBrandSx : S.brandSx}>
-          <Box sx={S.logoFrameSx}>
-            <Box component="img" src="/brand-mark.png" alt="" sx={S.logoSx} />
-          </Box>
-        </Box>
-
         {hasSchools && (
           <Box sx={S.schoolSwitcherWrapSx}>
             <SchoolSwitcher
@@ -80,10 +73,8 @@ export default function AppShell() {
         </Box>
       </Box>
 
-      <Box component="main" sx={isFullCanvas ? S.canvasMainSx : S.mainSx}>
-        <Box sx={isFullCanvas ? S.canvasContentSx : S.contentSx}>
-          <Outlet />
-        </Box>
+      <Box sx={S.mainSx}>
+        <WorkspaceFrame><Outlet /></WorkspaceFrame>
       </Box>
 
       <MobileNavigation

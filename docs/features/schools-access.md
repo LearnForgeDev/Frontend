@@ -11,7 +11,7 @@ The school navigation names teaching documents `Статьи` and uploaded resou
 `Файлы`. Route identities and capability requirements remain unchanged.
 
 `/app` loads memberships and selects the stored active school if it remains available,
-otherwise the first school. No schools leads to onboarding. A loading/error response
+otherwise a teaching membership or the first accessible school. No schools leads to onboarding. A loading/error response
 is not treated as an authoritative empty membership list.
 
 Definitively rejected refresh credentials sign the user out and return protected
@@ -29,18 +29,19 @@ pending. Unknown accepted-write outcomes still require the owning feature's reco
 | Teacher | Yes | Yes | No |
 | Owner | Yes | Yes | Yes |
 
-Multiple roles combine capabilities. The school guard checks the route's public ID
-against confirmed memberships. Missing/unauthorized schools redirect to the school
-list; membership-load failures show retry. The student-management route requires
+Multiple roles combine capabilities. The school guard checks the selected school
+against confirmed memberships. Unknown legacy IDs redirect to the school list.
+Failed membership reads provide a retry. The student-management route requires
 `canTeach`. Other domain actions may use narrower backend permissions, such as
 course-specific `canManage`.
 
-The shared shell has no global top header or reserved header gap. Service pages
-start at a 16px top gutter; their own headings provide page context. Service roots
-reuse the shell gutter instead of stacking outer padding. Card and form spacing
-remain local. Calendar and article reader/editor routes use the full workspace
-canvas without outer gutters or the general content width limit. On mobile, the
-canvas ends above the bottom navigation.
+Every workspace page registers its title, optional back action and available page
+actions in the shared header. Back returns to the originating resource or section,
+including the current course step and the mobile conversation list. The header
+updates when the route or permissions change. The workspace fills the space between
+the header and the mobile navigation. Services receive edge-to-edge content by
+default and can opt into a responsive outer gutter. Forms, cards and editing
+surfaces own their internal spacing.
 
 The desktop sidebar can collapse to labeled icon actions while keeping navigation
 and school switching available. Collapse state lasts while the app shell is mounted;
@@ -57,28 +58,34 @@ page uses a newly opened dialog rather than an action in the exiting one. Accoun
 memberships do not show an empty school switcher and can add a school from
 [Profile](profile.md).
 
-The school-selection hook resolves a school route only against confirmed accessible
-memberships. An unknown route never falls back to another school's scope. Account
-pages retain an available stored school, otherwise a teaching membership, otherwise
-the first accessible membership. Profile entry remembers a confirmed route selection.
+Service pages use addresses such as `/app/lessons` and `/app/courses`.
+Each account remembers its confirmed school in its own local storage entry. The
+first session after upgrade imports the account's previous selection. Account pages
+prefer a teaching membership if the remembered school is unavailable.
 
 Both the switcher and school list use the same selection operation. Selecting a
 different confirmed school persists its ID before full-page navigation to its Today
-page, replacing the running application's transient state. Reopening the current
+page, replacing the running application's transient state. When browser storage is unavailable, the switch takes effect in memory for the current session. Reopening the current
 school uses ordinary internal navigation. Forged or roleless choices are ignored;
-backend authorization remains authoritative after reload.
+backend authorization remains authoritative after reload. A school change in
+another tab is picked up on the next page load. Open tabs keep their current
+school and any in-progress work, including during same-account token refresh.
 
 ## Data and dependencies
 
-The school route identifies the resource scope. Memberships and the selected school
-belong to school domain state, exposed through its public hook. The existing auth
-persistence still includes selected school; moving that out is a required migration,
-not the desired ownership. Preserve school identity in reads, links and writes.
-UI capability checks guide navigation; backend authorization remains authoritative.
+School APIs, cached records and mutations retain the selected school's scope.
+A detail address carries a server-issued `share` token for its specific article,
+course/step, assignment/attempt, event, direct chat recipient or live call. The backend checks membership
+and read access on issue and resolution. A signed-in recipient with access switches
+to the originating school, and the address remains usable when copied again.
+The resolver rejects a token paired with a different target. Course origins,
+navigation state, search and fragments survive canonicalization.
+
 The existing teaching capability opens [student group management](students-invitations.md).
 Group writes require teacher or owner membership in the target school.
 
-Legacy admin-school URLs redirect through the existing adapter. Do not add routes
+Legacy workspace and admin-school links validate their explicit membership before
+redirecting to the clean path. Do not add routes
 to disconnected old layouts merely because their files remain in the repository.
 Platform provisioning is [backend administration](platform-administration.md); the
 frontend school endpoint boundary contains only ordinary school operations.

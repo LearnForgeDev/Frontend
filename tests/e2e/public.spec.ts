@@ -39,7 +39,7 @@ test.describe('Публичные страницы', { tag: '@public' }, () => {
     await expect(password).toHaveAttribute('type', 'password');
   });
 
-  for (const route of ['/app', '/app/profile', '/admin', '/profile', '/onboarding', '/onboarding/waiting/request', '/Lessons', '/Lessons/1', '/app/schools', ...['today', 'lessons', 'lessons/1?edit=true', 'courses', 'courses/course', 'courses/course/lessons/1', 'schedule', 'calls', 'files', 'chats', 'students'].map(path => `/app/schools/school/${path}`)]) {
+  for (const route of ['/app', '/app/profile', '/admin', '/profile', '/onboarding', '/onboarding/waiting/request', '/Lessons', '/Lessons/1', '/app/schools', '/app/schools/school/lessons', ...['today', 'lessons', 'lessons/1?edit=true', 'courses', 'courses/course', 'courses/course/lessons/1', 'schedule', 'calls', 'files', 'chats', 'students'].map(path => `/app/${path}`)]) {
     test(`SESSION-02: гость перенаправляется со страницы ${route}`, async ({ page }) => {
       await page.goto(route);
       await expect(page).toHaveURL(url => url.pathname === '/auth/login');

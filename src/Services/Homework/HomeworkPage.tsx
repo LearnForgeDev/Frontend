@@ -1,3 +1,4 @@
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
@@ -10,11 +11,11 @@ export default function HomeworkPage() {
   const view = useHomework();
   const { capabilities } = useCurrentSchool();
   const navigate = useNavigate();
-  return <Stack spacing={3} sx={{ maxWidth: 1100, mx: 'auto', p: { xs: 2, md: 4 } }}>
-    <Stack direction="row" sx={{ alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-      <Box sx={{ flex: 1 }}><Typography variant="h4">Домашние задания</Typography><Typography color="text.secondary">Практика, ответы и обратная связь в одном месте.</Typography></Box>
-      {capabilities.canTeach && <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => navigate('new')}>Создать задание</Button>}
-    </Stack>
+  useHeader({
+    title: 'Домашние задания',
+    actions: capabilities.canTeach && <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => navigate('new')}>Создать задание</Button>,
+  });
+  return <Stack spacing={3} sx={{ maxWidth: 1100, width: '100%', mx: 'auto' }}>
     {view.error && <Alert severity="error" action={<Button onClick={() => void view.refresh()}>Повторить</Button>}>{view.error}</Alert>}
     {(view.status === 'idle' || view.status === 'loading') && !view.homeworks.length && <CircularProgress aria-label="Загрузка домашних заданий" />}
     {view.status === 'ready' && !view.homeworks.length && <Paper variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 3 }}>

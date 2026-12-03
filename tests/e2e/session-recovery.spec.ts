@@ -17,12 +17,13 @@ test('SESSION-05 SESSION-09: истёкший JWT запускает один re
   });
   await expireStoredJwt(page);
   const students = page.waitForResponse(response => response.url().endsWith(`/ApiStudents/${SCHOOL_ID}`));
-  const invites = page.waitForResponse(response => response.url().endsWith(`/ApiAuth/invites/${SCHOOL_ID}`));
+  const groups = page.waitForResponse(response => response.url().endsWith(`/ApiStudentGroups/${SCHOOL_ID}`));
   await page.getByTestId('nav-desktop-students').click();
   expect((await students).ok()).toBe(true);
-  expect((await invites).ok()).toBe(true);
+  expect((await groups).ok()).toBe(true);
   expect(refreshCount).toBe(1);
   await expect(page.getByRole('table', { name: 'Ученики школы' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Приглашения' }).click();
   await expect(page.getByRole('heading', { name: 'Приглашения', exact: true })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('user_identity')!).exp > Date.now())).toBe(true);
 });

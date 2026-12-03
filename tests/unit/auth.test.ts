@@ -42,7 +42,7 @@ describe('Авторизация и выбор школы', () => {
     expect(useGlobalContext.getState().auth.user?.roles[0].role).toBe(AuthRole.STUDENT);
     expect(useGlobalContext.getState().auth.user?.roles[0].schoolId).toBe(identity.userRoles[0].schoolId);
     useGlobalContext.getState().auth.setActiveSchoolPublicId('school');
-    expect(JSON.parse(localStorage.getItem('user_identity')!).activeSchoolPublicId).toBe('school');
+    expect(localStorage.getItem(`learnforge.school.${identity.userPublicId}`)).toBe('school');
     expect(JSON.parse(localStorage.getItem('user_identity')!).userRoles[0].schoolId).toBe(identity.userRoles[0].schoolId);
     useGlobalContext.getState().auth.logout();
     expect(useGlobalContext.getState().auth.user).toBeNull();

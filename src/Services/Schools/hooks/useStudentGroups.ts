@@ -3,6 +3,7 @@ import { studentsEndpoints } from '@/Endpoints/students';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import type { StudentGroupDirectory } from '@/Endpoints/students/students.contract.type';
 import type { StudentGroupChange } from './useStudentGroups.type';
+import { groupColor } from '../utils/groupColor.utils';
 
 export function useStudentGroups(schoolPublicId: string) {
   const accountId = useGlobalContext(state => state.auth.user?.userPublicId);
@@ -24,7 +25,8 @@ export function useStudentGroups(schoolPublicId: string) {
       const directory = await client.fetchQuery({ queryKey, queryFn, staleTime: 0, retry: false });
       const current = directory.groups.find(item => item.publicId === group.publicId);
       const originalMembers = new Set(original.memberPublicIds);
-      if (!current || current.name !== original.name || current.memberPublicIds.length !== originalMembers.size ||
+      if (!current || current.name !== original.name || groupColor(current) !== groupColor(original) ||
+        current.memberPublicIds.length !== originalMembers.size ||
         current.memberPublicIds.some(id => !originalMembers.has(id))) {
         return null;
       }

@@ -1,7 +1,7 @@
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import { Alert, Box, Button, IconButton, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Typography } from '@mui/material';
 import { useHomework } from './hooks/useHomework';
 import { useHomeworkAttempts } from './hooks/useHomeworkAttempts';
 import { useHomeworkRealtime } from './hooks/useHomeworkRealtime';
@@ -21,18 +21,26 @@ export default function HomeworkDetailPage() {
     await Promise.all([load(), refreshAttempts()]);
   }, [load, refreshAttempts]);
   useHomeworkRealtime(view.schoolPublicId, homework?.publicId ?? '', refresh);
+  const originCourse = search.get('course');
+  const originItem = search.get('item');
+  const courseReturnPath = `/app/courses/${encodeURIComponent(originCourse ?? '')}${originItem ? `?item=${encodeURIComponent(originItem)}` : ''}`;
+  const openAssignments = () => navigate('..', { relative: 'path' });
+  useHeader({
+    title: homework?.title ?? 'Домашнее задание',
+    back: originCourse ? { label: 'Вернуться к курсу', onClick: () => navigate(courseReturnPath) } : { label: 'Все домашние задания', onClick: openAssignments },
+    actions: originCourse && <Button onClick={openAssignments}>Все домашние задания</Button>,
+  });
   if (!homework) {
     return <Box sx={{ p: 3 }}>{view.error ? <Alert severity="error" action={<Button onClick={() => void view.load()}>Повторить</Button>}>{view.error}</Alert> : <CircularProgress aria-label="Загрузка задания" />}</Box>;
   }
-  const base = `/app/schools/${encodeURIComponent(view.schoolPublicId)}/homework/${homework.publicId}`;
-  const originCourse = search.get('course');
-  const originItem = search.get('item');
-  const courseReturnPath = `/app/schools/${encodeURIComponent(view.schoolPublicId)}/courses/${encodeURIComponent(originCourse ?? '')}${originItem ? `?item=${encodeURIComponent(originItem)}` : ''}`;
+  const base = `/app/homework/${homework.publicId}`;
+  const attemptParams = new URLSearchParams(search);
+  attemptParams.delete('share');
   const resume = attempts.attempts.find(attempt => attempt.student.publicId === view.userPublicId && (attempt.status === 0 || attempt.status === 4));
   const open = async () => {
     const attempt = await attempts.start();
     if (attempt) {
-      navigate(`${base}/attempts/${attempt.publicId}?${search.toString()}`);
+      navigate(`${base}/attempts/${attempt.publicId}?${attemptParams.toString()}`);
     }
   };
   const edit = async () => {
@@ -47,15 +55,12 @@ export default function HomeworkDetailPage() {
   };
   const remove = async () => {
     if (await view.remove(homework.publicId)) {
-      navigate('/app/schools/' + encodeURIComponent(view.schoolPublicId) + '/homework');
+      navigate('/app/homework');
     }
     setDeleting(false);
   };
-  return <Stack spacing={3} sx={{ maxWidth: 1100, mx: 'auto', p: { xs: 2, md: 4 } }}>
-    <Stack component="header" direction="row" sx={{ alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-      <IconButton aria-label="Все домашние задания" title="Все домашние задания" sx={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid', borderColor: 'divider', flexShrink: 0 }} onClick={() => navigate('..', { relative: 'path' })}><ArrowBackRoundedIcon /></IconButton>
-      {originCourse && <IconButton aria-label="Вернуться к курсу" title="Вернуться к курсу" sx={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid', borderColor: 'divider', flexShrink: 0 }} onClick={() => navigate(courseReturnPath)}><ArrowBackRoundedIcon /></IconButton>}
-      <Typography component="h1" variant="h4" sx={{ flex: '1 1 240px', minWidth: 0, overflowWrap: 'anywhere' }}>{homework.title}</Typography>
+  return <Stack spacing={3} sx={{ maxWidth: 1100, width: '100%', mx: 'auto' }}>
+    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
       <Chip label={`Версия ${homework.version}`} />
       {homework.canManage && <Chip label={PUBLICATION_LABELS[homework.publicationState]} />}
     </Stack>
@@ -86,7 +91,7 @@ export default function HomeworkDetailPage() {
     {!attempts.isLoaded ? <CircularProgress size={24} aria-label="Загрузка попыток" /> : !attempts.attempts.length ? <Typography color="text.secondary">Попыток пока нет.</Typography> : attempts.attempts.map(attempt => <Paper variant="outlined" key={attempt.publicId} sx={{ p: 2, borderRadius: 2 }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
         <Box sx={{ flex: 1 }}><Typography>{homework.canManage && `${attempt.student.name} · `}Попытка {attempt.attemptNumber}, версия {attempt.version}</Typography><Typography variant="body2" color="text.secondary">{HOMEWORK_STATUSES[attempt.status]}{attempt.score !== null ? ` · ${attempt.score} / ${attempt.maxScore}` : ''}</Typography></Box>
-        <Button onClick={() => navigate(`${base}/attempts/${attempt.publicId}${homework.canManage ? '/review' : ''}?${search.toString()}`)}>{homework.canManage ? 'Открыть работу' : 'Открыть'}</Button>
+        <Button onClick={() => navigate(`${base}/attempts/${attempt.publicId}${homework.canManage ? '/review' : ''}?${attemptParams.toString()}`)}>{homework.canManage ? 'Открыть работу' : 'Открыть'}</Button>
       </Stack>
       {homework.canManage && attempt.forceSubmitAtUtc && (attempt.status === 0 || attempt.status === 4) && <Stack spacing={0.5} sx={{ mt: 1.5 }}>
         <Typography variant="body2">Автосдача до <Box component="time" dateTime={attempt.forceSubmitAtUtc}>{new Date(attempt.forceSubmitAtUtc).toLocaleString('ru-RU')}</Box></Typography>

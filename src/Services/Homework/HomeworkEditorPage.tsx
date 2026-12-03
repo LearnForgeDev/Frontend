@@ -1,7 +1,7 @@
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import { Alert, Box, Button, IconButton, CircularProgress, Divider, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Divider, Paper, Stack, Typography } from '@mui/material';
 import { useHomework } from './hooks/useHomework';
 import { useHomeworkRealtime } from './hooks/useHomeworkRealtime';
 import HomeworkAudience from './components/HomeworkAudience/HomeworkAudience';
@@ -21,9 +21,23 @@ export default function HomeworkEditorPage() {
   const [audienceDirty, setAudienceDirty] = useState(false);
   const definition = view.definition;
   useHomeworkRealtime(view.schoolPublicId, homeworkPublicId ?? '', view.load);
-  const listPath = `/app/schools/${encodeURIComponent(view.schoolPublicId)}/homework`;
+  const listPath = '/app/homework';
+  const disabled = view.busy || !definition?.canEditDefinition;
+  const publish = async () => {
+    if (await view.publish()) {
+      navigate(`${listPath}/${homeworkPublicId}`);
+    }
+  };
+  useHeader({
+    title: homeworkPublicId ? 'Редактор задания' : 'Новое домашнее задание',
+    back: homeworkPublicId ? { label: 'К заданию', onClick: () => navigate(`${listPath}/${homeworkPublicId}`) } : { label: 'Все задания', onClick: () => navigate(listPath) },
+    actions: homeworkPublicId && definition?.canManage && <Button variant="contained" disabled={disabled || editing !== null || metadataDirty || audienceDirty || !definition.questions.length} onClick={() => void publish()}>
+      Опубликовать версию {definition.version}
+    </Button>,
+    padded: true,
+  });
   if (!homeworkPublicId) {
-    return <Stack spacing={3} sx={{ maxWidth: 900, mx: 'auto', p: 3 }}><Stack component="header" direction="row" sx={{ alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}><IconButton aria-label="Все задания" title="Все задания" sx={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid', borderColor: 'divider', flexShrink: 0 }} onClick={() => navigate(listPath)}><ArrowBackRoundedIcon /></IconButton><Typography component="h1" variant="h4" sx={{ flex: '1 1 240px', minWidth: 0 }}>Новое домашнее задание</Typography></Stack>
+    return <Stack spacing={3} sx={{ maxWidth: 900, width: '100%', mx: 'auto' }}>
       {view.error && <Alert severity="error">{view.error}</Alert>}
       <HomeworkMetadata busy={view.busy} onSave={async metadata => {
         const created = await view.create({ ...metadata, allowedUserPublicIds: [], allowedGroupIds: [] });
@@ -39,19 +53,8 @@ export default function HomeworkEditorPage() {
   if (!definition.canManage) {
     return <Alert severity="error">Редактирование недоступно.</Alert>;
   }
-  const disabled = view.busy || !definition.canEditDefinition;
   const questions = [...definition.questions].sort((a, b) => a.position - b.position);
-  const publish = async () => {
-    if (await view.publish()) {
-      navigate(`${listPath}/${homeworkPublicId}`);
-    }
-  };
-  return <Stack spacing={3} sx={{ maxWidth: 1000, mx: 'auto', p: { xs: 2, md: 4 } }}>
-    <Stack component="header" direction="row" sx={{ alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-      <IconButton aria-label="К заданию" title="К заданию" sx={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid', borderColor: 'divider', flexShrink: 0 }} onClick={() => navigate(`${listPath}/${homeworkPublicId}`)}><ArrowBackRoundedIcon /></IconButton>
-      <Typography component="h1" variant="h4" sx={{ flex: '1 1 240px', minWidth: 0 }}>Редактор задания</Typography>
-      <Button variant="contained" disabled={disabled || editing !== null || metadataDirty || audienceDirty || !questions.length} onClick={() => void publish()}>Опубликовать версию {definition.version}</Button>
-    </Stack>
+  return <Stack spacing={3} sx={{ maxWidth: 1000, width: '100%', mx: 'auto' }}>
     {view.error && <Alert severity="error">{view.error}</Alert>}
     {(metadataDirty || audienceDirty) && <Alert severity="info">Сохраните настройки и доступ перед публикацией.</Alert>}
     {!definition.canEditDefinition && <Alert severity="warning">Эта версия зафиксирована. Вернитесь к заданию, чтобы создать черновик или отменить очередь публикации.</Alert>}

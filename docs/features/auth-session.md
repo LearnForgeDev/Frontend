@@ -68,6 +68,9 @@ a hydration gate to accept input.
 Both native forms use POST so named credentials are not appended to the URL if
 submission happens before JavaScript handles the event.
 
+A refresh for the same account preserves the school already selected in that tab.
+The saved account preference is read when a session first opens.
+
 ## Passwords and browser saving
 
 Registration requires at least 12 Unicode code points, including a Unicode letter and
@@ -109,8 +112,9 @@ The existing `UserProvider` runs restoration and exposes user/set/clear and reco
 status through a context. Protected routes own its loading and recovery gate; the
 provider always renders public child routes.
 It was already in the application; it is not a newly introduced business feature.
-Identity currently also appears in query/global state, and selected school is stored
-with auth. These paths need consolidation under the required hook/Redux boundary.
+Identity currently also appears in query/global state. A separate account-keyed
+local storage entry persists the school selection through a session refresh.
+The session record is migrated on restore. Identity ownership still needs consolidation.
 That migration needs its own agreed scope under the
 [state migration boundary](../../ARCHITECTURE.md#state-migration-boundary).
 An unrelated authentication fix must preserve the current state lifecycle rather

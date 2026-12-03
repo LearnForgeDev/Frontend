@@ -1,5 +1,3 @@
-
-
 import type { MemberDto } from '../schools/schools.contract.type';
 
 export interface StudentDto {
@@ -41,7 +39,10 @@ export interface StudentGroupDto {
   description?: string;
 }
 
+export type GroupColor = 'blue' | 'sage' | 'ochre' | 'red' | 'slate';
+
 export type ManagedStudentGroup = {
+  color?: GroupColor | null;
   publicId: string;
   name: string;
   memberPublicIds: string[];

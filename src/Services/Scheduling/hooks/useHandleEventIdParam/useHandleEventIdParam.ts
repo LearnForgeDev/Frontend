@@ -1,12 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSchedulingContext } from '@/Storage/SchedulingContext/SchedulingContext';
 import type { ScheduleEvent } from '../../Scheduling.type';
 import { useSchoolId } from '../useSchoolId/useSchoolId';
 
 export function useHandleEventIdParam(events: ScheduleEvent[], isSuccess: boolean) {
   const { setSelectedEventId, setSelectedDate } = useSchedulingContext();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const updateParams = (params: URLSearchParams, replace = false) => {
+    void navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash },
+      { state: location.state, replace, preventScrollReset: true });
+  };
   const schoolId = useSchoolId();
   const targetEventId = searchParams.get('eventId');
   const targetEvent = events.find(event => event.id === targetEventId);
@@ -15,6 +21,9 @@ export function useHandleEventIdParam(events: ScheduleEvent[], isSuccess: boolea
 
   useEffect(() => {
     if (!targetKey) {
+      if (processedRef.current) {
+        setSelectedEventId(null);
+      }
       processedRef.current = null;
       return;
     }
@@ -28,10 +37,22 @@ export function useHandleEventIdParam(events: ScheduleEvent[], isSuccess: boolea
 
   return {
     isUnavailable: Boolean(targetEventId && isSuccess && !targetEvent),
+    open: (id: string, token: string) => {
+      processedRef.current = schoolId + ':' + id;
+      setSelectedEventId(id);
+      const next = new URLSearchParams(searchParams);
+      next.set('eventId', id);
+      next.set('share', token);
+      updateParams(next);
+    },
     dismiss: () => {
+      if (!targetEventId) {
+        return;
+      }
       const next = new URLSearchParams(searchParams);
       next.delete('eventId');
-      setSearchParams(next, { replace: true });
+      next.delete('share');
+      updateParams(next, true);
     },
   };
 }

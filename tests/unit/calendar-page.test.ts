@@ -1,21 +1,23 @@
 import { createElement } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import WorkspaceFrame from '@/Services/AppShell/components/WorkspaceFrame/WorkspaceFrame';
 import { theme } from '@/Assets/theme';
 import type { ScheduleEvent } from '@/Services/Scheduling/Scheduling.type';
-import { SchedulingProvider } from '@/Services/Scheduling/components/SchedulingProvider/SchedulingProvider';
-import { SchedulePageContent } from '@/Services/Scheduling/SchedulePageContent';
+import SchedulePage from '@/Services/Scheduling/SchedulePage';
+import { formatSchedulePeriod } from '@/Services/Scheduling/utils/period.utils';
 import { getWeekDays } from '@/Services/Scheduling/utils/layout.utils';
 import { formatAgendaDate } from '@/Services/Scheduling/utils/agenda.utils';
 
 const data = vi.hoisted(() => {
   const events: ScheduleEvent[] = [];
   const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, isError: false, reset: vi.fn() });
-  return { events, canManage: true, loading: false, error: false, retry: vi.fn(), create: mutation(), update: mutation(), remove: mutation() };
+  return { issueLink: vi.fn(), events, canManage: true, loading: false, error: false, retry: vi.fn(), create: mutation(), update: mutation(), remove: mutation() };
 });
+vi.mock('@/Endpoints/SchoolLinks/schoolLinks', () => ({ createSchoolLink: data.issueLink }));
 vi.mock('@/Services/Scheduling/hooks/useScheduleEvents/useScheduleEvents', () => ({ useScheduleEvents: () => ({ events: data.events, isLoading: data.loading, isError: data.error, isSuccess: !data.loading && !data.error, refetch: data.retry }) }));
 vi.mock('@/Services/Scheduling/hooks/useScheduleMutations/useScheduleMutations', () => ({ useScheduleMutations: () => ({ createEvent: data.create, updateEvent: data.update, deleteEvent: data.remove }) }));
 vi.mock('@/Services/Scheduling/hooks/useIsTeacherOrOwner/useIsTeacherOrOwner', () => ({ useIsTeacherOrOwner: () => data.canManage }));
@@ -30,12 +32,12 @@ function setWidth(width: number) {
   })));
 }
 
-function renderCalendar(path = '/app/schools/school/schedule') {
+function renderCalendar(path = '/app/schedule', state?: { calendarDate: number; calendarView: string }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
   clients.add(client);
   return render(createElement(ThemeProvider, { theme }, createElement(QueryClientProvider, { client },
-    createElement(MemoryRouter, { initialEntries: [path] }, createElement(Routes, null, createElement(Route, {
-      path: '/app/schools/:schoolPublicId/schedule', element: createElement(SchedulingProvider, null, createElement(SchedulePageContent)),
+    createElement(MemoryRouter, { initialEntries: [state ? { pathname: path, state } : path] }, createElement(Routes, null, createElement(Route, {
+      path: '/app/schedule', element: createElement(WorkspaceFrame, null, createElement(SchedulePage)),
     }))),
   )));
 }
@@ -45,6 +47,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(today);
   setWidth(1440);
+  data.issueLink.mockImplementation(async (schoolPublicId: string, target: string) => ({ id: 'opaque-event', schoolPublicId, target }));
   data.canManage = true;
   data.loading = false;
   data.error = false;
@@ -102,9 +105,49 @@ it('retains all 168 desktop hour slots and selects an inline summary before expl
   expect(within(summary).getByRole('heading', { name: event.title })).toBeTruthy();
 });
 
+it('retries opening details from the same event without losing the agenda view', async () => {
+  setWidth(390);
+  data.issueLink.mockRejectedValueOnce(new Error('offline'));
+  renderCalendar();
+  const eventsView = screen.getByRole('button', { name: 'События' });
+  fireEvent.click(eventsView);
+  const calendar = screen.getByTestId('schedule-calendar');
+  fireEvent.click(within(calendar).getAllByRole('button', { name: 'Открыть занятие' })[0]);
+  const summary = screen.getByTestId('schedule-selected-event');
+  fireEvent.click(within(summary).getByRole('button', { name: 'Подробнее' }));
+  expect(await screen.findByText('Не удалось открыть занятие.')).toBeTruthy();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Детали занятия' });
+  expect(within(dialog).getByTestId('schedule-event-title').textContent).toBe(data.events[0].title);
+  fireEvent.click(within(dialog).getByTestId('schedule-event-close'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(screen.getByTestId('schedule-calendar')).toBe(calendar);
+  expect(eventsView.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByTestId('schedule-selected-event')).toBe(summary);
+  expect(data.issueLink).toHaveBeenCalledTimes(2);
+});
+
+it('ignores a pending link after selecting another event', async () => {
+  let finish: () => void = () => {};
+  data.issueLink.mockImplementationOnce((schoolPublicId: string, target: string) => new Promise(resolve => {
+    finish = () => resolve({ id: 'opaque-event', schoolPublicId, target });
+  }));
+  renderCalendar();
+  const calendar = screen.getByTestId('schedule-calendar');
+  fireEvent.click(within(calendar).getByRole('button', { name: new RegExp(data.events[0].title) }));
+  fireEvent.click(within(screen.getByTestId('schedule-selected-event')).getByRole('button', { name: 'Подробнее' }));
+  expect(await screen.findByText('Открываем занятие…')).toBeTruthy();
+  fireEvent.click(within(calendar).getByRole('button', { name: new RegExp(data.events[1].title) }));
+  await act(async () => finish());
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[1].title);
+});
+
 it('defaults creation to the selected day and retains the full-day time inputs and attendee choice', () => {
   renderCalendar();
-  fireEvent.click(screen.getByRole('button', { name: /^День$/ }));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Вид расписания' }));
+  fireEvent.click(screen.getByRole('option', { name: 'День' }));
   fireEvent.click(screen.getByTestId('schedule-previous'));
   fireEvent.click(screen.getByTestId('schedule-create'));
   expect(screen.getByTestId('schedule-form-date')).toHaveProperty('value', '2026-11-17');
@@ -118,7 +161,8 @@ it('limits the inline selection to the displayed day or week', async () => {
   const calendar = screen.getByTestId('schedule-calendar');
   fireEvent.click(within(calendar).getByRole('button', { name: new RegExp(data.events[6].title) }));
   expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[6].title);
-  fireEvent.click(screen.getByRole('button', { name: /^День$/ }));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Вид расписания' }));
+  fireEvent.click(screen.getByRole('option', { name: 'День' }));
   expect(screen.queryByTestId('schedule-selected-event')).toBeNull();
   fireEvent.click(within(calendar).getByRole('button', { name: 'Открыть занятие' }));
   expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[2].title);
@@ -129,11 +173,13 @@ it('limits the inline selection to the displayed day or week', async () => {
   expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[2].title);
   fireEvent.click(screen.getByTestId('schedule-next'));
   expect(screen.queryByTestId('schedule-selected-event')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: /^Неделя$/ }));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Вид расписания' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Неделя' }));
   expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[2].title);
   fireEvent.click(screen.getByTestId('schedule-previous'));
   expect(screen.queryByTestId('schedule-selected-event')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: /^События$/ }));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Вид расписания' }));
+  fireEvent.click(screen.getByRole('option', { name: 'События' }));
   expect(screen.queryByTestId('schedule-selected-event')).toBeNull();
 });
 
@@ -161,7 +207,8 @@ it('keeps failure/loading/empty states distinct and leaves the explicit retry av
   data.error = false;
   data.events = [];
   renderCalendar();
-  fireEvent.click(screen.getByRole('button', { name: /^События$/ }));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Вид расписания' }));
+  fireEvent.click(screen.getByRole('option', { name: 'События' }));
   expect(screen.getAllByRole('status')).toHaveLength(1);
   expect(screen.getByRole('status').textContent).toBe('На эту неделю занятий нет.');
 });
@@ -180,10 +227,18 @@ it('keeps student selection readable while hiding management and creation shortc
 });
 
 it('opens deep-link details and retains selected information after explicit close', async () => {
-  renderCalendar('/app/schools/school/schedule?eventId=event-2');
+  renderCalendar('/app/schedule?eventId=event-2');
   const dialog = await screen.findByRole('dialog', { name: 'Детали занятия' });
   expect(within(dialog).getByTestId('schedule-event-title').textContent).toBe('Занятие 2');
   fireEvent.click(within(dialog).getByTestId('schedule-event-close'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(within(screen.getByTestId('schedule-selected-event')).getByRole('heading', { name: 'Занятие 2' })).toBeTruthy();
+});
+
+it('opens the week selected in the Today widget on a phone', () => {
+  setWidth(390);
+  const date = new Date(2027, 0, 6, 12);
+  renderCalendar('/app/schedule', { calendarDate: date.getTime(), calendarView: 'week' });
+  expect(screen.getByRole('heading', { name: formatSchedulePeriod(date, 'week') })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Неделя' }).getAttribute('aria-pressed')).toBe('true');
 });

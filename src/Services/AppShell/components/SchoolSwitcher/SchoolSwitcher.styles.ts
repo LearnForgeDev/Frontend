@@ -49,6 +49,6 @@ export const titleSx: SxProps<Theme> = { fontWeight: 800, fontSize: '0.9rem' };
 
 export const compactTitleSx: SxProps<Theme> = { ...titleSx, fontSize: '0.82rem' };
 
-export const subtitleSx: SxProps<Theme> = { color: 'var(--app-text-subtle)', fontSize: '0.72rem' };
+export const subtitleSx: SxProps<Theme> = { color: 'var(--app-text-muted)', fontSize: '0.72rem' };
 
 export const menuPaperSx: SxProps<Theme> = { minWidth: 248, mt: 1, borderRadius: '16px' };

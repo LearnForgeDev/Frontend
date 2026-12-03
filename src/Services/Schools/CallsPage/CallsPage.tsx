@@ -1,6 +1,7 @@
-import { Box, Typography, Button, Paper } from '@mui/material';
+import { useHeader } from '@/Services/AppShell/hooks/useHeader';
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
+import { Alert, Box, Typography, Button, Paper } from '@mui/material';
 import { ClipLoader } from 'react-spinners';
-import { useParams } from 'react-router-dom';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import ErrorIcon from '@mui/icons-material/Error';
 import FullscreenIcon from '@mui/icons-material/Fullscreen';
@@ -11,15 +12,38 @@ import { CALL_INVITE_LOADER_SIZE, CALL_LOADER_SIZE } from './hooks/useCallSessio
 import { styles } from './CallsPage.styles';
 
 export default function CallsPage() {
-  const { schoolPublicId = '' } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
   const {
     pageRef, containerRef, activeRoom, activeCallTitle, isPending, callError, isConnected,
     isFullscreen, toggleFullscreen, retry, close, invites, isInviteDialogOpen, openInvite,
-    closeInvite, sendInvite,
+    closeInvite, sendInvite, shareError, retryShare,
   } = useCallSession(schoolPublicId);
+
+  const title = activeCallTitle || (activeRoom ? `Комната: ${activeRoom}` : 'Звонки');
+  const actions = isConnected && <>
+    <Button
+      variant="outlined"
+      size="small"
+      startIcon={isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+      data-testid="call-fullscreen" onClick={() => { void toggleFullscreen(); }}
+    >
+      {isFullscreen ? 'Свернуть' : 'На весь экран'}
+    </Button>
+    <Button
+      variant="outlined"
+      size="small"
+      startIcon={invites.isPending ? <ClipLoader size={CALL_INVITE_LOADER_SIZE} color="var(--app-primary)" /> : <PersonAddIcon />}
+      disabled={invites.isDisabled || !activeRoom}
+      data-testid="call-invite-open" onClick={openInvite}
+    >
+      Пригласить
+    </Button>
+  </>;
+  useHeader({ title, actions: !isFullscreen && actions });
 
   return (
     <Box ref={pageRef} sx={styles.container}>
+      {shareError && <Alert severity="warning" action={<Button onClick={retryShare}>Повторить</Button>}>Не удалось подготовить ссылку на звонок.</Alert>}
       {isPending && (
         <Box sx={styles.loadingBox}>
           <ClipLoader color="var(--app-primary)" size={CALL_LOADER_SIZE} />
@@ -68,31 +92,10 @@ export default function CallsPage() {
 
       {!isPending && isConnected && (
         <Box sx={styles.callLayout}>
-          <Box sx={styles.callHeaderBar(isFullscreen)}>
-            <Typography variant="subtitle1" sx={styles.callTitle}>
-              {activeCallTitle || `Комната: ${activeRoom}`}
-            </Typography>
-            <Box sx={styles.callActions}>
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
-                data-testid="call-fullscreen" onClick={() => { void toggleFullscreen(); }}
-              >
-                {isFullscreen ? 'Свернуть' : 'На весь экран'}
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={invites.isPending ? <ClipLoader size={CALL_INVITE_LOADER_SIZE} color="var(--app-primary)" /> : <PersonAddIcon />}
-                disabled={invites.isDisabled || !activeRoom}
-                data-testid="call-invite-open" onClick={openInvite}
-              >
-                Пригласить
-              </Button>
-            </Box>
-          </Box>
-
+          {isFullscreen && <Box sx={styles.fullscreenToolbar}>
+            <Typography variant="subtitle1" sx={styles.callTitle}>{title}</Typography>
+            <Box sx={styles.callActions}>{actions}</Box>
+          </Box>}
           <Box ref={containerRef} sx={styles.jitsiContainer} />
           <CallsInviteDialog
             open={isInviteDialogOpen}

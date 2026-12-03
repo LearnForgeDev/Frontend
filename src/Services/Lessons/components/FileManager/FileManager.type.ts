@@ -1,3 +1,4 @@
+import type { ArticlePreview } from '../../articlePreview.content.type';
 
 
 export interface FileManagerProps {
@@ -16,6 +17,7 @@ export interface Lesson {
   publicId: string;
   title: string;
   description?: string;
+  preview?: ArticlePreview | null;
   lessonJsonFile?: {
     publicId: string;
     fileName: string;

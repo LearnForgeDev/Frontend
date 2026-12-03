@@ -1,3 +1,5 @@
+const school = vi.hoisted(() => ({ id: 'school' }));
+vi.mock('@/Services/Schools/hooks/useSchoolId', () => ({ useSchoolId: () => school.id }));
 import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -17,6 +19,7 @@ let editor: ReturnType<typeof createEditor>;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  school.id = 'school';
   editor = createEditor({ namespace: 'attachment-test', nodes: [FileNode, YouTubeNode, RutubeNode], onError: error => {
     throw error;
   } });
@@ -30,12 +33,11 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
-function renderFileModal(path = '/app/schools/school/lessons') {
+function renderFileModal() {
   const onClose = vi.fn();
   render(createElement(LexicalComposerContext.Provider, { value: [editor, { getTheme: () => null }] },
-    createElement(MemoryRouter, { initialEntries: [path] }, createElement(Routes, null,
-      createElement(Route, { path: '/app/schools/:schoolPublicId/lessons', element: createElement(InsertFileModal, { onClose }) }),
-      createElement(Route, { path: '/missing', element: createElement(InsertFileModal, { onClose }) }),
+    createElement(MemoryRouter, { initialEntries: ['/app/lessons'] }, createElement(Routes, null,
+      createElement(Route, { path: '/app/lessons', element: createElement(InsertFileModal, { onClose }) }),
     )),
   ));
   const input = document.querySelector('input[type="file"]');
@@ -96,7 +98,8 @@ it('retains the attachment modal on upload failure and retries through drag and 
 });
 
 it('rejects an attachment when no school is selected', async () => {
-  const { input, onClose } = renderFileModal('/missing');
+  school.id = '';
+  const { input, onClose } = renderFileModal();
   fireEvent.change(input, { target: { files: [new File(['data'], 'lesson.pdf')] } });
   expect(await screen.findByText('Не удалось определить ID школы для загрузки')).toBeTruthy();
   expect(endpoints.upload).not.toHaveBeenCalled();

@@ -1,8 +1,9 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import type { FileManagerProps } from './FileManager.type';
 export type { FileManagerProps } from './FileManager.type';
 import type { MouseEvent, FormEvent, DragEvent, KeyboardEvent } from 'react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Box, Skeleton, Alert, Button, Typography, TextField } from '@mui/material';
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder';
 import FolderOffIcon from '@mui/icons-material/FolderOff';
@@ -44,7 +45,7 @@ export default function FileManager({ onOpenLesson }: FileManagerProps) {
   const [newFolderName, setNewFolderName] = useState('');
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const { schoolPublicId } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
 
   const combinedItems = [
     ...(folders || []).map((f) => ({ ...f, type: 'folder' as const })),
@@ -317,6 +318,7 @@ export default function FileManager({ onOpenLesson }: FileManagerProps) {
               return (
                 <LessonCard
                   key={lesson.id}
+                  schoolPublicId={schoolPublicId ?? ''}
                   lesson={lesson}
                   selected={isSelected}
                   onClick={itemClick}

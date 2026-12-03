@@ -26,7 +26,12 @@ vi.mock('@/Services/Schools/hooks/useMySchools', () => ({
   useMySchools: () => ({ data: [{ schoolPublicId: 'school', roles: ['Student'] }] }),
 }));
 
-const schoolPath = '/app/schools/school';
+const schoolPath = '/app';
+const link = vi.hoisted(() => ({ id: 'opaque', schoolPublicId: 'school', target: 'direct/other' }));
+vi.mock('@/Endpoints/SchoolLinks/schoolLinks', () => ({
+  createSchoolLink: vi.fn().mockResolvedValue(link),
+  resolveSchoolLink: vi.fn().mockResolvedValue(link),
+}));
 const clients: QueryClient[] = [];
 
 function Today() {
@@ -45,7 +50,7 @@ function openPage(path: string) {
       <MemoryRouter initialEntries={[path]}>
         <SearchParams />
         <Routes>
-          <Route path="/app/schools/:schoolPublicId" element={<SchoolAccessGuard />}>
+          <Route path="/app" element={<SchoolAccessGuard />}>
             <Route path="today" element={<Today />} />
             <Route path="chats" element={<ChatsPage />} />
           </Route>
@@ -67,7 +72,7 @@ beforeEach(() => {
     sentAt: '2026-11-20T09:00:00Z',
   }]);
   useGlobalContext.getState().auth.setUser({
-    userPublicId: 'self', userName: 'Текущий пользователь', jwtToken: 'unused',
+    userPublicId: 'self', userName: 'Текущий пользователь', jwtToken: 'unused', activeSchoolPublicId: 'school',
     refreshToken: 'unused', userRoles: [], exp: 4_000_000_000,
   });
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
@@ -93,10 +98,10 @@ it('opens existing direct history from the contact list without a saved shortcut
   expect(screen.queryByRole('button', { name: 'Открыть быстрый чат' })).toBeNull();
 });
 
-it('keeps a roster link working and only consumes its recipient parameter', async () => {
+it('keeps a roster link and the recipient when adding a portable link', async () => {
   openPage(`${schoolPath}/chats?user=other&source=students`);
   expect(await screen.findByText('Уже полученное сообщение')).toBeTruthy();
-  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('?source=students'));
+  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('?user=other&source=students&share=opaque'));
 });
 
 it('retries the quick chat member list and opens the same direct history', async () => {

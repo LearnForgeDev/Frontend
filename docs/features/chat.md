@@ -1,7 +1,11 @@
 # Chat and message history
 
-Chat headers keep an arrow-only circular back control with a 44px touch target.
-Its accessible name and title describe returning to the chat list.
+The shared header shows the selected conversation on phones. Its 44px back control returns to the chat list. Wider screens keep the conversation identity and call controls in the conversation pane.
+
+Direct recipient links use `/app/chats?user=…&share=…`. Opening a link checks
+current membership for both participants. Either participant can reopen their
+conversation, and the URL selects the other participant. All other readers are denied. Choosing another recipient replaces the link.
+Closing the thread or selecting a group clears its recipient and token.
 
 ## Status and scope
 

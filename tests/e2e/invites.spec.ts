@@ -154,6 +154,7 @@ test('INV-01 INV-07: Управление приглашениями откры�
   await expect(page.getByTestId('invite-qr')).toBeVisible();
   await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(dialog).not.toBeVisible();
+  await page.getByRole('tab', { name: 'Приглашения' }).click();
   const updated = await page.request.get(invitesUrl);
   expect(updated.ok()).toBe(true);
   const created = (await updated.json() as Array<{ id: number }>).filter(invite => !existingIds.has(invite.id));

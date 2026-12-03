@@ -1,75 +1,187 @@
 .lesson-id-page {
   display: flex;
-  flex-direction: column;
   flex: 1;
+  flex-direction: column;
   width: 100%;
-  height: 100%;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  margin: 0;
-
-  > .editor-input {
-    flex: 1;
-    width: 100%;
-    min-height: 0;
-    box-sizing: border-box;
-    overflow: auto;
-    overflow-wrap: anywhere;
-    border: 0;
-    border-radius: 0;
-    padding: 1rem 1.5rem;
-  }
-
-  > .toolbar,
-  > .lesson-id-page-controls,
-  > .lesson-name,
-  > .lesson-page-actions,
-  > header {
-    flex-shrink: 0;
-  }
-
-  > .toolbar {
-    border-radius: 0;
-    border-width: 1px 0;
-  }
-
-  > header {
-    padding: 0.75rem 1.5rem;
-  }
-
-  .lesson-page-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 1.5rem;
-  }
-
-  .lesson-name {
-    color: var(--app-text);
-    font-family: 'Manrope', sans-serif;
-    font-size: clamp(2rem, 5vw, 3.5rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.08;
-    padding: 0.35rem 1.5rem 1rem;
-    overflow-wrap: anywhere;
-
-    &.editable {
-      border-bottom: 2px solid var(--app-primary);
-      outline: none;
-    }
-  }
 }
 
-@media (max-width: 768px) {
-  .lesson-id-page > .editor-input,
-  .lesson-id-page .lesson-page-actions,
-  .lesson-id-page > header {
-    padding: 0.75rem 1rem;
-  }
+.article-workspace {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: clamp(8px, 1.5vw, 22px);
+}
 
-  .lesson-id-page .lesson-name {
-    padding: 0.35rem 1rem 1rem;
+.article-workspace.with-preview {
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+}
+
+.article-document, .article-preview-panel {
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.article-document {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--app-surface);
+}
+
+.article-document > .toolbar {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--app-surface-muted);
+  justify-content: flex-start;
+}
+
+.article-document > .editor-input {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  padding: clamp(14px, 2.4vw, 36px);
+}
+
+.article-document .editor-input img {
+  max-width: 100%;
+  height: auto;
+}
+
+.article-save-status {
+  padding: 6px 16px;
+  font-size: .82rem;
+  color: var(--app-text-muted);
+}
+
+.article-panel-wrap {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.article-preview-panel {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: clamp(12px, 1.6vw, 24px);
+  background: var(--app-surface-muted);
+}
+
+.article-preview-panel h2, .article-preview h3, .article-preview p {
+  margin: 0;
+}
+
+.article-preview-panel h2 {
+  font-size: 1.2rem;
+}
+
+.article-preview-example {
+  padding: 12px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+}
+
+.article-preview {
+  min-width: 0;
+  text-align: left;
+}
+
+.article-preview-cover {
+  aspect-ratio: 1.75;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 7%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f5eedf;
+  color: #23375e;
+}
+
+.article-preview-cover span, .article-preview-heading h3, .article-preview p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.article-preview-cover span {
+  font-family: Georgia, serif;
+  font-size: clamp(1.35rem, 2.5vw, 2.5rem);
+  line-height: 1.12;
+  -webkit-line-clamp: 3;
+}
+
+.article-preview-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.article-preview-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.article-preview-heading h3 {
+  flex: 1;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  -webkit-line-clamp: 2;
+}
+
+.article-preview-heading button {
+  flex-shrink: 0;
+}
+
+.article-preview p {
+  margin-top: 5px;
+  font-size: .95rem;
+  line-height: 1.45;
+  color: var(--app-text-muted);
+  -webkit-line-clamp: 3;
+}
+
+.article-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.article-cover-picker {
+  display: grid;
+  gap: 6px;
+}
+
+.article-cover-picker select {
+  max-width: 100%;
+  padding: 8px;
+  font: inherit;
+}
+
+@media (max-width: 900px) {
+  .article-workspace.with-preview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 1fr) minmax(160px, .75fr);
+    overflow: auto;
   }
 }

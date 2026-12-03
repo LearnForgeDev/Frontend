@@ -1,48 +1,106 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Alert, Box, Button } from '@mui/material';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Navigate, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { ClipLoader } from 'react-spinners';
-import { Navigate, Outlet, useMatch, useParams } from 'react-router-dom';
-import { useMySchools } from '@/Services/Schools/hooks/useMySchools';
+import { createSchoolLink, resolveSchoolLink } from '@/Endpoints/SchoolLinks/schoolLinks';
+import { useSchoolSelection } from '@/Services/Schools/hooks/useSchoolSelection';
 import { getSchoolCapabilities } from '@/Services/AppShell/utils/getSchoolCapabilities';
+import { createSchoolLinkQueryKey, schoolLinkQueryKey, schoolLinkTarget, withSchoolLink } from '@/Services/Schools/schools.links';
+import { readStoredSchool } from '@/Services/Schools/schools.storage';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { ChatProvider } from '@/Services/Chat/components/ChatProvider/ChatProvider';
 
 const ChatWidget = lazy(() => import('@/Services/Chat/components/ChatWidget/ChatWidget'));
 
 export default function SchoolAccessGuard() {
-  const { schoolPublicId } = useParams<{ schoolPublicId: string }>();
-  const isChatsPage = useMatch('/app/schools/:schoolPublicId/chats');
-  const schoolsQuery = useMySchools();
-
-  if (schoolsQuery.isLoading) {
-    return (
-      <Box role="status" sx={{ minHeight: 320, display: 'grid', placeItems: 'center' }}>
-        <ClipLoader color="var(--app-primary)" size={32} />
-      </Box>
-    );
+  const isChatsPage = useMatch('/app/chats');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const { school, schoolsQuery } = useSchoolSelection();
+  const user = useGlobalContext(state => state.auth.user);
+  const remember = useGlobalContext(state => state.auth.setActiveSchoolPublicId);
+  const params = new URLSearchParams(location.search);
+  const token = params.get('share');
+  const target = schoolLinkTarget(location.pathname, params);
+  const member = schoolsQuery.data?.find(item => item.schoolPublicId === user?.activeSchoolPublicId && getSchoolCapabilities(item.roles).canAccessSchool);
+  const singleSchool = schoolsQuery.data?.filter(item => getSchoolCapabilities(item.roles).canAccessSchool).length === 1;
+  const active = member ?? (!target || (!user?.activeSchoolPublicId && singleSchool) ? school : undefined);
+  const requiresTeacher = target?.startsWith('homework-edit/') || target?.startsWith('review/');
+  const deniedTeacherPage = !token && active && requiresTeacher && !getSchoolCapabilities(active.roles).canTeach;
+  const incoming = useQuery({
+    queryKey: schoolLinkQueryKey(user?.userPublicId, token),
+    enabled: token !== null && Boolean(target && user),
+    queryFn: () => resolveSchoolLink(token!),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const counterpart = token !== null && incoming.data?.target.startsWith('direct/') && target === `direct/${user?.userPublicId}`
+    ? incoming.data.target.slice('direct/'.length) : null;
+  const expected = token === null ? active : schoolsQuery.data?.find(item => item.schoolPublicId === incoming.data?.schoolPublicId &&
+    (incoming.data?.target === target || counterpart !== null) && getSchoolCapabilities(item.roles).canAccessSchool);
+  const issue = useQuery({
+    queryKey: createSchoolLinkQueryKey(user?.userPublicId, active?.schoolPublicId, target),
+    enabled: token === null && !deniedTeacherPage && Boolean(active && target && !target.startsWith('call/')),
+    queryFn: () => createSchoolLink(active!.schoolPublicId, target!),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  useEffect(() => {
+    if (user && expected && user.activeSchoolPublicId !== expected.schoolPublicId) {
+      remember(expected.schoolPublicId);
+      if (user.activeSchoolPublicId && readStoredSchool(user.userPublicId) === expected.schoolPublicId) {
+        window.location.replace(location.pathname + location.search + location.hash);
+      }
+    }
+  }, [expected, location, remember, user]);
+  useEffect(() => {
+    if (counterpart && user && expected?.schoolPublicId === user.activeSchoolPublicId) {
+      const next = new URLSearchParams(location.search);
+      next.set('user', counterpart);
+      void navigate(`${location.pathname}?${next}${location.hash}`, { replace: true, state: location.state });
+    }
+  }, [counterpart, expected, location, navigate, user]);
+  useEffect(() => {
+    if (token === null && issue.data && issue.data.schoolPublicId === active?.schoolPublicId && issue.data.target === target) {
+      client.setQueryData(schoolLinkQueryKey(user?.userPublicId, issue.data.id), issue.data);
+      void navigate(withSchoolLink(location.pathname, location.search, location.hash, issue.data.id), { replace: true, state: location.state });
+    }
+  }, [active, client, issue.data, location, navigate, target, token, user?.userPublicId]);
+  if (deniedTeacherPage) {
+    return <Navigate to="/app/today" replace />;
   }
-
-  if (schoolsQuery.isError) {
-    return (
-      <Alert
-        severity="error"
-        action={<Button color="inherit" onClick={() => void schoolsQuery.refetch()}>Повторить</Button>}
-      >
-        Не удалось проверить доступ к школе.
-      </Alert>
-    );
+  if (token === null && issue.isError) {
+    return <Alert severity="error" action={<Button onClick={() => void issue.refetch()}>Повторить</Button>}>
+      {target?.startsWith('lesson/') ? 'Не удалось открыть статью.' : 'Не удалось открыть материал.'} Проверьте доступ и повторите попытку.
+    </Alert>;
   }
-
-  const school = schoolsQuery.data?.find((item) => item.schoolPublicId === schoolPublicId);
-  if (!school || !getSchoolCapabilities(school.roles).canAccessSchool) {
-    return <Navigate to="/app/schools" replace />;
+  if (schoolsQuery.isError || (token !== null && incoming.isError)) {
+    const retry = schoolsQuery.isError ? schoolsQuery.refetch : incoming.refetch;
+    return <Alert severity="error" action={<Button onClick={() => void retry()}>Повторить</Button>}>
+      {schoolsQuery.isError ? 'Не удалось проверить доступ к школе.' : 'Ссылка недоступна или у вас нет доступа.'}
+    </Alert>;
   }
-
+  if (schoolsQuery.isLoading || (expected && counterpart) || (token !== null && target && incoming.isPending) ||
+    (token === null && active && target && !target.startsWith('call/') && !issue.data) ||
+    (expected && expected.schoolPublicId !== user?.activeSchoolPublicId)) {
+    return <Box role="status" sx={{ minHeight: 240, display: 'grid', placeItems: 'center' }}><ClipLoader size={32} color="var(--app-primary)" /></Box>;
+  }
+  if (!expected) {
+    if (token !== null) {
+      return <Alert severity="error">Ссылка не соответствует выбранному материалу или у вас нет доступа.</Alert>;
+    }
+    return <Navigate to={schoolsQuery.data?.length ? '/app/schools' : '/onboarding'} replace />;
+  }
   return <>
-    <Outlet />
+    <Outlet key={expected.schoolPublicId} />
     {!isChatsPage && (
       <Suspense fallback={null}>
-        <ChatProvider key={school.schoolPublicId}>
-          <ChatWidget schoolPublicId={school.schoolPublicId} />
+        <ChatProvider key={expected.schoolPublicId}>
+          <ChatWidget schoolPublicId={expected.schoolPublicId} />
         </ChatProvider>
       </Suspense>
     )}

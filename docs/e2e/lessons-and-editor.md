@@ -33,7 +33,7 @@ server-backed; do not infer unsupported operations from leftover UI code.
 | EDITOR-09 | P1 | Attach a file, retain/publish, reload and download. | Name, access and bytes are correct; a failed upload does not insert a broken reference. |
 | EDITOR-10 | P1 | Insert supported video, formula and graph nodes; test invalid input/cancel. | Nodes survive serialization; invalid input is rejected; external playback is a separate environment dependency. |
 | EDITOR-11 | P0 | Publish text and rename, then open as student in a clean context. | Both values come from the backend; the student can read but cannot write through UI or direct request. |
-| EDITOR-12 | P1 | Open a lesson on a mobile device, including explicit edit mode. | Viewing works while the current mobile-edit restriction remains respected. |
+| EDITOR-12 | P1 | Open a lesson on a mobile device, including explicit edit mode. | The teacher sees the phone notice and published article without editing controls. A tablet teacher can open the card, choose a cover, publish and read the changed catalogue card. |
 
 Also verify scoped drafts, stale-save/version conflicts, shared-file protection and
 recovery after network loss. A completed older save cannot clear newer local work.

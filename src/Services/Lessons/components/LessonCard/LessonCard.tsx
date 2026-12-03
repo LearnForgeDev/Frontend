@@ -2,15 +2,16 @@ import type { LessonCardProps } from './LessonCard.type';
 export type { LessonCardProps } from './LessonCard.type';
 import type { MouseEvent, KeyboardEvent } from 'react';
 import { useState } from 'react';
-import { Card, CardContent, Typography, Box, IconButton, type SxProps, type Theme } from '@mui/material';
+import { Card, IconButton, type SxProps, type Theme } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import ArticleIcon from '@mui/icons-material/Article';
+import ArticlePreview from '../ArticlePreview/ArticlePreview';
 
 import ContextMenu from '@/Services/Lessons/components/ContextMenu/ContextMenu';
 import { styles } from './LessonCard.styles';
 
 export default function LessonCard({
   lesson,
+  schoolPublicId,
   selected,
   onClick,
   onOpen,
@@ -59,25 +60,11 @@ export default function LessonCard({
         onContextMenu={canManage ? handleContextMenu : undefined}
         onKeyDown={handleKeyDown}
       >
-        <Box sx={styles.thumbnail}>
-          <ArticleIcon sx={styles.thumbnailIcon} />
-          {canManage && (
-            <IconButton
-              aria-label="Опции статьи"
-              size="small"
-              sx={styles.kebabButton}
-              data-testid="lesson-options"
-              onClick={handleKebabClick}
-            >
-              <MoreVertIcon fontSize="small" />
-            </IconButton>
-          )}
-        </Box>
-        <CardContent sx={styles.content}>
-          <Typography variant="subtitle2" component="h3" sx={styles.title}>
-            {lesson.title}
-          </Typography>
-        </CardContent>
+        <ArticlePreview title={lesson.title} lessonId={lesson.id} school={schoolPublicId ?? ''} preview={lesson.preview ?? { excerpt: lesson.description ?? '' }} actions={canManage && (
+          <IconButton aria-label="Опции статьи" size="small" data-testid="lesson-options" onClick={handleKebabClick}>
+            <MoreVertIcon fontSize="small" />
+          </IconButton>
+        )} />
       </Card>
 
       {canManage && (

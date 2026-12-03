@@ -1,12 +1,38 @@
 import { randomUUID } from 'node:crypto';
 import type { CourseDto, CourseProgressDto } from '@/Endpoints/Courses';
 import { test, expect } from './fixtures';
+import { storedSchool } from './auth.utils';
+import { LEGACY_OTHER_SCHOOL_PATH, OTHER_SCHOOL_ID } from './flows.const';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import { createEvent, createLesson, readJson, uploadFile } from './flows.utils';
 import { createCourse, createPublishedCourseHomework } from './courses.utils';
 
 const COURSE_API = `/api/ApiCourses/${SCHOOL_ID}`;
 const BLOCK_FIELDS = { description: null, isRequired: true, availableFromUtc: null, availableUntilUtc: null, requiredSeconds: null, completeAfterUtc: null };
+
+test('a copied course URL opens the originating school in another account', async ({ actors }) => {
+  const author = await actors('owner');
+  const recipient = await actors('teacher');
+  const course = await createCourse(author, recipient.identity.userPublicId, []);
+  const path = `${SCHOOL_PATH}/courses/${course.publicId}`;
+  await author.page.goto(path);
+  await expect(author.page).toHaveURL(url => url.pathname === path && Boolean(url.searchParams.get('share')));
+  const link = author.page.url();
+  expect(link).not.toContain(SCHOOL_ID);
+
+  await recipient.page.goto(`${LEGACY_OTHER_SCHOOL_PATH}/today`);
+  await expect(recipient.page).toHaveURL(`${SCHOOL_PATH}/today`);
+  expect(await storedSchool(recipient.page, recipient.identity.userPublicId)).toBe(OTHER_SCHOOL_ID);
+  await recipient.page.goto(link);
+  await expect(recipient.page.getByRole('heading', { name: course.title, level: 1 })).toBeVisible();
+  expect(await storedSchool(recipient.page, recipient.identity.userPublicId)).toBe(SCHOOL_ID);
+  await expect(recipient.page).toHaveURL(link);
+
+  const outsider = await actors('outsider');
+  await outsider.page.goto(link);
+  await expect(outsider.page.getByRole('alert')).toContainText('Ссылка недоступна');
+  await expect(outsider.page.getByRole('heading', { name: course.title })).toHaveCount(0);
+});
 
 test('COURSE-03 COURSE-06 COURSE-09 COURSE-11: mixed steps unlock in order and timed progress survives reloads', async ({ actors }, testInfo) => {
   test.setTimeout(120000);
@@ -64,12 +90,12 @@ test('COURSE-03 COURSE-06 COURSE-09 COURSE-11: mixed steps unlock in order and t
     return progress.items.find(item => item.itemPublicId === firstLesson.publicId)?.status;
   }, { timeout: 20000 }).toBe(2);
   await backgroundTab.close();
-  await student.page.getByRole('link', { name: 'К курсу', exact: true }).click();
+  await student.page.getByRole('button', { name: 'К курсу', exact: true }).click();
   const repeatedRow = student.page.getByTestId(`course-item-${repeatedLesson.publicId}`);
   await expect(repeatedRow.getByRole('button', { name: 'Открыть', exact: true })).toBeEnabled();
   await repeatedRow.getByRole('button', { name: 'Открыть', exact: true }).click();
   await expect(student.page).toHaveURL(url => url.searchParams.get('item') === repeatedLesson.publicId);
-  await student.page.getByRole('link', { name: 'К курсу', exact: true }).click();
+  await student.page.getByRole('button', { name: 'К курсу', exact: true }).click();
   const progress = await readJson<CourseProgressDto>(await student.page.request.get(progressPath));
   expect(progress.items.find(item => item.itemPublicId === repeatedLesson.publicId)?.status ?? 0).not.toBe(2);
   const homeworkRow = student.page.getByTestId(`course-item-${assignment.publicId}`);

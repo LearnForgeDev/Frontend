@@ -15,6 +15,7 @@ test('INV-03 INV-08 JOURNEY-02: вступление по ссылке появ�
   expect(saved.usedCount).toBe(1);
   expect(saved.uses).toEqual([expect.objectContaining({ userName: member.identity.userName, userPublicId: member.identity.userPublicId, joinedAt: expect.any(String) })]);
   await owner.page.goto(`${SCHOOL_PATH}/students`);
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   const card = owner.page.getByTestId(`invite-${invite.id}`);
   await card.locator('summary').click();
   await expect(card.getByText(member.identity.userName, { exact: true })).toBeVisible();
@@ -29,6 +30,7 @@ test('INV-09: UI сохраняет лимит и срок с прежней и�
   const invite = await createInvite(owner);
   await acceptInvite(member, invite.token);
   await owner.page.goto(`${SCHOOL_PATH}/students`);
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   const card = owner.page.getByTestId(`invite-${invite.id}`);
   await card.getByLabel('Лимит использований').fill('0');
   await card.getByTestId('invite-save').click();
@@ -45,6 +47,7 @@ test('INV-09: UI сохраняет лимит и срок с прежней и�
   await card.getByTestId('invite-save').click();
   expect((await response).ok()).toBe(true);
   await owner.page.reload();
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   await expect(owner.page.getByTestId(`invite-${invite.id}`)).toContainText('Использовано 1 из 7');
   const saved = await readInvite(owner, invite.id);
   expect(saved.uses[0].userPublicId).toBe(member.identity.userPublicId);
@@ -56,11 +59,13 @@ test('INV-10: замена требует подтверждения, сохра
   const member = await actors('new');
   const invite = await createInvite(owner);
   await owner.page.goto(`${SCHOOL_PATH}/students`);
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   const card = owner.page.getByTestId(`invite-${invite.id}`);
   await card.getByTestId('invite-rotate').click();
   await owner.page.getByRole('dialog').getByRole('button', { name: 'Отмена' }).click();
   await acceptInvite(member, invite.token);
   await owner.page.reload();
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   await card.getByTestId('invite-rotate').click();
   const rotated = owner.page.waitForResponse(item => item.url().endsWith(`/${invite.id}/rotate`) && item.request().method() === 'POST');
   await owner.page.getByRole('dialog').getByRole('button', { name: 'Подтвердить' }).click();
@@ -81,15 +86,18 @@ test('INV-07 INV-11: удаление сохраняет карточку и и�
   const member = await actors('new');
   const invite = await createInvite(owner);
   await owner.page.goto(`${SCHOOL_PATH}/students`);
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   const card = owner.page.getByTestId(`invite-${invite.id}`);
   await card.getByTestId('invite-revoke').click();
   await owner.page.getByRole('dialog').getByRole('button', { name: 'Отмена' }).click();
   await acceptInvite(member, invite.token);
   await owner.page.reload();
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   await card.getByTestId('invite-revoke').click();
   await owner.page.getByRole('dialog').getByRole('button', { name: 'Подтвердить' }).click();
   await expect(card.getByText('Удалена', { exact: true })).toBeVisible();
   await owner.page.reload();
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   await card.locator('summary').click();
   await expect(card.getByText(member.identity.userName, { exact: true })).toBeVisible();
   const refused = await actors('new');
@@ -116,6 +124,7 @@ test('INV-07 COMMON-02: список приглашений восстанавл
   const { page } = await actors();
   await page.route(`**${inviteEndpoint}`, route => route.fulfill(ERROR_RESPONSE));
   await page.goto(`${SCHOOL_PATH}/students`);
+  await page.getByRole('tab', { name: 'Приглашения' }).click();
   await expect(page.getByText(/Не удалось загрузить приглашения/)).toBeVisible();
   await page.unroute(`**${inviteEndpoint}`);
   await page.getByRole('alert').filter({ hasText: 'Не удалось загрузить приглашения' }).getByRole('button', { name: 'Повторить' }).click();
@@ -126,6 +135,7 @@ test('INV-07 COMMON-02: список приглашений восстанавл
 test('INV-02: невалидные лимиты формы не создают приглашение', async ({ actors }) => {
   const owner = await actors();
   await owner.page.goto(`${SCHOOL_PATH}/students`);
+  await owner.page.getByRole('tab', { name: 'Приглашения' }).click();
   await owner.page.getByTestId('invite-open').click();
   const dialog = owner.page.getByRole('dialog');
   const before = await readJson<unknown[]>(await owner.page.request.get(inviteEndpoint));

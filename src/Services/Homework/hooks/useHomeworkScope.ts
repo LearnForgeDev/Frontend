@@ -1,12 +1,12 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useCallback, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useUser } from '@/Services/Auth/hooks/useUser';
 import { useApplicationDispatch, useApplicationSelector } from '@/Assets/Hooks/useApplicationStore';
 import { emptyHomeworkScope, homeworkActions } from '@/Storage/Homework/homework.slice';
 
 export function useHomeworkScope() {
-  const { schoolPublicId = '' } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
   const { user } = useUser();
   const userPublicId = user?.userPublicId ?? '';
   const scope = `${userPublicId}:${schoolPublicId}`;

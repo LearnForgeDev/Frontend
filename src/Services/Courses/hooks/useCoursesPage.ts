@@ -17,7 +17,7 @@ export function useCoursesPage(schoolPublicId: string) {
     `${course.title} ${course.description}`.toLocaleLowerCase('ru').includes(normalizedSearch),
   );
 
-  const openCourse = (coursePublicId: string) => navigate(getCoursePath(schoolPublicId, coursePublicId));
+  const openCourse = (coursePublicId: string) => navigate(getCoursePath(coursePublicId));
   const onCreated = (course: CourseDetail) => {
     setEditorOpen(false);
     openCourse(course.publicId);

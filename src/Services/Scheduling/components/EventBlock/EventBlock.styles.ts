@@ -9,7 +9,8 @@ export const styles = {
     minWidth: 0,
     minHeight: 0,
     height: height ?? '100%',
-    px: 1,
+    px: 0.75,
+    containerType: 'inline-size',
     py: 0.5,
     alignItems: 'flex-start',
     justifyContent: 'flex-start',
@@ -18,6 +19,7 @@ export const styles = {
     '&:hover': { bgcolor: 'var(--app-primary-soft-strong)' },
     '&.Mui-focusVisible': { outline: '3px solid var(--app-focus)', outlineOffset: 2 },
   }),
-  time: { display: 'block', fontSize: '0.7rem', fontWeight: 600, color: 'primary.main', lineHeight: 1.2, mb: 0.25 },
+  time: { display: 'block', fontSize: '0.7rem', fontWeight: 600, color: 'primary.main', lineHeight: 1.2, mt: 0.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  endTime: { '@container (max-width: 77px)': { display: 'none' } },
   title: { display: 'block', fontSize: '0.8rem', fontWeight: 700, lineHeight: 1.2, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', color: 'text.primary' },
 } as const;

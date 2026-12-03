@@ -1,5 +1,5 @@
 import { Box, Button, Skeleton, Typography } from '@mui/material';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useScheduleEvents } from '@/Services/Scheduling/hooks/useScheduleEvents/useScheduleEvents';
 import { JoinButton } from '@/Services/Scheduling/components/JoinButton/JoinButton';
 import { findEventsForDate, formatEventTimeRange } from '@/Services/Scheduling/utils/time.utils';
@@ -8,7 +8,6 @@ import { styles } from './ScheduleDashboardWidget.styles';
 /** Compact "today's sessions" widget for the school overview page. */
 export function ScheduleDashboardWidget() {
   const navigate = useNavigate();
-  const { schoolPublicId } = useParams<{ schoolPublicId: string }>();
   const { events, isLoading, isError } = useScheduleEvents();
 
   const today = findEventsForDate(events, new Date()).sort(
@@ -23,7 +22,7 @@ export function ScheduleDashboardWidget() {
         </Typography>
         <Button
           size="small"
-          onClick={() => navigate(`/admin/schools/${schoolPublicId}/schedule`)}
+          onClick={() => navigate(`/app/schedule`)}
         >
           Открыть календарь
         </Button>

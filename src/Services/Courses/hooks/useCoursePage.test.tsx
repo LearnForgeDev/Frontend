@@ -67,9 +67,9 @@ it('opens lesson occurrences, public schedule events and homework with stable co
   ] }));
   const { result } = renderHook(() => useCoursePage('school', 'course'));
   await act(async () => result.current.openItem(query.data.items[0]));
-  expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/courses/course/lessons/10?item=lesson-item');
+  expect(navigate).toHaveBeenLastCalledWith('/app/courses/course/lessons/10?item=lesson-item');
   await act(async () => result.current.openItem(query.data.items[1]));
-  expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/schedule?eventId=event-guid');
+  expect(navigate).toHaveBeenLastCalledWith('/app/schedule?eventId=event-guid');
   await act(async () => result.current.openItem(query.data.items[2]));
   expect(navigate).toHaveBeenLastCalledWith('/homework/path');
   expect(getHomeworkPath).toHaveBeenCalledWith(7, 'course', 'homework');
@@ -80,7 +80,7 @@ it('opens lesson occurrences, public schedule events and homework with stable co
   act(() => result.current.setTab('students'));
   expect(result.current.tab).toBe('lessons');
   act(() => result.current.goBack());
-  expect(navigate).toHaveBeenLastCalledWith('/app/schools/school/courses');
+  expect(navigate).toHaveBeenLastCalledWith('/app/courses');
 });
 
 it('loads authorized material bytes, releases preview URLs and handles a failed preview', async () => {
@@ -136,7 +136,7 @@ it('keeps failed teacher approval and deletion visible', async () => {
   act(() => result.current.deleteCourse());
   await waitFor(() => expect(result.current.remove.isError).toBe(true));
   act(() => result.current.deleteCourse());
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/schools/school/courses'));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/courses'));
   act(() => result.current.setDialog('edit'));
   expect(result.current.dialog).toBe('edit');
   act(() => result.current.closeDialog());

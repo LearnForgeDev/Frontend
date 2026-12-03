@@ -70,7 +70,7 @@ the course is open so time-based call completion appears without a reload.
 
 Course resource labels use «Статьи» and «Файлы»; identifiers and source APIs retain
 their existing names. Course cards and headers omit student counts. Enrollment and progress management
-remain available. Back navigation belongs in the course and lesson headers.
+remain available. The shared header returns a reader to the course and a course viewer to the catalogue.
 
 Unknown or malformed item types remain visible and retain their original payload
 when other parts of the course change. They are not converted into lesson blocks.

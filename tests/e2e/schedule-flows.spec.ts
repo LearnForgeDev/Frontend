@@ -1,3 +1,4 @@
+import { chooseScheduleView } from './schedule-view.utils';
 import { test, expect } from './fixtures';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import { createEvent, openEvent, readEvent, uniqueName } from './flows.utils';
@@ -10,10 +11,10 @@ test('SCHEDULE-02: виды календаря и переход к сегодн
   await actor.page.clock.setFixedTime(new Date(event.startUtc));
   await actor.page.goto(`${SCHOOL_PATH}/schedule`);
   for (const view of ['День', 'Неделя', 'События']) {
-    await actor.page.getByRole('button', { name: view, exact: true }).click();
+    await chooseScheduleView(actor.page, view);
     await expect(actor.page.getByText(event.title, { exact: true }).first()).toBeVisible();
   }
-  await actor.page.getByRole('button', { name: 'День', exact: true }).click();
+  await chooseScheduleView(actor.page, 'День');
   await actor.page.getByTestId('schedule-next').click();
   await actor.page.getByTestId('schedule-previous').click();
   await actor.page.getByTestId('schedule-today').click();

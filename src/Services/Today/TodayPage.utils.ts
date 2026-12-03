@@ -1,6 +1,6 @@
 import type { Lesson } from '@/Services/Lessons/components/FileManager/FileManager.type';
 import type { ScheduleEvent } from '@/Services/Scheduling/Scheduling.type';
-import { isSameDay } from '@/Services/Scheduling/utils/time.utils';
+import { getAgendaEvents } from '@/Services/Scheduling/utils/agenda.utils';
 import { RECENT_LESSONS_LIMIT, TODAY_DATE_FORMAT } from './TodayPage.const';
 
 export const getUpcomingEvent = (
@@ -22,12 +22,7 @@ export const getTodayEvents = (
   events: ScheduleEvent[],
   today: Date = new Date(),
 ): ScheduleEvent[] => {
-  return events
-    .filter((event) => isSameDay(new Date(event.start), today))
-    .sort(
-      (first, second) =>
-        new Date(first.start).getTime() - new Date(second.start).getTime(),
-    );
+  return getAgendaEvents(events, today);
 };
 
 export const getRecentLessons = (lessons: Lesson[] | undefined): Lesson[] => {

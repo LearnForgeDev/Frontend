@@ -13,15 +13,15 @@ test('EDITOR-02 EDITOR-11: сохранение и переименование 
   await expect(editor).toContainText(INITIAL_LESSON_CONTENT);
   await editor.fill(SAVED_LESSON_CONTENT);
   const savedResponse = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().endsWith(`/ApiLessons/${SCHOOL_ID}/${lesson.id}`));
-  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await page.getByRole('button', { name: 'Опубликовать', exact: true }).click();
   expect((await savedResponse).ok()).toBe(true);
   await expect(page.getByRole('status').filter({ hasText: 'Сохранено на сервере' })).toBeVisible();
   await page.getByRole('button', { name: 'Переименовать', exact: true }).click();
   await page.getByLabel('Название статьи', { exact: true }).fill(RENAMED_LESSON_TITLE);
   await page.getByRole('button', { name: 'Сохранить название', exact: true }).click();
-  await expect(page.getByRole('heading', { name: RENAMED_LESSON_TITLE, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: RENAMED_LESSON_TITLE, exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: RENAMED_LESSON_TITLE, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: RENAMED_LESSON_TITLE, exact: true })).toBeVisible();
   await expect(editor).toContainText(SAVED_LESSON_CONTENT);
   await page.screenshot({ path: testInfo.outputPath('lesson-saved.png'), fullPage: true });
 
@@ -30,10 +30,10 @@ test('EDITOR-02 EDITOR-11: сохранение и переименование 
     const student = await studentContext.newPage();
     await login(student, 'student');
     await student.goto(`${lessonPath}?edit=true`);
-    await expect(student.getByRole('heading', { name: RENAMED_LESSON_TITLE, exact: true })).toBeVisible();
+    await expect(student.getByRole('heading', { level: 1, name: RENAMED_LESSON_TITLE, exact: true })).toBeVisible();
     await expect(student.locator('.editor-input')).toContainText(SAVED_LESSON_CONTENT);
     await expect(student.locator('.editor-input[contenteditable="true"]')).toHaveCount(0);
-    await expect(student.getByRole('button', { name: 'Сохранить', exact: true })).toHaveCount(0);
+    await expect(student.getByRole('button', { name: 'Опубликовать', exact: true })).toHaveCount(0);
     const denied = await student.request.put(`/api/ApiLessons/${SCHOOL_ID}/${lesson.id}`, { data: { title: 'Запрещённое изменение' } });
     expect(denied.status()).toBe(403);
   } finally {
@@ -49,7 +49,7 @@ test('EDITOR-03 COMMON-06: потеря сети сохраняет чернов
   await expect(editor).toContainText(INITIAL_LESSON_CONTENT);
   await editor.fill(OFFLINE_LESSON_CONTENT);
   await context.setOffline(true);
-  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await page.getByRole('button', { name: 'Опубликовать', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Повторить сохранение' })).toBeVisible();
   await expect(editor).toContainText(OFFLINE_LESSON_CONTENT);
   await context.setOffline(false);
@@ -59,7 +59,7 @@ test('EDITOR-03 COMMON-06: потеря сети сохраняет чернов
   await page.reload();
   await expect(editor).toContainText(OFFLINE_LESSON_CONTENT);
   const savedResponse = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().endsWith(`/ApiLessons/${SCHOOL_ID}/${lesson.id}`));
-  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await page.getByRole('button', { name: 'Опубликовать', exact: true }).click();
   expect((await savedResponse).ok()).toBe(true);
   const after = await page.request.get(`/api/ApiFiles/${SCHOOL_ID}/${lesson.lessonJsonFile.publicId}/content`);
   expect(await after.text()).toContain(OFFLINE_LESSON_CONTENT);
@@ -97,17 +97,17 @@ test('старый черновик не затирает новое сохра�
     });
     expect(changed.ok()).toBe(true);
     const rejected = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().endsWith(`/ApiLessons/${SCHOOL_ID}/${lesson.id}`));
-    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await page.getByRole('button', { name: 'Опубликовать', exact: true }).click();
     expect((await rejected).status()).toBe(409);
     await expect(page.getByRole('alert').filter({ hasText: 'Статья изменена на сервере' })).toBeVisible();
     await expect(editor).toContainText(OFFLINE_LESSON_CONTENT);
     await page.screenshot({ path: testInfo.outputPath('lesson-conflict.png'), fullPage: true });
     await page.reload();
     await expect(editor).toContainText(OFFLINE_LESSON_CONTENT);
-    await expect(page.getByRole('button', { name: 'Сохранить', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Опубликовать', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Загрузить версию с сервера' }).click();
     await expect(editor).toContainText(SAVED_LESSON_CONTENT);
-    await expect(page.getByRole('button', { name: 'Сохранить', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Опубликовать', exact: true })).toBeEnabled();
   } finally {
     await otherContext.close();
   }

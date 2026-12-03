@@ -1,3 +1,4 @@
+import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import type { DragEvent, ChangeEvent } from 'react';
 import { Modal } from '@/Assets/Components/Modal/Modal';
 import { useState } from 'react';
@@ -5,13 +6,12 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $getSelection, $insertNodes, $isRangeSelection } from 'lexical';
 import { $createFileNode } from '../../nodes/FileNode.tsx';
 import { filesEndpoints } from '@/Endpoints';
-import { useParams } from 'react-router-dom';
 import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
 const logger = createDebugger('InsertFileModal');
 
 export default function InsertFileModal({onClose}: {onClose: () => void}) {
   const [editor] = useLexicalComposerContext();
-  const { schoolPublicId } = useParams<{ schoolPublicId: string }>();
+  const schoolPublicId = useSchoolId();
   const [fileUrlError, setFileUrlError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);

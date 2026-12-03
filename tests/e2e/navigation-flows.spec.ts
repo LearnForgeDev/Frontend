@@ -1,25 +1,29 @@
+import { chooseScheduleView } from './schedule-view.utils';
+import { storedSchool } from './auth.utils';
 import { openProfile } from './navigation.utils';
 import { test, expect } from './fixtures';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
-import { OTHER_SCHOOL_ID, OTHER_SCHOOL_PATH, HTTP_DENIED, ERROR_RESPONSE, VIEWPORTS } from './flows.const';
+import { OTHER_SCHOOL_ID, LEGACY_OTHER_SCHOOL_PATH, HTTP_DENIED, ERROR_RESPONSE, VIEWPORTS } from './flows.const';
 import { createEvent, createLesson, readJson } from './flows.utils';
 import type { TestLesson } from './flows.type';
 
 test('NAV-01 NAV-02: корень школы и список сохраняют выбор школы', async ({ actors }) => {
-  const { page } = await actors('teacher');
+  const { page, identity } = await actors('teacher');
   await page.goto(SCHOOL_PATH);
   await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
   await page.goto('/app/schools');
   await expect(page.getByRole('heading', { name: 'Мои школы', exact: true }).last()).toBeVisible();
   await Promise.all([
-    page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname === `${OTHER_SCHOOL_PATH}/today`),
+    page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname === `${SCHOOL_PATH}/today`),
     page.getByTestId(`school-open-${OTHER_SCHOOL_ID}`).click(),
   ]);
-  await expect(page).toHaveURL(`${OTHER_SCHOOL_PATH}/today`);
+  await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
   await page.goto('/app');
-  await expect(page).toHaveURL(`${OTHER_SCHOOL_PATH}/today`);
+  await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
   await page.reload();
-  await expect(page).toHaveURL(`${OTHER_SCHOOL_PATH}/today`);
+  await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
+  await expect(page.getByRole('button', { name: /CI Other School/ }).first()).toBeVisible();
+  expect(await storedSchool(page, identity.userPublicId)).toBe(OTHER_SCHOOL_ID);
 });
 
 test('NAV-03 ACCESS-02: Teacher в A становится Student в B без прежних действий', async ({ actors }) => {
@@ -28,14 +32,14 @@ test('NAV-03 ACCESS-02: Teacher в A становится Student в B без п
   await expect(page.getByRole('button', { name: 'Создать статью', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /CI School/ }).first().click();
   await Promise.all([
-    page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname === `${OTHER_SCHOOL_PATH}/today`),
+    page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname === `${SCHOOL_PATH}/today`),
     page.getByRole('menuitem', { name: /CI Other School/ }).click(),
   ]);
-  await expect(page).toHaveURL(`${OTHER_SCHOOL_PATH}/today`);
-  await page.goto(`${OTHER_SCHOOL_PATH}/lessons`);
+  await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
+  await page.goto(`${SCHOOL_PATH}/lessons`);
   await expect(page.getByRole('button', { name: 'Создать статью', exact: true })).toHaveCount(0);
-  await page.goto(`${OTHER_SCHOOL_PATH}/students`);
-  await expect(page).toHaveURL(`${OTHER_SCHOOL_PATH}/today`);
+  await page.goto(`${SCHOOL_PATH}/students`);
+  await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
 });
 
 test('NAV-04 ONB-01: новый аккаунт без школ может начать подключение', async ({ actors }) => {
@@ -63,6 +67,7 @@ for (const [path, label] of [['today', 'Сегодня'], ['lessons', 'Стат�
 
 for (const [oldPath, newPath] of [
   ['/admin', `${SCHOOL_PATH}/today`], ['/profile', '/app/profile'], ['/Lessons', `${SCHOOL_PATH}/today`],
+  [`/app/schools/${SCHOOL_ID}/files?view=list#documents`, '/app/files?view=list#documents'],
   ['/Lessons/1', `${SCHOOL_PATH}/today`], [`/admin/schools/${SCHOOL_ID}`, `${SCHOOL_PATH}/today`],
   [`/admin/schools/${SCHOOL_ID}/lessons`, `${SCHOOL_PATH}/lessons`],
   [`/admin/schools/${SCHOOL_ID}/calls`, `${SCHOOL_PATH}/schedule`],
@@ -79,8 +84,9 @@ test('NAV-09 CHAT-06: из ученика открывается его личн
   const { page } = await actors('teacher');
   await page.goto(`${SCHOOL_PATH}/students`);
   const row = page.getByRole('row').filter({ has: page.getByText('ci-student', { exact: true }) });
-  await row.getByRole('button', { name: 'Написать', exact: true }).click();
-  await expect(page).toHaveURL(`${SCHOOL_PATH}/chats`);
+  await row.getByRole('button', { name: 'Написать: ci-student', exact: true }).click();
+  await expect(page).toHaveURL(url => url.pathname === `${SCHOOL_PATH}/chats`
+    && Boolean(url.searchParams.get('user')) && Boolean(url.searchParams.get('share')));
   await expect(page.getByTestId('chat-message-input')).toBeEnabled();
   await expect(page.getByText('ci-student', { exact: true }).last()).toBeVisible();
 });
@@ -88,7 +94,7 @@ test('NAV-09 CHAT-06: из ученика открывается его личн
 test('ACCESS-01 INV-13 FILE-10: реальная чужая школа и её ресурсы закрыты', async ({ actors }) => {
   const { page } = await actors('student');
   for (const path of ['lessons', 'files', 'chats', 'students', 'schedule']) {
-    await page.goto(`${OTHER_SCHOOL_PATH}/${path}`);
+    await page.goto(`${LEGACY_OTHER_SCHOOL_PATH}/${path}`);
     await expect(page).toHaveURL(/\/app\/schools$/);
   }
   for (const endpoint of [`/api/ApiLessons/${OTHER_SCHOOL_ID}/all`, `/api/ApiFiles/${OTHER_SCHOOL_ID}`, `/api/ApiSchedule/${OTHER_SCHOOL_ID}/events`, `/api/ApiAuth/invites/${OTHER_SCHOOL_ID}`]) {
@@ -144,7 +150,7 @@ test('TODAY-01 TODAY-03 PROFILE-02: ближайшее занятие и нед�
 
 test('TODAY-02 PROFILE-03: пустая школа не показывает выдуманные занятия', async ({ actors }) => {
   const { page } = await actors('outsider');
-  await page.goto(`${OTHER_SCHOOL_PATH}/today`);
+  await page.goto(`${SCHOOL_PATH}/today`);
   await expect(page.getByText('Ближайших занятий пока нет.')).toBeVisible();
   await expect(page.getByText('На сегодня занятий нет.')).toBeVisible();
   await expect(page.getByText('Статьи ещё не добавлены.')).toBeVisible();
@@ -193,13 +199,13 @@ test('TODAY-05: ошибка расписания отделена от оста
 
 test('LESSON-01 FILE-01 SCHEDULE-01: пустые разделы реальной второй школы', async ({ actors }) => {
   const { page } = await actors('outsider');
-  await page.goto(`${OTHER_SCHOOL_PATH}/lessons`);
+  await page.goto(`${SCHOOL_PATH}/lessons`);
   await expect(page.getByRole('heading', { name: 'Статьи', exact: true })).toBeVisible();
   await expect(page.getByTestId(/^lesson-\d+$/)).toHaveCount(0);
-  await page.goto(`${OTHER_SCHOOL_PATH}/files`);
+  await page.goto(`${SCHOOL_PATH}/files`);
   await expect(page.getByText('Файлы не найдены', { exact: true })).toBeVisible();
-  await page.goto(`${OTHER_SCHOOL_PATH}/schedule`);
-  await page.getByRole('button', { name: 'События', exact: true }).click();
+  await page.goto(`${SCHOOL_PATH}/schedule`);
+  await chooseScheduleView(page, 'События');
   const calendar = page.getByTestId('schedule-calendar');
   await expect(calendar.getByRole('status')).toHaveText('На эту неделю занятий нет.');
   await expect(calendar.getByRole('listitem')).toHaveCount(0);

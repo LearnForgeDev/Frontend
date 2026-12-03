@@ -1,7 +1,7 @@
 export const BASE_URL = 'http://127.0.0.1:4173';
 export const API_URL = 'http://127.0.0.1:8080';
 export const OTHER_SCHOOL_ID = '33333333-3333-4333-8333-333333333333';
-export const OTHER_SCHOOL_PATH = `/app/schools/${OTHER_SCHOOL_ID}`;
+export const LEGACY_OTHER_SCHOOL_PATH = `/app/schools/${OTHER_SCHOOL_ID}`;
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 export const EVENT_DURATION_MS = 30 * MINUTE_MS;
