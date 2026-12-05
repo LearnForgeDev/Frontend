@@ -16,17 +16,18 @@ function mapFiles(raw: ApiFileItem[] | undefined, schoolPublicId: string): ChatF
   });
 }
 
-export function mapChatHistory(history: ApiHistoryItem[], schoolPublicId: string, userPublicId?: string, userName?: string): ChatMessage[] {
+export function mapChatHistory(history: ApiHistoryItem[], schoolPublicId: string, userPublicId?: string): ChatMessage[] {
   return history.map(item => {
     const sentAt = item.sentAt ?? item.SentAt;
+    const senderPublicId = item.senderPublicId ?? item.SenderPublicId ?? '';
     return {
       id: item.publicId ?? item.PublicId ?? crypto.randomUUID(),
-      senderPublicId: item.senderPublicId ?? item.SenderPublicId ?? '',
+      senderPublicId,
       senderName: item.senderName ?? item.SenderName ?? UNKNOWN_SENDER,
       text: item.text ?? item.Text ?? '',
       receivedAt: sentAt ? new Date(sentAt).toISOString() : new Date().toISOString(),
       sentAt,
-      isOwn: (item.senderPublicId ?? item.SenderPublicId) === userPublicId || (item.senderName ?? item.SenderName) === userName,
+      isOwn: Boolean(senderPublicId && senderPublicId === userPublicId),
       files: mapFiles(item.files ?? item.Files, schoolPublicId),
     };
   });

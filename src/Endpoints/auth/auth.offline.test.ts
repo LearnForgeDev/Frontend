@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe('HTTP-слой авторизации оффлайн', () => {
-  it('внутренний fetchQuery входа возвращает сетевую ошибку без зависания', async () => {
+  it('запрос на вход возвращает сетевую ошибку без зависания', async () => {
     await expect(authEndpoints.login({ name: 'Ученик', password: 'Пароль' })).rejects.toBeInstanceOf(AxiosError);
     expect(mocks.adapter).toHaveBeenCalledOnce();
   });

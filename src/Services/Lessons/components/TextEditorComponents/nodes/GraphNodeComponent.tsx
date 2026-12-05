@@ -1,4 +1,4 @@
-import type { DesmosCalculator, DesmosWindow, GraphComponentProps } from './GraphNodeComponent.type';
+import type { DesmosCalculator, GraphComponentProps } from './GraphNodeComponent.type';
 import { Box, Typography } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -9,45 +9,12 @@ import { $isGraphNode } from './graphNode.tsx';
 import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
 const logger = createDebugger('GraphNodeComponent');
 
-const DESMOS_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/desmos@1.5.4/build/desmos.min.js';
-
-let desmosScriptPromise: Promise<void> | null = null;
-
-function loadDesmosScript(): Promise<void> {
-  const desmosWindow = window as DesmosWindow;
-
-  if (desmosWindow.Desmos) {
-    return Promise.resolve();
-  }
-
-  if (!desmosScriptPromise) {
-    desmosScriptPromise = new Promise((resolve, reject) => {
-      const existingScript = document.querySelector<HTMLScriptElement>(`script[src="${DESMOS_SCRIPT_URL}"]`);
-
-      if (existingScript) {
-        existingScript.addEventListener('load', () => resolve(), { once: true });
-        existingScript.addEventListener('error', () => reject(new Error('Failed to load Desmos script')), { once: true });
-        return;
-      }
-
-      const script = document.createElement('script');
-      script.src = DESMOS_SCRIPT_URL;
-      script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Failed to load Desmos script'));
-      document.head.appendChild(script);
-    });
-  }
-
-  return desmosScriptPromise;
-}
-
 export default function GraphComponent({
   nodeKey,
 }: GraphComponentProps) {
   const [editor] = useLexicalComposerContext();
   const graphRef = useRef<HTMLDivElement>(null);
-  const calculatorRef = useRef<DesmosCalculator | null>(null);
+  const calculatorElementRef = useRef<HTMLDivElement>(null);
   const [isSelected, setSelected, clearSelection] = useLexicalNodeSelection(nodeKey);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
@@ -92,26 +59,22 @@ export default function GraphComponent({
   }, [clearSelection, editor, onDelete, setSelected]);
 
   useEffect(() => {
+    const element = calculatorElementRef.current;
+    if (!element) {
+      return;
+    }
+
     let isMounted = true;
+    let calculator: DesmosCalculator | undefined;
 
     const initializeCalculator = async () => {
       try {
-        await loadDesmosScript();
-
-        if (!isMounted || !graphRef.current) {
+        const { default: desmos } = await import('desmos');
+        if (!isMounted) {
           return;
         }
-
-        const desmosWindow = window as DesmosWindow;
-        if (!desmosWindow.Desmos) {
-          if (isMounted) {
-            setStatus('error');
-          }
-          return;
-        }
-
-        calculatorRef.current = desmosWindow.Desmos.GraphingCalculator(graphRef.current);
-        calculatorRef.current.setExpression({ id: 'graph1', latex: 'y=x^2' });
+        calculator = desmos.GraphingCalculator(element);
+        calculator.setExpression({ id: 'graph1', latex: 'y=x^2' });
         setStatus('ready');
       } catch (error) {
         if (isMounted) {
@@ -124,17 +87,9 @@ export default function GraphComponent({
 
     void initializeCalculator();
 
-    if (graphRef.current && !calculatorRef.current) {
-      // Initialization now happens asynchronously via the loader above.
-    }
-
     return () => {
       isMounted = false;
-
-      if (calculatorRef.current) {
-        calculatorRef.current.destroy();
-        calculatorRef.current = null;
-      }
+      calculator?.destroy();
     };
   }, []);
 
@@ -145,6 +100,7 @@ export default function GraphComponent({
       role="group"
       aria-label="Графический калькулятор"
       sx={{
+        position: 'relative',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -156,6 +112,7 @@ export default function GraphComponent({
         overflow: 'hidden',
       }}
     >
+      <Box ref={calculatorElementRef} sx={{ position: 'absolute', inset: 0, visibility: status === 'ready' ? 'visible' : 'hidden' }} />
       {status === 'loading' && (
         <Typography color="text.secondary">Загрузка графика…</Typography>
       )}
