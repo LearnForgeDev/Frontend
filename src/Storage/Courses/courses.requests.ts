@@ -2,6 +2,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit';
 import { isAxiosError } from 'axios';
 import { coursesEndpoints } from '@/Endpoints/Courses';
 import { filesEndpoints, lessonsEndpoints, scheduleEndpoints, studentsEndpoints } from '@/Endpoints';
+import { isLessonFile } from '@/Endpoints/lessons/types';
 import type { CourseResourceOption } from '@/Services/Courses/Courses.type';
 import { parseLessonContent } from '@/Services/Courses/utils/lessonContent';
 import type { CourseEditorOptions, CourseReadRequest, CourseReadResult, CoursesState } from './courses.type';
@@ -24,6 +25,10 @@ async function getEditorOptions(schoolPublicId: string): Promise<CourseEditorOpt
     scheduleEndpoints.listEvents(schoolPublicId), studentsEndpoints.getStudentsSimple(schoolPublicId),
     studentsEndpoints.getStudentGroups(schoolPublicId),
   ]);
+  const lessonFileIds = new Set(lessons.map(lesson => lesson.lessonJsonFile?.publicId));
+  const courseFiles = files.filter(file =>
+    !lessonFileIds.has(file.publicId) && !isLessonFile(file) && !file.storageKey?.toLowerCase().startsWith('lessons:'),
+  );
   const fields = { description: null, isRequired: true, availableFromUtc: null, availableUntilUtc: null };
   return {
     students, groups,
@@ -35,7 +40,7 @@ async function getEditorOptions(schoolPublicId: string): Promise<CourseEditorOpt
           reference: { ...fields, completionRule: 2, requiredSeconds: 60, completeAfterUtc: null, title: lesson.title, itemType: 2 as const, lessonId },
         }] : [];
       }),
-      ...files.map<CourseResourceOption>(file => ({ key: `file:${file.publicId}`, title: file.fileName,
+      ...courseFiles.map<CourseResourceOption>(file => ({ key: `file:${file.publicId}`, title: file.fileName,
         reference: { ...fields, completionRule: 1, requiredSeconds: null, completeAfterUtc: null, title: file.fileName, itemType: 0 as const, filePublicId: file.publicId } })),
       ...events.map<CourseResourceOption>(event => ({
         key: `call:${event.id}`, title: event.title,
