@@ -72,8 +72,15 @@ describe('Course domain state', () => {
   it('loads catalogue, options, progress and roster without putting remote effects in reducers', async () => {
     const store = storeFor();
     vi.spyOn(coursesEndpoints, 'getCourses').mockResolvedValue([makeCourse()]);
-    vi.spyOn(lessonsEndpoints, 'getLessons').mockResolvedValue([{ id: '10', publicId: 'lesson', title: 'Урок' }]);
-    vi.spyOn(filesEndpoints, 'listFiles').mockResolvedValue([{ publicId: 'file', fileName: 'Файл', sizeBytes: 1, uploadedAt: '', storageKey: 'key' }]);
+    const file = { publicId: 'file', fileName: 'Файл', sizeBytes: 1, uploadedAt: '', storageKey: 'files:key' };
+    const lessonFile = { ...file, publicId: 'linked-lesson', fileName: 'content.json' };
+    vi.spyOn(lessonsEndpoints, 'getLessons').mockResolvedValue([{ id: '10', publicId: 'lesson', title: 'Урок', lessonJsonFile: lessonFile }]);
+    vi.spyOn(filesEndpoints, 'listFiles').mockResolvedValue([
+      file,
+      lessonFile,
+      { ...file, publicId: 'legacy-lesson', fileName: 'lesson::Title::10.lesson' },
+      { ...file, publicId: 'stored-lesson', fileName: 'document.json', storageKey: 'Lessons:key' },
+    ]);
     vi.spyOn(scheduleEndpoints, 'listEvents').mockResolvedValue([{ id: 'event-guid', schoolPublicId: 'school', title: 'Занятие', description: null, startUtc: '', endUtc: '', room: '', hostUserPublicId: 'teacher', attendees: [] }]);
     vi.spyOn(studentsEndpoints, 'getStudentsSimple').mockResolvedValue([{ publicId: 'student', name: 'Ученик' }]);
     vi.spyOn(studentsEndpoints, 'getStudentGroups').mockResolvedValue([{ id: 1, name: 'Группа' }]);
@@ -83,6 +90,7 @@ describe('Course domain state', () => {
     const state = store.getState().courses;
     expect(state.catalogue).toHaveLength(1);
     expect(state.options?.resources.map(option => option.reference.itemType)).toEqual([2, 0, 1]);
+    expect(state.options?.resources[1].reference).toMatchObject({ filePublicId: file.publicId });
     expect(state.options?.resources[2].reference).toMatchObject({ scheduleEventPublicId: 'event-guid' });
     store.dispatch(courseSaved({ scope: base.scope, accessEpoch: 0, course: makeCourse({ title: 'Изменённый' }) }));
     expect(store.getState().courses.catalogue?.[0].title).toBe('Изменённый');

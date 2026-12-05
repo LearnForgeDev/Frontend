@@ -4,7 +4,7 @@ import { Alert, Box, Button, Chip, Typography } from '@mui/material';
 import { DeleteOutlined, EditOutlined } from '@mui/icons-material';
 import PillButtonGroup from '@/Assets/Components/PillButtonGroup/PillButtonGroup';
 import { Modal } from '@/Assets/Components/Modal/Modal';
-import CourseEditorModal from '../../components/CourseEditorModal/CourseEditorModal';
+import CourseEditorWorkspace from '../CourseEditorWorkspace/CourseEditorWorkspace';
 import CourseProgramPanel from '../CourseProgramPanel/CourseProgramPanel';
 import CourseStudentsPanel from '../../components/CourseStudentsPanel/CourseStudentsPanel';
 import CourseProgressPanel from '../../components/CourseProgressPanel/CourseProgressPanel';
@@ -17,7 +17,8 @@ import { styles } from './CourseWorkspace.styles';
 export default function CourseWorkspace({ schoolPublicId, coursePublicId }: CourseWorkspaceProps) {
   const view = useCoursePage(schoolPublicId, coursePublicId);
   const { course } = view;
-  useHeader({
+  const isEditing = view.dialog === 'edit' && course?.canManage;
+  useHeader(isEditing ? null : {
     title: course?.title ?? 'Курс',
     back: { label: 'Все курсы', onClick: view.goBack },
     actions: course?.canManage && <>
@@ -25,6 +26,9 @@ export default function CourseWorkspace({ schoolPublicId, coursePublicId }: Cour
       <Button color="error" startIcon={<DeleteOutlined />} onClick={() => view.setDialog('delete')} sx={styles.button}>Удалить</Button>
     </>,
   });
+  if (isEditing) {
+    return <CourseEditorWorkspace schoolPublicId={schoolPublicId} course={course} onClose={view.closeDialog} onSaved={view.closeDialog} />;
+  }
   return <Box sx={styles.page}>
     {course && <Box sx={styles.titleGroup}>
       {course.description && <Typography sx={styles.description}>{course.description}</Typography>}
@@ -48,7 +52,6 @@ export default function CourseWorkspace({ schoolPublicId, coursePublicId }: Cour
           <Button component="a" href={view.material.url} download={view.material.fileName}>Скачать файл</Button>
         </Box>
       </Modal>}
-      {view.dialog === 'edit'  && course.canManage && <CourseEditorModal key={`${schoolPublicId}/${coursePublicId}`} schoolPublicId={schoolPublicId} course={course} onClose={view.closeDialog} onSaved={view.closeDialog} />}
       {view.dialog === 'delete' && course.canManage && <Modal title="Удалить курс?" onClose={view.closeDialog}>
         <Box sx={styles.deleteContent}>
           <Typography>Курс «{course.title}» и прогресс учеников будут удалены. Исходные статьи, файлы, занятия и задания останутся в школе.</Typography>
