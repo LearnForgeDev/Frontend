@@ -1,5 +1,5 @@
 import type { CourseEditorModalProps } from './CourseEditorModal.type';
-import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, TextField, Typography } from '@mui/material';
 
 import { Modal } from '@/Assets/Components/Modal/Modal';
 import { useCourseEditor } from '../../hooks/useCourseEditor';
@@ -42,16 +42,14 @@ export default function CourseEditorModal({ schoolPublicId, course, onClose, onS
           <Button onClick={dismissal.requestClose} disabled={editor.isSaving} sx={styles.button}>Отмена</Button>
           <Button type="submit" variant="contained" disabled={editor.isSaving || editor.isSaveBlocked || editor.isLoading || editor.isError} sx={styles.button}>{editor.isSaving ? 'Сохраняем…' : course ? 'Сохранить' : 'Создать курс'}</Button>
         </Box>
-        {dismissal.needsConfirmation && (
-          <Alert severity="warning">
-            Закрыть без сохранения?
-            <Box sx={styles.actions}>
-              <Button autoFocus onClick={dismissal.keepEditing} sx={styles.button}>Продолжить</Button>
-              <Button color="error" onClick={dismissal.discard} disabled={editor.isSaving} sx={styles.button}>Не сохранять</Button>
-            </Box>
-          </Alert>
-        )}
       </Box>
+      <Dialog open={dismissal.needsConfirmation} onClose={dismissal.keepEditing} maxWidth="xs" fullWidth>
+        <DialogTitle>Закрыть без сохранения?</DialogTitle>
+        <DialogActions disableSpacing sx={styles.actions}>
+          <Button autoFocus onClick={dismissal.keepEditing} sx={styles.button}>Продолжить</Button>
+          <Button color="error" onClick={dismissal.discard} disabled={editor.isSaving} sx={styles.button}>Не сохранять</Button>
+        </DialogActions>
+      </Dialog>
     </Modal>
   );
 }
