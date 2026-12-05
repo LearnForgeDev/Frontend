@@ -1,25 +1,37 @@
+import { useId } from 'react';
 import type { CourseCardProps } from './CourseCard.type';
-import { Box, Card, CardActionArea, LinearProgress, Typography } from '@mui/material';
-import { AutoStoriesOutlined, SchoolOutlined } from '@mui/icons-material';
+import { Box, ButtonBase, LinearProgress, Typography } from '@mui/material';
+import { ChevronRight, MenuBookOutlined } from '@mui/icons-material';
 
 import { formatBlockCount, getCourseProgressLabel } from '../../utils/courseFormatting';
 import { styles } from './CourseCard.styles';
 
 export default function CourseCard({ course, onOpen }: CourseCardProps) {
+  const id = useId();
+  const descriptionId = `${id}-description`;
+  const programId = `${id}-program`;
   return (
-    <Card variant="outlined" sx={styles.card}>
-      <CardActionArea onClick={onOpen} sx={styles.action} aria-label={`Открыть курс «${course.title}»`}>
-        <Box sx={styles.top}><SchoolOutlined sx={styles.icon} /></Box>
-        <Typography variant="h6" component="h2" sx={styles.title}>{course.title}</Typography>
-        {course.description && <Typography variant="body2" sx={styles.description}>{course.description}</Typography>}
-        <Box sx={styles.meta}>
-          <Typography variant="body2" component="span" sx={styles.metaItem}><AutoStoriesOutlined fontSize="small" />{formatBlockCount(course.itemCount)}</Typography>
+    <Box component="li" sx={styles.item}>
+      <ButtonBase
+        onClick={onOpen}
+        sx={styles.action}
+        aria-label={`Открыть курс «${course.title}»`}
+        aria-describedby={course.description ? `${descriptionId} ${programId}` : programId}
+      >
+        <Box component="span" sx={styles.icon}><MenuBookOutlined fontSize="small" /></Box>
+        <Box component="span" sx={styles.details}>
+          <Typography component="span" sx={styles.title}>{course.title}</Typography>
+          {course.description && <Typography id={descriptionId} component="span" variant="body2" sx={styles.description}>{course.description}</Typography>}
         </Box>
-        {course.completedLessonCount !== null && <Box sx={styles.progress}>
-          <Typography variant="body2">{getCourseProgressLabel(course)}</Typography>
-          <LinearProgress variant="determinate" value={course.progressPercent ?? 0} sx={styles.progressBar} aria-label="Прогресс курса" />
-        </Box>}
-      </CardActionArea>
-    </Card>
+        <Box id={programId} component="span" sx={styles.program}>
+          <Typography component="span" variant="body2" sx={styles.count}>{formatBlockCount(course.itemCount)}</Typography>
+          {course.completedLessonCount !== null && <>
+            <Typography component="span" variant="caption">{getCourseProgressLabel(course)}</Typography>
+            <LinearProgress variant="determinate" value={course.progressPercent ?? 0} sx={styles.progressBar} aria-label="Прогресс курса" />
+          </>}
+        </Box>
+        <ChevronRight sx={styles.chevron} />
+      </ButtonBase>
+    </Box>
   );
 }

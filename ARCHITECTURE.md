@@ -79,6 +79,9 @@ The authenticated shell owns the page header and scrollable content area. A serv
 registers its title, back destination and actions through `useHeader`. It can opt
 into page padding. Page-specific state and permission checks remain in the service.
 Profile and school selection remain accessible from desktop and mobile navigation.
+A workspace with an unsaved form can defer navigation initiated by the shell,
+including profile and school selection. The workspace owns the confirmation and
+runs the requested action only after the user discards its changes.
 
 ## State ownership
 

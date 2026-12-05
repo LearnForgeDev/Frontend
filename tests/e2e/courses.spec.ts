@@ -140,7 +140,7 @@ test('COURSE-06 COURSE-08 COURSE-13: removing blocks preserves sources and revok
   await teacher.page.getByRole('button', { name: 'Настройки', exact: true }).click();
   await teacher.page.getByRole('button', { name: 'Убрать «Первый блок» из курса', exact: true }).click();
   await teacher.page.getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await expect(teacher.page.getByRole('dialog')).toHaveCount(0);
+  await expect(teacher.page.getByRole('button', { name: 'Настройки', exact: true })).toBeVisible();
   const updated = await readJson<CourseDto>(await teacher.page.request.get(`${COURSE_API}/${course.publicId}`));
   expect(updated.items.map(item => item.publicId)).toEqual([course.items[1].publicId]);
   expect((await teacher.page.request.get(`/api/ApiLessons/${SCHOOL_ID}/${lesson.id}`)).ok()).toBe(true);
