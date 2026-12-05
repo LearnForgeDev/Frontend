@@ -92,6 +92,12 @@ Browser and extension save prompts remain controlled by their own heuristics; th
 flow avoids sending an unverified native submission signal, but native prompt behavior
 still needs a manual check in the affected browser.
 
+Login and registration each send their own POST without sharing cached responses.
+Only one form submission can be pending in the browser's current account scope,
+including while switching forms. A response is ignored if the stored account owner
+changes during the submission. Only an accepted response offers the browser the
+submitted credentials for password saving.
+
 ## Logout
 
 Logout clears persisted identity/credentials and account-scoped business state,
@@ -105,6 +111,26 @@ account query scope; account-scoped lesson drafts remain available to their owne
 Discarding a pending restore cancels its observer and rejects its late identity.
 The root rendering-error screen also offers logout/login alongside full-page retry,
 so a failed section import does not remove the session escape.
+
+Other open tabs drop their mounted account state and close its live connections
+when they observe logout or that another account owns the stored session. When a
+new owner is present, normal restoration must confirm it before showing its data.
+An old tab's session cleanup preserves the replacement account's saved session.
+Refreshing the same account in another tab keeps its open workspace.
+
+Production browser diagnostics ignore the URL debug flag. The current backend
+contract still sends reusable credentials in JSON, which the browser persists to
+restore a session. Production logout currently ends the frontend session only.
+Server-side logout and removal of JavaScript-readable credentials require a
+release endpoint that clears the authentication cookie and revokes refresh grants,
+plus a cookie-only refresh contract.
+
+Authentication responses can update the shared HttpOnly JWT cookie even when the
+frontend discards their result. The backend prefers that cookie when authenticating
+requests. Overlapping authentication in two tabs can therefore leave the stored
+account and the server credential out of sync. The backend session contract needs to
+bind protected requests and live connections to the confirmed account. Verify login
+and refresh overlap in two browser tabs when that contract changes.
 
 ## Existing implementation gap
 
@@ -131,8 +157,8 @@ successful refresh rejects the invitation operation while retaining the confirme
 session. Its refresh still runs normally and rejected refresh credentials still sign
 the user out. The [invitation preview](onboarding.md) returns 404 for unavailable
 tokens and retains the normal protected-request 401 behavior.
-Responses from a previous account or a logged-out session cannot complete protected
-operations or install an invitation response as the current user.
+The frontend discards protected results and invitation responses when their starting
+account no longer owns the client session.
 Startup confirms an untrusted stored record through refresh, including a legacy
 record containing only a refresh token. An already confirmed identity with a valid
 decoded JWT may be reused when account query scope changes within the running app.

@@ -25,12 +25,7 @@ const joinSchoolQueryFn = createQueryFnWithRefresh({ invalidateSessionOnRepeated
 
 export const authEndpoints = {
     async register(dto: RegisterParams): Promise<UserIdentity> {
-        const queryKey = ['/api/ApiAuth/reg'];
-
-        const response = await apiClient.fetchQuery({
-            queryKey,
-            queryFn: () => queryFn.post<UserIdentity>(queryKey[0], dto)
-        });
+        const response = await queryFn.post<UserIdentity>('/api/ApiAuth/reg', dto);
 
         const user = normalizeRestoredSession(response.data);
         if (!user) {
@@ -40,11 +35,7 @@ export const authEndpoints = {
     },
 
     async login(dto: LoginParams): Promise<UserIdentity> {
-        const queryKey = ['/api/ApiAuth/login'];
-        const response = await apiClient.fetchQuery({
-            queryKey,
-            queryFn: () => queryFn.post<UserIdentity>(queryKey[0], dto)
-        });
+        const response = await queryFn.post<UserIdentity>('/api/ApiAuth/login', dto);
 
         const user = normalizeRestoredSession(response.data);
         if (!user) {

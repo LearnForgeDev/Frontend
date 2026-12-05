@@ -49,14 +49,18 @@ agreed outbox policy.
 
 Drafts belong to their conversation. A completed send clears only the submitted
 snapshot, preserving edits made while sending. Attachment access follows the
-[file domain](files.md). A call invitation is a room reference, not authorization.
-The [calls architecture discussion](calls.md) is deferred.
+[file domain](files.md). Chat displays a join button for recognized invitation
+messages with a same-origin call link. Current links carry a school share token;
+older school-specific call links still work. Other destinations appear as ordinary
+message links with their address visible. The server still checks access to the
+room. See [calls](calls.md).
 
 ## Existing behavior and gaps
 
 History is read from the backend and realtime notifications trigger history
-refresh. Message sends use the realtime transport. The full chat page and the
-bottom-right quick chat use the same account- and school-scoped member list.
+refresh. A message appears as sent by the current account only when the server's
+sender ID matches that account. Message sends use the realtime transport. The full
+chat page and the bottom-right quick chat use the same account- and school-scoped member list.
 Only other confirmed school members appear as direct contacts. Selecting one
 opens the existing backend history immediately, including messages received
 before the first visit. Contact labels apply to both new and existing conversations.

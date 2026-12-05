@@ -15,6 +15,7 @@ export interface AuthSlice {
     jwtExpiresAt: number | null;
     setActiveSchoolPublicId: (schoolPublicId: string) => void;
     setUser: (userIdentity: UserIdentity) => void;
+    clearLocalSession: () => void;
     logout: () => void;
 }
 

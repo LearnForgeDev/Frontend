@@ -20,18 +20,31 @@ permissions:
 jobs:
   verify:
     name: ci
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/test.yml
-    secrets: inherit
 
-  deployment-build:
-    name: deployment-build
+  deploy:
+    name: deploy
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: verify
+    environment: production
+    env:
+      SSR_APP_NAME: ${{ inputs.app_name }}
+      SSR_PORT: ${{ inputs.port }}
+      MAIN_REF_PROTECTED: ${{ github.ref_protected }}
     runs-on: ubuntu-24.04
     steps:
+      - name: runtime-settings
+        run: |
+          [[ "$MAIN_REF_PROTECTED" == 'true' ]] || { echo "::error::The main branch must be protected"; exit 1; }
+          [[ "$SSR_APP_NAME" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "::error::Invalid PM2 service name"; exit 1; }
+          [[ "$SSR_PORT" =~ ^[1-9][0-9]{0,4}$ ]] && (( SSR_PORT > 0 && SSR_PORT < 65536 )) || { echo "::error::Invalid SSR port"; exit 1; }
       - name: checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
       - name: node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'
           cache: npm
@@ -39,51 +52,27 @@ jobs:
         run: npm ci
       - name: deployment-build
         env:
-          BACKEND_URL: ${{ secrets.BACKEND_URL || vars.BACKEND_URL || secrets.VITE_SERVER_LINK || vars.VITE_SERVER_LINK }}
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
           NEXT_PUBLIC_SERVER_LINK: ''
-        run: npm run build
-      - name: deployment-artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: deployment-build
-          path: dist
-          include-hidden-files: true
-          retention-days: 7
-
-  deploy:
-    name: deploy
-    if: github.event_name == 'workflow_dispatch'
-    env:
-      SSR_APP_NAME: ${{ inputs.app_name }}
-      SSR_PORT: ${{ inputs.port }}
-    needs: deployment-build
-    runs-on: ubuntu-24.04
-    steps:
-      - name: runtime-settings
         run: |
-          [[ "$SSR_APP_NAME" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "::error::Invalid PM2 service name"; exit 1; }
-          [[ "$SSR_PORT" =~ ^[1-9][0-9]{0,4}$ ]] && (( SSR_PORT > 0 && SSR_PORT < 65536 )) || { echo "::error::Invalid SSR port"; exit 1; }
-      - name: deployment-artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: deployment-build
-          path: dist
-      - name: ssh
+          : "${BACKEND_URL:?Set BACKEND_URL in the production environment}"
+          npm run build
+      - name: deploy
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
+          : "${SSH_PRIVATE_KEY:?Set SSH_PRIVATE_KEY in the production environment}"
+          : "${SSH_HOST:?Set SSH_HOST in the production environment}"
+          : "${SSH_USER:?Set SSH_USER in the production environment}"
+          : "${SSH_KNOWN_HOSTS:?Set SSH_KNOWN_HOSTS in the production environment}"
+          umask 077
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan "$SSH_HOST" >> ~/.ssh/known_hosts
-      - name: deploy
-        env:
-          SSH_USER: ${{ secrets.SSH_USER }}
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-        run: scp -i ~/.ssh/id_rsa -r ./dist/. "$SSH_USER@$SSH_HOST:~/Frontend"
-      - name: server-reload
-        env:
-          SSH_USER: ${{ secrets.SSH_USER }}
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-        run: ssh -i ~/.ssh/id_rsa "$SSH_USER@$SSH_HOST" "cd ~/Frontend && SSR_APP_NAME='$SSR_APP_NAME' SSR_PORT='$SSR_PORT' pm2 startOrReload ecosystem.config.cjs --update-env"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/deploy_known_hosts
+          ssh-keygen -F "$SSH_HOST" -f ~/.ssh/deploy_known_hosts >/dev/null
+          ssh_options=(-o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/deploy_known_hosts" -o GlobalKnownHostsFile=/dev/null -i ~/.ssh/deploy_key)
+          scp "${ssh_options[@]}" -r ./dist/. "$SSH_USER@$SSH_HOST:~/Frontend"
+          ssh "${ssh_options[@]}" "$SSH_USER@$SSH_HOST" "cd ~/Frontend && SSR_APP_NAME='$SSR_APP_NAME' SSR_PORT='$SSR_PORT' pm2 startOrReload ecosystem.config.cjs --update-env"

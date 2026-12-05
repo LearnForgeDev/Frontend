@@ -78,6 +78,8 @@ Keep drafts after publication errors and show storage failures separately. Do no
 claim publication from a toast alone. Preserve concurrent-save/version protection.
 Catalogue deletion now offers confirmation/cancel. External media and graph-service
 availability are separate from document persistence.
+Graph nodes load the locked Desmos package on demand. A calculator load failure
+stays within its graph node and leaves the rest of the article readable.
 Phone viewing keeps the published document and media accessible.
 
 ## Verification
