@@ -1,10 +1,15 @@
 import type { ChatCallInvite, ChatMessageTextPart } from '@/Services/Chat/Chat.type';
 import type { ChatConnectionStatus } from '@/Assets/Hooks/useSignalR/chatHub';
 import type { ChipProps } from '@mui/material/Chip';
+import { CALL_INVITE_LINK_LABEL, CALL_INVITE_MESSAGE_PREFIX } from '@/Services/Schools/CallsPage/hooks/useBroadcastCallInvite/useBroadcastCallInvite.const';
+import { CHAT_CALL_INVITE_LABEL, CHAT_CALL_INVITE_MESSAGE_PREFIX } from '../../hooks/useCreateChatCallInvite/useCreateChatCallInvite.const';
 
 const URL_PATTERN = /(https?:\/\/[^\s]+)/g;
 const IMAGE_FILE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
-const CALL_INVITE_TITLE_PREFIXES = ['Приглашение в звонок', 'Создан звонок'];
+const CALL_INVITE_FORMATS = [
+  [CALL_INVITE_MESSAGE_PREFIX, CALL_INVITE_LINK_LABEL],
+  [CHAT_CALL_INVITE_MESSAGE_PREFIX, CHAT_CALL_INVITE_LABEL],
+] as const;
 
 export function formatChatMessageTime(dateStr: string): string {
   if (!dateStr) {
@@ -63,22 +68,31 @@ export function splitChatMessageText(text: string): ChatMessageTextPart[] {
 }
 
 export function parseChatCallInvite(text: string): ChatCallInvite | null {
-  const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
-  const titleLine = lines.find((line) => CALL_INVITE_TITLE_PREFIXES.some((prefix) => line.startsWith(prefix)));
-  const urlMatch = text.match(URL_PATTERN);
-
-  if (!titleLine || !urlMatch?.[0]) {
+  const lines = text.trim().split('\n');
+  const linkLine = lines.pop()?.trim();
+  const heading = lines.join('\n').trim();
+  const format = CALL_INVITE_FORMATS.find(([prefix]) => heading === prefix || heading.startsWith(`${prefix}:`));
+  if (!format || !linkLine?.startsWith(`${format[1]}:`)) {
     return null;
   }
-
-  const title = titleLine.includes(':')
-    ? titleLine.slice(titleLine.indexOf(':') + 1).trim()
-    : titleLine;
-
-  return {
-    title,
-    url: urlMatch[0],
-  };
+  const rawUrl = linkLine.slice(format[1].length + 1).trim();
+  if (!rawUrl || /\s/.test(rawUrl)) {
+    return null;
+  }
+  try {
+    const url = new URL(rawUrl);
+    if (url.origin !== globalThis.location?.origin || url.username || url.password) {
+      return null;
+    }
+    const isSharedCall = url.pathname === '/app/calls' && Boolean(url.searchParams.get('share')?.trim());
+    const isLegacyCall = /^\/app\/schools\/[^/]+\/calls$/.test(url.pathname);
+    if ((!isSharedCall && !isLegacyCall) || !url.searchParams.get('room')?.trim()) {
+      return null;
+    }
+    return { title: heading.slice(format[0].length + 1).trim() || format[0], url: url.href };
+  } catch {
+    return null;
+  }
 }
 
 export function getChatStatusColor(status: ChatConnectionStatus): ChipProps['color'] {

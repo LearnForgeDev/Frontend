@@ -49,6 +49,31 @@ describe('Автоматическое обновление JWT', () => {
     expect(result.exp).toBe(identity.exp);
   });
 
+  it('keeps concurrent login responses tied to their own requests', async () => {
+    const firstIdentity = { ...makeIdentity(), userPublicId: 'first-account' };
+    const secondIdentity = { ...makeIdentity(), userPublicId: 'second-account' };
+    mocks.adapter.mockImplementationOnce(async (config: InternalAxiosRequestConfig) => response(config, firstIdentity));
+    mocks.adapter.mockImplementationOnce(async (config: InternalAxiosRequestConfig) => response(config, secondIdentity));
+
+    const identities = await Promise.all([
+      authEndpoints.login({ name: 'Первый', password: 'first-password' }),
+      authEndpoints.login({ name: 'Второй', password: 'second-password' }),
+    ]);
+
+    expect(identities.map(({ userPublicId }) => userPublicId)).toEqual(['first-account', 'second-account']);
+  });
+
+  it('drops the stale client scope without removing a replacement account from storage', async () => {
+    const replacement = { ...makeIdentity(), userPublicId: 'replacement-account' };
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(replacement));
+
+    await expect(createQueryFnWithRefresh().get(SESSION_TEST_RESOURCE_PATH)).rejects.toBeDefined();
+
+    expect(useGlobalContext.getState().auth.isAuthenticated).toBe(false);
+    expect(storedIdentity()).toEqual(replacement);
+    expect(mocks.adapter).not.toHaveBeenCalled();
+  });
+
   it.each([null, '{invalid', '{}'])('очищает непригодные текущие credentials %s до отправки запроса', async (stored) => {
     if (stored === null) {
       localStorage.removeItem(USER_STORAGE_KEY);

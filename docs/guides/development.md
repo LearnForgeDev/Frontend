@@ -25,9 +25,30 @@ browser configuration. Rewrites are selected at build time.
 Production needs a Node server behind the existing reverse proxy. The standalone
 artifact includes its runtime dependencies, public files and client assets. The
 [deployment workflow](../../.github/workflows/deploy.yml) requires explicit dispatch
-with the existing process-manager service name and upstream port. Confirm that the
-reverse proxy forwards page requests and websocket upgrades to that service before
-the first SSR rollout. Do not deploy while validating a code change.
+from protected `main` and approval in the `production` GitHub environment. It builds
+on the deployment runner with the existing process-manager service name and upstream
+port. Confirm that the reverse proxy forwards page requests and websocket upgrades to
+that service before the first SSR rollout. Do not deploy while validating a code change.
+
+## GitHub environment setup
+
+Protect the `main` branch, restrict `production` to `main`, require an owner reviewer,
+and prevent self-review.
+Set its `BACKEND_URL` variable and move `SSH_HOST`, `SSH_USER` and `SSH_PRIVATE_KEY`
+to environment secrets. Set `SSH_KNOWN_HOSTS` to the deploy host's known-hosts entry
+from a trusted server console or verified inventory. The deploy job requires that key
+and refuses the connection when it changes. Update it through the same trusted source
+during a planned rotation.
+
+Require a reviewer for `ci-backend`, prevent self-review, and allow `main` and the
+pull-request merge refs. Set `CI_BACKEND_READ_TOKEN` only in that environment with
+read-only contents access to `LearnForgeDev/Backend-General` alone. Remove the
+repository-level SSH secrets and retire `CI_BACKEND_TOKEN`, `CI_BACKEND_URL`,
+`CI_BACKEND_REF` and `CI_ADMIN_TOTP_SECRET`. Configure both environments before using
+the workflow. Backend E2E stays required. Approving the job trusts the exact revision with
+read access to the checked-out private backend source. Contributions from forks
+require a reviewed branch in this repository for the private integration check because
+fork workflows lack environment credentials.
 
 ## Configuration
 
