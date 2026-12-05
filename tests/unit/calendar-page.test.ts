@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import WorkspaceFrame from '@/Services/AppShell/components/WorkspaceFrame/WorkspaceFrame';
@@ -35,11 +35,13 @@ function setWidth(width: number) {
 function renderCalendar(path = '/app/schedule', state?: { calendarDate: number; calendarView: string }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
   clients.add(client);
-  return render(createElement(ThemeProvider, { theme }, createElement(QueryClientProvider, { client },
-    createElement(MemoryRouter, { initialEntries: [state ? { pathname: path, state } : path] }, createElement(Routes, null, createElement(Route, {
-      path: '/app/schedule', element: createElement(WorkspaceFrame, null, createElement(SchedulePage)),
-    }))),
+  const router = createMemoryRouter([{
+    path: '/app/schedule', element: createElement(WorkspaceFrame, null, createElement(SchedulePage)),
+  }], { initialEntries: [state ? { pathname: path, state } : path] });
+  const view = render(createElement(ThemeProvider, { theme }, createElement(QueryClientProvider, { client },
+    createElement(RouterProvider, { router }),
   )));
+  return { ...view, router };
 }
 
 beforeEach(() => {
@@ -85,63 +87,68 @@ it.each([320, 444])('starts a %ipx calendar in Day and exposes all seven Week gr
   expect(within(calendar).getAllByRole('listitem')).toHaveLength(7);
 });
 
-it('retains all 168 desktop hour slots and selects an inline summary before explicitly opening details', async () => {
+it('retains all 168 desktop hour slots and opens details and management directly', async () => {
   renderCalendar();
   const calendar = screen.getByTestId('schedule-calendar');
   expect(calendar.querySelectorAll('[data-testid^="schedule-slot-"]')).toHaveLength(168);
   const event = data.events[6];
-  fireEvent.click(within(calendar).getByRole('button', { name: new RegExp(event.title) }));
-  expect(screen.queryByRole('dialog')).toBeNull();
-  const summary = screen.getByTestId('schedule-selected-event');
-  expect(within(summary).getByRole('heading', { name: event.title })).toBeTruthy();
-  fireEvent.click(within(summary).getByRole('button', { name: 'Подробнее' }));
-  expect(await screen.findByRole('dialog', { name: 'Детали занятия' })).toBeTruthy();
-  fireEvent.click(screen.getByTestId('schedule-event-close'));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(within(summary).getByRole('heading', { name: event.title })).toBeTruthy();
-  fireEvent.click(within(summary).getByRole('button', { name: 'Изменить' }));
+  const open = within(calendar).getByRole('button', { name: new RegExp(event.title) });
+  fireEvent.click(open);
+  const dialog = screen.getByRole('dialog', { name: 'Детали занятия' });
+  expect(within(dialog).getByTestId('schedule-event-title').textContent).toBe(event.title);
+  fireEvent.click(within(dialog).getByTestId('schedule-event-edit'));
   expect(await screen.findByTestId('schedule-form-title')).toHaveProperty('value', event.title);
   fireEvent.click(screen.getByTestId('schedule-form-cancel'));
-  expect(within(summary).getByRole('heading', { name: event.title })).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  fireEvent.click(open);
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Детали занятия' })).getByTestId('schedule-event-delete'));
+  fireEvent.click(await screen.findByTestId('schedule-delete-cancel'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(within(calendar).getByRole('button', { name: new RegExp(event.title) })).toBe(open);
 });
 
-it('retries opening details from the same event without losing the agenda view', async () => {
+it('retries the event link in the open dialog without losing the agenda view', async () => {
   setWidth(390);
   data.issueLink.mockRejectedValueOnce(new Error('offline'));
-  renderCalendar();
+  const { router } = renderCalendar();
   const eventsView = screen.getByRole('button', { name: 'События' });
   fireEvent.click(eventsView);
   const calendar = screen.getByTestId('schedule-calendar');
   fireEvent.click(within(calendar).getAllByRole('button', { name: 'Открыть занятие' })[0]);
-  const summary = screen.getByTestId('schedule-selected-event');
-  fireEvent.click(within(summary).getByRole('button', { name: 'Подробнее' }));
-  expect(await screen.findByText('Не удалось открыть занятие.')).toBeTruthy();
-  expect(screen.queryByRole('dialog')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Детали занятия' });
+  const dialog = screen.getByRole('dialog', { name: 'Детали занятия' });
   expect(within(dialog).getByTestId('schedule-event-title').textContent).toBe(data.events[0].title);
-  fireEvent.click(within(dialog).getByTestId('schedule-event-close'));
+  expect((await within(dialog).findByRole('alert')).textContent).toContain('Не удалось создать ссылку на занятие.');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Повторить' }));
+  await waitFor(() => expect(router.state.location.search).toBe('?eventId=event-0&share=opaque-event'));
+  await act(async () => {
+    await router.navigate(-1);
+  });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.getByTestId('schedule-calendar')).toBe(calendar);
   expect(eventsView.getAttribute('aria-pressed')).toBe('true');
-  expect(screen.getByTestId('schedule-selected-event')).toBe(summary);
   expect(data.issueLink).toHaveBeenCalledTimes(2);
 });
 
-it('ignores a pending link after selecting another event', async () => {
+it('returns focus on Escape and ignores a pending link after selecting another event', async () => {
   let finish: () => void = () => {};
   data.issueLink.mockImplementationOnce((schoolPublicId: string, target: string) => new Promise(resolve => {
     finish = () => resolve({ id: 'opaque-event', schoolPublicId, target });
   }));
-  renderCalendar();
+  const { router } = renderCalendar();
   const calendar = screen.getByTestId('schedule-calendar');
-  fireEvent.click(within(calendar).getByRole('button', { name: new RegExp(data.events[0].title) }));
-  fireEvent.click(within(screen.getByTestId('schedule-selected-event')).getByRole('button', { name: 'Подробнее' }));
-  expect(await screen.findByText('Открываем занятие…')).toBeTruthy();
+  const open = within(calendar).getByRole('button', { name: new RegExp(data.events[0].title) });
+  open.focus();
+  fireEvent.click(open);
+  const dialog = screen.getByRole('dialog', { name: 'Детали занятия' });
+  expect(within(dialog).getByTestId('schedule-event-title').textContent).toBe(data.events[0].title);
+  await waitFor(() => expect(data.issueLink).toHaveBeenCalledTimes(1));
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(document.activeElement).toBe(open);
   fireEvent.click(within(calendar).getByRole('button', { name: new RegExp(data.events[1].title) }));
   await act(async () => finish());
-  expect(screen.queryByRole('dialog')).toBeNull();
-  expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[1].title);
+  expect(screen.getByTestId('schedule-event-title').textContent).toBe(data.events[1].title);
+  await waitFor(() => expect(router.state.location.search).toBe('?eventId=event-1&share=opaque-event'));
 });
 
 it('defaults creation to the selected day and retains the full-day time inputs and attendee choice', () => {
@@ -156,31 +163,33 @@ it('defaults creation to the selected day and retains the full-day time inputs a
   expect(screen.getByRole('checkbox', { name: 'Занятие без учеников' })).toHaveProperty('checked', false);
 });
 
-it('limits the inline selection to the displayed day or week', async () => {
+it('returns to the same calendar period and opens events only from the displayed day or week', async () => {
   renderCalendar();
   const calendar = screen.getByTestId('schedule-calendar');
   fireEvent.click(within(calendar).getByRole('button', { name: new RegExp(data.events[6].title) }));
-  expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[6].title);
+  expect(screen.getByTestId('schedule-event-title').textContent).toBe(data.events[6].title);
+  fireEvent.click(screen.getByTestId('schedule-event-close'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Вид расписания' }));
   fireEvent.click(screen.getByRole('option', { name: 'День' }));
-  expect(screen.queryByTestId('schedule-selected-event')).toBeNull();
+  expect(within(calendar).queryByRole('heading', { name: data.events[6].title })).toBeNull();
   fireEvent.click(within(calendar).getByRole('button', { name: 'Открыть занятие' }));
-  expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[2].title);
-  fireEvent.click(within(screen.getByTestId('schedule-selected-event')).getByRole('button', { name: 'Подробнее' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Детали занятия' });
-  fireEvent.click(within(dialog).getByTestId('schedule-event-close'));
+  expect(screen.getByTestId('schedule-event-title').textContent).toBe(data.events[2].title);
+  fireEvent.click(screen.getByTestId('schedule-event-close'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[2].title);
+  expect(within(calendar).getByRole('heading', { name: data.events[2].title })).toBeTruthy();
   fireEvent.click(screen.getByTestId('schedule-next'));
-  expect(screen.queryByTestId('schedule-selected-event')).toBeNull();
+  expect(within(calendar).getByRole('heading', { name: data.events[3].title })).toBeTruthy();
+  expect(within(calendar).queryByRole('heading', { name: data.events[2].title })).toBeNull();
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Вид расписания' }));
   fireEvent.click(screen.getByRole('option', { name: 'Неделя' }));
-  expect(screen.getByTestId('schedule-selected-event').textContent).toContain(data.events[2].title);
+  expect(within(calendar).getByRole('button', { name: new RegExp(data.events[2].title) })).toBeTruthy();
   fireEvent.click(screen.getByTestId('schedule-previous'));
-  expect(screen.queryByTestId('schedule-selected-event')).toBeNull();
+  expect(within(calendar).queryByRole('button', { name: new RegExp(data.events[2].title) })).toBeNull();
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Вид расписания' }));
   fireEvent.click(screen.getByRole('option', { name: 'События' }));
-  expect(screen.queryByTestId('schedule-selected-event')).toBeNull();
+  expect(within(calendar).queryByRole('heading', { name: data.events[2].title })).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 it('opens creation from the final desktop hour without restricting the full-day grid', () => {
@@ -220,22 +229,23 @@ it('keeps student selection readable while hiding management and creation shortc
   const calendar = screen.getByTestId('schedule-calendar');
   const event = data.events[0];
   fireEvent.click(within(calendar).getByRole('button', { name: new RegExp(event.title) }));
-  const summary = screen.getByTestId('schedule-selected-event');
-  expect(within(summary).queryByRole('button', { name: 'Изменить' })).toBeNull();
-  expect(within(summary).queryByRole('button', { name: 'Удалить' })).toBeNull();
-  expect(within(summary).getByRole('button', { name: 'Подробнее' })).toBeTruthy();
+  const dialog = screen.getByRole('dialog', { name: 'Детали занятия' });
+  expect(within(dialog).queryByTestId('schedule-event-edit')).toBeNull();
+  expect(within(dialog).queryByTestId('schedule-event-delete')).toBeNull();
+  expect(within(dialog).getByTestId('schedule-event-title').textContent).toBe(event.title);
 });
 
-it('opens deep-link details and retains selected information after explicit close', async () => {
-  renderCalendar('/app/schedule?eventId=event-2');
+it('opens deep-link details and clears the event URL after explicit close', async () => {
+  const { router } = renderCalendar('/app/schedule?eventId=event-2');
   const dialog = await screen.findByRole('dialog', { name: 'Детали занятия' });
   expect(within(dialog).getByTestId('schedule-event-title').textContent).toBe('Занятие 2');
   fireEvent.click(within(dialog).getByTestId('schedule-event-close'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(within(screen.getByTestId('schedule-selected-event')).getByRole('heading', { name: 'Занятие 2' })).toBeTruthy();
+  expect(router.state.location.search).toBe('');
+  expect(screen.getByRole('button', { name: /^Занятие 2 · / })).toBeTruthy();
 });
 
-it('opens the week selected in the Today widget on a phone', () => {
+it('honors a selected week from calendar route state on a phone', () => {
   setWidth(390);
   const date = new Date(2027, 0, 6, 12);
   renderCalendar('/app/schedule', { calendarDate: date.getTime(), calendarView: 'week' });

@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe('Аккаунт и прогресс онбординга', () => {
-  it('позволяет выйти сразу из онбординга без открытия профиля', () => {
+  it('позволяет выйти сразу со страницы ожидания без открытия профиля', () => {
     renderFrame(<MemoryRouter><OnboardingFrame stage="pending">Настройка</OnboardingFrame></MemoryRouter>);
 
     fireEvent.click(screen.getByTestId('onboarding-logout'));
@@ -36,7 +36,7 @@ describe('Аккаунт и прогресс онбординга', () => {
     expect(logout).toHaveBeenCalledOnce();
   });
 
-  it('открывает существующий профиль общей кнопкой из шапки', () => {
+  it('показывает в шапке выбора школы кнопку профиля без отдельного выхода', () => {
     renderFrame(
       <MemoryRouter>
         <Routes>
@@ -45,6 +45,7 @@ describe('Аккаунт и прогресс онбординга', () => {
         </Routes>
       </MemoryRouter>,
     );
+    expect(screen.queryByTestId('onboarding-logout')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Открыть профиль' }));
     expect(screen.getByRole('heading', { name: 'Мой профиль' })).toBeTruthy();
   });

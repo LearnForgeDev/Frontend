@@ -12,6 +12,7 @@ export default function CoursesWorkspace({ schoolPublicId }: CoursesWorkspacePro
   const view = useCoursesPage(schoolPublicId);
   useHeader({
     title: 'Курсы',
+    padded: true,
     actions: view.canManage && <Button variant="contained" startIcon={<Add />} onClick={view.openEditor} sx={styles.primaryButton}>Создать курс</Button>,
   });
   return <Box sx={styles.page}>

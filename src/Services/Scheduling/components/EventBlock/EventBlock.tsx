@@ -10,7 +10,7 @@ export function EventBlock({ event, onSelect, selected = false, sized = false }:
   const label = `${event.title} · ${formatEventTimeRange(event.start, event.end)}`;
   return (
     <Tooltip title={label}>
-      <Button aria-label={label} aria-pressed={selected} sx={styles.root(selected, height)} onClick={() => onSelect?.(event.id)}>
+      <Button aria-label={label} aria-haspopup="dialog" sx={styles.root(selected, height)} onClick={() => onSelect?.(event.id)}>
         <Box sx={{ minWidth: 0, width: '100%' }}>
           <Typography component="span" sx={styles.title}>{event.title}</Typography>
           {duration >= 45 && <Typography component="span" sx={styles.time}>

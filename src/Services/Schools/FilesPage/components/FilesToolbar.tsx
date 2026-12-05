@@ -12,6 +12,7 @@ import { styles } from '../FilesPage.styles';
 export default function FilesToolbar({ fileInputRef, cameraInputRef, handleUploadFiles, isMobile, isUploading, search, setSearch, filterType, setFilterType, viewMode, setViewMode }: Props) {
   useHeader({
     title: 'Файлы',
+    padded: true,
     actions: <>
       {isMobile && <Button
         variant="outlined"

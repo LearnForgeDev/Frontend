@@ -7,4 +7,5 @@ export interface EventDetailModalProps {
   onClose: () => void;
   onEdit?: (event: ScheduleEvent) => void;
   onDelete: (id: string) => void;
+  onRetryLink?: () => void;
 }

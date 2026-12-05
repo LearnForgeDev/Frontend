@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, IconButton, Tooltip } from '@mui/material';
+import { Box, ButtonBase, Tooltip } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -59,16 +59,17 @@ export default function AppShell() {
 
         <Box sx={S.sidebarFooterSx}>
           <ProfileButton compact={isSidebarCollapsed} />
-          <Tooltip title={sidebarToggleLabel} placement="right">
-            <IconButton
+          <Tooltip title={isSidebarCollapsed ? sidebarToggleLabel : ''} placement="right">
+            <ButtonBase
               aria-label={sidebarToggleLabel}
               aria-expanded={!isSidebarCollapsed}
               aria-controls={APP_DESKTOP_NAVIGATION_ID}
               onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-              sx={S.sidebarToggleSx}
+              sx={isSidebarCollapsed ? S.collapsedSidebarToggleSx : S.sidebarToggleSx}
             >
               {isSidebarCollapsed ? <ChevronRightRoundedIcon /> : <ChevronLeftRoundedIcon />}
-            </IconButton>
+              {!isSidebarCollapsed && sidebarToggleLabel}
+            </ButtonBase>
           </Tooltip>
         </Box>
       </Box>

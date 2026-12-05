@@ -1,9 +1,10 @@
-import { Alert, Box, Button, Paper, Typography } from '@mui/material';
+import { Alert, Box, Button, ButtonBase, Paper, Typography } from '@mui/material';
 import { getIsPhoneDevice } from '@/Assets/device.utils';
 import AddIcon from '@mui/icons-material/Add';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { ClipLoader } from 'react-spinners';
+import { Link } from 'react-router-dom';
 import { JoinButton } from '@/Services/Scheduling/components/JoinButton/JoinButton';
 import {
   formatEventFullDateTime,
@@ -33,7 +34,6 @@ export default function TodayPageContent() {
     isLessonsError,
     createLesson,
     scheduleLesson,
-    openSchedule,
     openEvent,
     openLessons,
     openLesson,
@@ -105,19 +105,19 @@ export default function TodayPageContent() {
           ) : isSchoolSummaryLoading ? (
             <ClipLoader size={22} color="var(--admin-primary)" />
           ) : (
-            <Box sx={S.schoolSummaryMetricSx}>
-              <Typography sx={S.schoolSummaryValueSx}>{studentCount}</Typography>
-              <Typography sx={S.schoolSummaryLabelSx}>
+            <ButtonBase component={Link} to="../students" relative="path" sx={S.schoolSummaryMetricSx}>
+              <Typography component="span" sx={S.schoolSummaryValueSx}>{studentCount}</Typography>
+              <Typography component="span" sx={S.schoolSummaryLabelSx}>
                 {TODAY_PAGE_TEXT.studentsCount}
               </Typography>
-            </Box>
+            </ButtonBase>
           )}
         </Paper>
       )}
 
       <Box sx={S.contentGridSx}>
         <CalendarWidget events={events} now={now} isLoading={isScheduleLoading} isError={isScheduleError}
-          onRetry={retrySchedule} onOpenCalendar={openSchedule} onOpenEvent={openEvent} onCreate={canTeach ? scheduleLesson : undefined} />
+          onRetry={retrySchedule} onCreate={canTeach ? scheduleLesson : undefined} />
 
         <Paper component="section" elevation={0} sx={S.sectionSx}>
           <Box sx={S.sectionHeaderSx}>

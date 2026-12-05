@@ -184,8 +184,13 @@ export const sidebarFooterSx: SxProps<Theme> = {
 };
 
 export const sidebarToggleSx: SxProps<Theme> = {
-  width: 44,
+  width: '100%',
   height: 44,
+  justifyContent: 'flex-start',
+  gap: 1.25,
+  px: 1.5,
+  fontSize: '0.875rem',
+  fontWeight: 700,
   color: 'var(--app-text-muted)',
   borderRadius: '14px',
   '&:hover': {
@@ -196,4 +201,12 @@ export const sidebarToggleSx: SxProps<Theme> = {
     outline: '3px solid var(--app-primary)',
     outlineOffset: 2,
   },
+};
+
+export const collapsedSidebarToggleSx: SxProps<Theme> = {
+  ...sidebarToggleSx,
+  width: 44,
+  justifyContent: 'center',
+  gap: 0,
+  px: 0,
 };

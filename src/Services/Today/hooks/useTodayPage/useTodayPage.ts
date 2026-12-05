@@ -56,9 +56,6 @@ export const useTodayPage = () => {
     isLessonsLoading: lessonsQuery.isLoading,
     isLessonsError: lessonsQuery.isError,
     createLesson: () => handleCreateLesson(),
-    openSchedule: (date: Date, view: 'day' | 'week') => navigate('../schedule', {
-      relative: 'path', state: { calendarDate: date.getTime(), calendarView: view },
-    }),
     openEvent: (eventId: string) =>
       navigate(`../schedule?eventId=${encodeURIComponent(eventId)}`, {
         relative: 'path',

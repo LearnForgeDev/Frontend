@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -8,8 +8,9 @@ import type { ApiFile } from '@/Endpoints';
 import { REQUEST_ERROR_MESSAGES } from '@/Endpoints/factory/factory.const';
 import { useFiles } from '@/Services/Schools/FilesPage/hooks/useFiles';
 import FilesList from '@/Services/Schools/FilesPage/components/FilesList';
+import FilesWorkspace from '@/Services/Schools/FilesPage/components/FilesWorkspace';
 
-const mocks = vi.hoisted(() => ({ listFiles: vi.fn() }));
+const mocks = vi.hoisted(() => ({ listFiles: vi.fn(), deleteFile: vi.fn() }));
 vi.mock('@/Endpoints', () => ({ filesEndpoints: mocks }));
 
 function denied() {
@@ -100,4 +101,48 @@ it('shows loading instead of a cached error while a real retry is pending', asyn
   expect(first.result.current.errorMessage).toBeNull();
   await act(async () => resolve([]));
   await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+});
+
+it('retains the right filename during cancel and Escape, even after reopening during exit', () => {
+  vi.useFakeTimers();
+  try {
+    const { client, wrapper } = makeScope();
+    const files: ApiFile[] = ['первый.txt', 'второй.txt'].map((fileName, index) => ({
+      publicId: `file-${index}`, fileName, sizeBytes: 12, uploadedAt: '2026-12-05T12:00:00Z', storageKey: fileName,
+    }));
+    client.setQueryData(['files', 'school', 'files'], files);
+    render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
+    const first = within(screen.getByTestId(`file-${files[0].publicId}`)).getByTestId('file-delete');
+    const second = within(screen.getByTestId(`file-${files[1].publicId}`)).getByTestId('file-delete');
+    first.focus();
+    fireEvent.click(first);
+    const dialog = screen.getByRole('dialog', { name: 'Удаление файла' });
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+
+    fireEvent.click(within(dialog).getByTestId('file-delete-cancel'));
+    expect(dialog.isConnected).toBe(true);
+    expect(within(dialog).getByText(files[0].fileName)).toBeTruthy();
+    expect(document.activeElement).toBe(first);
+    second.focus();
+    fireEvent.click(second);
+    expect(within(dialog).getByText(files[1].fileName)).toBeTruthy();
+    expect(within(dialog).queryByText(files[0].fileName)).toBeNull();
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(dialog.isConnected).toBe(true);
+    expect(within(dialog).getByText(files[1].fileName)).toBeTruthy();
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    expect(dialog.isConnected).toBe(false);
+    expect(document.activeElement).toBe(second);
+    expect(mocks.deleteFile).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });

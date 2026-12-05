@@ -6,7 +6,5 @@ export interface CalendarWidgetProps {
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
-  onOpenEvent: (id: string) => void;
-  onOpenCalendar: (date: Date, view: 'day' | 'week') => void;
   onCreate?: () => void;
 }

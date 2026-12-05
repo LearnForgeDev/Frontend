@@ -133,6 +133,7 @@ for (const width of [320, 444]) {
           const group = calendar.getByRole('region', { name: day.label, exact: true });
           await group.scrollIntoViewIfNeeded();
           await expect(group).toBeVisible();
+          await expect(group.getByRole('heading', { level: 2 })).toHaveCSS('font-weight', '400');
           await expect(group.getByRole('heading', { name: week.events[index].title, exact: true })).toBeVisible();
           const bounds = await group.boundingBox();
           expect(bounds).not.toBeNull();
@@ -150,25 +151,20 @@ for (const width of [320, 444]) {
     }
 
     const late = await expectListEvent(calendar, page, week.events[6]);
-    await late.getByRole('button', { name: 'Открыть занятие', exact: true }).click();
-    const summary = page.getByTestId('schedule-selected-event');
-    await expect(summary).toContainText(week.events[6].title);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await capture(page, testInfo, `calendar-${width}-selected`);
-    await summary.getByRole('button', { name: 'Подробнее', exact: true }).click();
-    const dialog = page.getByRole('dialog');
+    const open = late.getByRole('button', { name: 'Открыть занятие', exact: true });
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: 'Детали занятия' });
     await expect(dialog.getByTestId('schedule-event-title')).toHaveText(week.events[6].title);
     await expect(dialog.getByText('Описание календарного занятия', { exact: true })).toBeVisible();
     await expect(dialog.getByTestId('schedule-event-edit')).toBeVisible();
     await expect(dialog.getByTestId('schedule-event-delete')).toBeVisible();
-    expect(new URL(page.url()).searchParams.get('eventId')).toBe(week.events[6].id);
-    expect(new URL(page.url()).searchParams.get('share')).toBeTruthy();
+    await expect(page).toHaveURL(url => url.searchParams.get('eventId') === week.events[6].id && Boolean(url.searchParams.get('share')));
     await capture(page, testInfo, `calendar-${width}-details`);
     await dialog.getByTestId('schedule-event-close').click();
+    await expect(dialog).toBeHidden();
     await expect(controls.getByRole('button', { name: 'События', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('schedule-selected-event')).toContainText(week.events[6].title);
-    await page.getByTestId('schedule-selected-event').getByRole('button', { name: 'Подробнее', exact: true }).click();
-    await expect(page.getByRole('dialog').getByTestId('schedule-event-title')).toHaveText(week.events[6].title);
+    await open.click();
+    await expect(dialog.getByTestId('schedule-event-title')).toHaveText(week.events[6].title);
   });
 }
 
@@ -189,48 +185,32 @@ test('SCHEDULE-16: неделя на компьютере сохраняет в�
   await expect(calendar.locator('[data-testid^="schedule-slot-"]')).toHaveCount(7 * 24);
   const expectedSlots = week.days.flatMap(day => Array.from({ length: 24 }, (_, hour) => `schedule-slot-${day.slotDate}-${hour}`));
   expect(await calendar.locator('[data-testid^="schedule-slot-"]').evaluateAll(slots => slots.map(slot => slot.getAttribute('data-testid')))).toEqual(expectedSlots);
-  const outsideToday = week.events[week.todayIndex === 6 ? 0 : 6];
-  for (const direction of ['schedule-next', 'schedule-previous']) {
-    await calendar.getByRole('button', { name: new RegExp(`^${outsideToday.title} · `) }).click();
-    await expect(page.getByTestId('schedule-selected-event')).toContainText(outsideToday.title);
-    await page.getByTestId(direction).click();
-    await expect(page.getByTestId('schedule-selected-event')).toHaveCount(0);
-    await page.getByTestId('schedule-today').click();
+  for (const day of week.days) {
+    await expect(calendar.getByText(day.slotDate.split('-')[2], { exact: true })).toHaveCSS('font-weight', '400');
   }
-  await calendar.getByRole('button', { name: new RegExp(`^${outsideToday.title} · `) }).click();
-  await expect(page.getByTestId('schedule-selected-event')).toContainText(outsideToday.title);
-  await chooseScheduleView(page, 'День');
-  await expect(page.getByTestId('schedule-selected-event')).toHaveCount(0);
-  for (const direction of ['schedule-next', 'schedule-previous']) {
-    const currentDay = await expectListEvent(calendar, page, week.events[week.todayIndex]);
-    await currentDay.getByRole('button', { name: 'Открыть занятие', exact: true }).click();
-    await expect(page.getByTestId('schedule-selected-event')).toContainText(week.events[week.todayIndex].title);
-    await page.getByTestId(direction).click();
-    await expect(page.getByTestId('schedule-selected-event')).toHaveCount(0);
-    await page.getByTestId('schedule-today').click();
-    await expectListEvent(calendar, page, week.events[week.todayIndex]);
-  }
-  await chooseScheduleView(page, 'Неделя');
+  const dialog = page.getByRole('dialog', { name: 'Детали занятия' });
   for (const [index, time] of [[0, '06:00'], [6, '22:00']] as const) {
     const event = week.events[index];
     const button = calendar.getByRole('button', { name: new RegExp(`^${event.title} · `) });
     await expect(button).toHaveAccessibleName(new RegExp(time));
-    await button.click();
-    const summary = page.getByTestId('schedule-selected-event');
-    await expect(summary).toContainText(event.title);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await summary.getByRole('button', { name: 'Подробнее', exact: true }).click();
-    const dialog = page.getByRole('dialog');
+    await button.press('Enter');
     await expect(dialog.getByTestId('schedule-event-title')).toHaveText(event.title);
     await expect(dialog.getByText('Описание календарного занятия', { exact: true })).toBeVisible();
-    await dialog.getByTestId('schedule-event-close').click();
-    await expect(page.getByTestId('schedule-selected-event')).toContainText(event.title);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(button).toBeFocused();
+  }
+  for (const direction of ['schedule-next', 'schedule-previous']) {
+    await page.getByTestId(direction).click();
+    await expect(calendar.getByRole('button', { name: new RegExp(`^${week.events[0].title} · `) })).toHaveCount(0);
+    await page.getByTestId('schedule-today').click();
+    await expect(calendar.getByRole('button', { name: new RegExp(`^${week.events[0].title} · `) })).toBeVisible();
   }
   await calendar.getByTestId(`schedule-slot-${week.days[week.todayIndex].slotDate}-10`).scrollIntoViewIfNeeded();
   await capture(page, testInfo, 'calendar-desktop-week');
-  await calendar.getByRole('button', { name: new RegExp(`^${outsideToday.title} · `) }).click();
   await chooseScheduleView(page, 'День');
-  await expect(page.getByTestId('schedule-selected-event')).toHaveCount(0);
-  await expectListEvent(calendar, page, week.events[week.todayIndex]);
+  const currentDay = await expectListEvent(calendar, page, week.events[week.todayIndex]);
   await capture(page, testInfo, 'calendar-desktop-day');
+  await currentDay.getByRole('button', { name: 'Открыть занятие', exact: true }).click();
+  await expect(dialog.getByTestId('schedule-event-title')).toHaveText(week.events[week.todayIndex].title);
 });

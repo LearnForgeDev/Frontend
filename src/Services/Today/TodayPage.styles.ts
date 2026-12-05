@@ -153,6 +153,12 @@ export const schoolSummaryMetricSx: SxProps<Theme> = {
   display: 'flex',
   alignItems: 'baseline',
   gap: 1,
+  px: 0.5,
+  mx: -0.5,
+  minHeight: 36,
+  borderRadius: 1,
+  '&:hover': { textDecoration: 'underline' },
+  '&:focus-visible': { outline: '3px solid var(--app-primary)', outlineOffset: 2 },
 };
 
 export const schoolSummaryValueSx: SxProps<Theme> = {

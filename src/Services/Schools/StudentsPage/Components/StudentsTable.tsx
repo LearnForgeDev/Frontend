@@ -1,16 +1,31 @@
 import type { StudentsTableProps } from './StudentsTable.type';
+import { useEffect, useRef } from 'react';
 import { Alert, Avatar, Box, Button, Chip, IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useMediaQuery, useTheme } from '@mui/material';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import { ClipLoader } from 'react-spinners';
 import { useStudents } from '../hooks/useStudents';
 import { rosterRows } from '../../utils/roster.utils';
 import { GROUP_COLORS, groupColor } from '../../utils/groupColor.utils';
+import StudentGroupMenu from '../../components/StudentGroupMenu/StudentGroupMenu';
 import { getStudentInitials } from './StudentsTable.utils';
 import * as S from './StudentsTable.styles';
 
-export function StudentsTable({ schoolPublicId, groups, search = '', filters = [], onOpenChat }: StudentsTableProps) {
+export function StudentsTable({
+  schoolPublicId, groups, search = '', filters = [], onToggleMembership, isGroupWriting = false, onGroupMenuRemoved, onOpenChat,
+}: StudentsTableProps) {
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'));
   const studentsQuery = useStudents(schoolPublicId);
+  const menuStudentId = useRef<string | null>(null);
+  const students = studentsQuery.data ?? [];
+  const rows = rosterRows(students, groups, search, filters);
+
+  useEffect(() => {
+    const activeId = menuStudentId.current;
+    if (activeId && !rows.some(row => row.id === activeId && row.assigned)) {
+      menuStudentId.current = null;
+      onGroupMenuRemoved();
+    }
+  }, [rows, onGroupMenuRemoved]);
 
   if (studentsQuery.isLoading) {
     return (
@@ -31,12 +46,10 @@ export function StudentsTable({ schoolPublicId, groups, search = '', filters = [
     );
   }
 
-  const students = studentsQuery.data ?? [];
   if (students.length === 0) {
     return <Typography sx={S.emptySx}>В школе пока нет учеников.</Typography>;
   }
 
-  const rows = rosterRows(students, groups, search, filters);
   if (!rows.length) {
     return <Typography sx={S.emptySx}>Ученики не найдены.</Typography>;
   }
@@ -52,9 +65,14 @@ export function StudentsTable({ schoolPublicId, groups, search = '', filters = [
         </TableHead>
         <TableBody>
           {rows.map(({ student, name: displayName, id: studentPublicId, assigned }) => {
-            const groupLabels = assigned?.length ? assigned.map(group => <Chip key={group.publicId} size="small" sx={S.groupChipSx}
+            const groupLabels = assigned?.length ? assigned.map(group => <Chip key={group.publicId} component="span" size="small" sx={S.groupChipSx}
               label={<><span aria-hidden="true" style={{ color: GROUP_COLORS[groupColor(group)].value }}>●</span> {group.name}</>} />)
               : assigned ? 'Без группы' : student.groupNames?.join(', ') || '—';
+            const groupCell = groups && assigned && studentPublicId && onToggleMembership
+              ? <StudentGroupMenu studentName={displayName} groups={groups} assigned={assigned} isWriting={isGroupWriting}
+                onToggle={group => onToggleMembership(group, studentPublicId)}
+                onOpenChange={open => { menuStudentId.current = open ? studentPublicId : null; }}>{groupLabels}</StudentGroupMenu>
+              : groupLabels;
             return (
               <TableRow key={studentPublicId ?? `${displayName}-${student.email ?? ''}`} hover>
                 <TableCell>
@@ -65,11 +83,11 @@ export function StudentsTable({ schoolPublicId, groups, search = '', filters = [
                       {student.email && (
                         <Typography variant="body2" color="text.secondary">{student.email}</Typography>
                       )}
-                      {compact && <Box sx={S.compactGroupsSx}>{groupLabels}</Box>}
+                      {compact && <Box sx={S.compactGroupsSx}>{groupCell}</Box>}
                     </Box>
                   </Box>
                 </TableCell>
-                {!compact && <TableCell>{groupLabels}</TableCell>}
+                {!compact && <TableCell>{groupCell}</TableCell>}
                 <TableCell align="right">
                   <IconButton sx={{ width: 44, height: 44 }}
                     aria-label={`Написать: ${displayName}`}

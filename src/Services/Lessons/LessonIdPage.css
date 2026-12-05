@@ -88,7 +88,7 @@
 }
 
 .article-preview-example {
-  padding: 12px;
+  overflow: hidden;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
   border-radius: 10px;
@@ -134,12 +134,15 @@
   object-fit: cover;
 }
 
+.article-preview-body {
+  padding: 12px;
+}
+
 .article-preview-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
 }
 
 .article-preview-heading h3 {

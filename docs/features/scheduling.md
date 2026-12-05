@@ -22,15 +22,12 @@ to each displayed day rather than dropped. The initial narrow view is Day. Day
 navigation advances one date; Week and Events advance seven dates. Today returns to
 the current local date, and period labels include the actual day/week boundaries.
 
-Selecting an event opens its inline summary. Its explicit details action opens the
-existing description, attendees, calendar export and meeting controls. Teaching
-users can edit or request deletion directly from the summary. Deep links retain the
-existing details-dialog behavior. The summary stores only an event ID and follows
-current query data after writes, rather than retaining a second event record.
-It is shown only while that record belongs to the current school's displayed day
-or week. Navigation and view changes hide summaries outside that period; closing
-details or editing retains a summary while the event remains visible. Date headings
-capitalize only the first letter, keeping Russian month names and year suffixes lowercase.
+Selecting an event in any view opens its details dialog with the description,
+attendees, calendar export and meeting controls. Teachers and owners can edit or
+request deletion from the dialog. The selection uses the event ID and follows the
+current school's event data. Closing the dialog returns to the same calendar view.
+Calendar dates use regular weight. Date headings capitalize only the first letter,
+keeping Russian month names and year suffixes lowercase.
 
 Creation defaults to the selected date and keeps the form's full time choices. The
 Day list replaces its former timeline; desktop Week retains hour-slot creation.
@@ -46,8 +43,11 @@ Attendance is explicit: choose students or choose an event without students. An
 empty untouched selection must not silently invite the school. Existing event
 attendees remain available while editing even if not present in the simple roster.
 
-Event details URLs include the event ID and a school-verified share token. Opening details from the calendar keeps the current date, view and scroll position. If the link cannot be issued, the selected summary stays open and offers a retry. Incoming links check school access and wait for event loading before reporting an unavailable event. Calendar navigation allows past days
-and supports returning to Today.
+Event details URLs include the event ID and a school-verified share token. The calendar
+opens details immediately and adds the URL parameters once the link is ready. If link
+creation fails, the dialog remains usable and offers a retry. Incoming links check
+school access and wait for event loading before reporting an unavailable event.
+Calendar navigation allows past days and supports returning to Today.
 
 Deletion opens a confirmation dialog. Cancel keeps the event; successful deletion
 closes the dialog, while failure leaves retry/cancel available.
@@ -81,8 +81,8 @@ against the backend, not inferred from a frontend join button.
 - Attendee selection, offline delete and deep-link recovery.
 - Core browser creation, permissions and mobile navigation.
 - Day/week/agenda composition, overlap positioning and period boundaries.
-- CI browser checks and desktop/320px/444px captures cover all seven narrow-week
-  dates, untruncated controls, early/late events and inline selection before details.
+- Browser scenarios cover all seven narrow-week dates, untruncated controls and direct
+  event details on desktop and at 320px and 444px.
 
 ## When changing this feature
 

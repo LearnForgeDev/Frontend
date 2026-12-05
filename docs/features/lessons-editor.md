@@ -53,7 +53,7 @@ full-screen or change draft, publication or mobile-editing rules.
 
 ## Catalogue cards
 
-The searchable catalogue and the editor's live card share the same cover, title and excerpt layout.
+The searchable catalogue and the editor's live card share an edge-to-edge cover and an inset area for the title, actions and excerpt.
 The default cover comes from the first usable image in document order. Without an image the card typesets an opening passage.
 Teachers can select an article image, choose a text passage, or upload a school image. The editor updates its card while typing.
 Removing the selected image or passage restores automatic selection. The panel stacks on a tablet and can be toggled in the header.

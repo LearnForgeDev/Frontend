@@ -46,16 +46,13 @@ export function useSchedulePage() {
   const [localDialog, setDialog] = useState<ScheduleDialog>(null);
   const linkedCreate = canManage && search.get('create') === '1';
   const dialog: ScheduleDialog = localDialog ?? (linkedCreate ? { type: 'create', date: context.selectedDate } : null);
-  const [summaryEventId, setSummaryEventId] = useState<string | null>(null);
   const link = useHandleEventIdParam(schedule.events, schedule.isSuccess);
   const selectedEvent = schedule.events.find(event => event.id === context.selectedEventId) ?? null;
   const agendaEvents = getAgendaEvents(schedule.events, context.selectedDate);
   const weekAgendaEvents = getWeekAgendaEvents(schedule.events, context.selectedDate);
-  const visibleEvents = context.view === 'day' ? agendaEvents : weekAgendaEvents;
-  const summaryEvent = visibleEvents.find(event => event.id === (context.selectedEventId ?? summaryEventId)) ?? null;
   const { reset: resetIssuance } = issuance;
   const period = context.selectedDate.getTime();
-  useEffect(() => resetIssuance, [resetIssuance, period, context.view, summaryEvent?.id, userId, schoolId, search]);
+  useEffect(() => resetIssuance, [resetIssuance, period, context.view, userId, schoolId, search]);
   const dialogEvent = dialog && dialog.type !== 'create'
     ? schedule.events.find(event => event.id === dialog.eventId) ?? null : null;
   const closeDialog = () => {
@@ -66,12 +63,8 @@ export function useSchedulePage() {
       setSearch(remaining, { replace: true });
     }
   };
-  const selectEvent = (id: string) => {
-    setSummaryEventId(id);
-    context.setSelectedEventId(null);
-  };
   const openDetails = (id: string) => {
-    setSummaryEventId(id);
+    context.setSelectedEventId(id);
     if (issuance.isPending && issuance.variables === id) {
       return;
     }
@@ -81,7 +74,7 @@ export function useSchedulePage() {
     } });
   };
   const closeDetails = () => {
-    setSummaryEventId(context.selectedEventId);
+    resetIssuance();
     context.setSelectedEventId(null);
     link.dismiss();
   };
@@ -96,18 +89,12 @@ export function useSchedulePage() {
     setDialog({ type: 'create', date, startTime: formatLocalTimeInput(date), endTime: formatLocalTimeInput(end) });
   };
   const openEdit = (event: ScheduleEvent) => {
-    resetIssuance();
-    setSummaryEventId(event.id);
-    context.setSelectedEventId(null);
-    link.dismiss();
+    closeDetails();
     setDialog({ type: 'edit', eventId: event.id });
   };
   const requestDelete = (eventId: string) => {
-    resetIssuance();
-    setSummaryEventId(eventId);
+    closeDetails();
     deleteEvent.reset();
-    context.setSelectedEventId(null);
-    link.dismiss();
     setDialog({ type: 'delete', eventId });
   };
   const confirmDelete = () => {
@@ -122,16 +109,15 @@ export function useSchedulePage() {
     deleteDateLabel: dialogEvent ? formatEventFullDateTime(dialogEvent.start, dialogEvent.end) : '',
     requestDelete, confirmDelete, isDeleting: deleteEvent.isPending, deleteFailed: deleteEvent.isError,
     isLinkUnavailable: link.isUnavailable, dismissLink: link.dismiss,
-    closeDetails, openDetails,
-    summaryEvent,
-    isOpeningDetails: issuance.isPending && issuance.variables === summaryEvent?.id,
-    openDetailsFailed: issuance.isError && issuance.variables === summaryEvent?.id,
+    closeDetails,
+    retryDetailsLink: selectedEvent && issuance.isError && issuance.variables === selectedEvent.id
+      ? () => openDetails(selectedEvent.id) : undefined,
     view: context.view, selectedDate: context.selectedDate,
     agendaEvents,
     agendaDateLabel: formatAgendaDate(context.selectedDate),
     weekAgendaEvents,
     gridProps: {
-      events: schedule.events, onSelectEvent: selectEvent, selectedEventId: summaryEvent?.id ?? null,
+      events: schedule.events, onSelectEvent: openDetails, selectedEventId: selectedEvent?.id ?? null,
       onSelectTimeSlot: canManage ? openTimeSlot : undefined,
     },
   };

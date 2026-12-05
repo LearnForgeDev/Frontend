@@ -137,13 +137,17 @@ test('SESSION-15: My Schools transport failure still permits profile logout', { 
 });
 
 for (const stage of ['selection', 'waiting', 'status-error']) {
-  test(`ONB-12: direct logout works during ${stage} without a ready school`, { tag: stage === 'status-error' ? '@ui-errors' : '@backend' }, async ({ actors }) => {
+  test(`ONB-12: logout works during ${stage} without a ready school`, { tag: stage === 'status-error' ? '@ui-errors' : '@backend' }, async ({ actors }) => {
     const { page } = await actors('new');
     await page.goto('/app/schools');
     await expect(page.getByTestId('school-add')).toBeVisible();
     await page.goto('/onboarding');
     await expect(page.getByTestId('onboarding-school-submit')).toBeVisible();
-    if (stage !== 'selection') {
+    if (stage === 'selection') {
+      await expect(page.getByTestId('onboarding-logout')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Открыть профиль' }).click();
+      await signOutAndExpectLogin(page, 'profile-logout');
+    } else {
       await page.getByLabel('Название школы').fill(uniqueName('Выход из ожидания'));
       await page.getByTestId('onboarding-school-submit').click();
       await expect(page).toHaveURL(/\/onboarding\/waiting\/[^/]+$/);
@@ -154,8 +158,8 @@ for (const stage of ['selection', 'waiting', 'status-error']) {
         await page.reload();
         await expect(page.getByRole('heading', { name: 'Не удалось проверить заявку', exact: true })).toBeVisible();
       }
+      await signOutAndExpectLogin(page, 'onboarding-logout');
     }
-    await signOutAndExpectLogin(page, 'onboarding-logout');
     await page.goBack();
     await expect(page.getByTestId('auth-login-submit')).toBeEnabled();
     await expect(page.getByTestId('onboarding-logout')).toHaveCount(0);
