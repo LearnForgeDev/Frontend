@@ -5,4 +5,12 @@ export interface CourseProgramBuilderProps {
   resources: CourseResourceOption[];
   disabled: boolean;
   onChange: (blocks: CourseBlock[]) => void;
+  onCreateArticle?: () => void;
+  isCreatingArticle?: boolean;
+}
+
+export interface CourseBlockFieldsProps {
+  input: CourseResourceOption['reference'];
+  disabled: boolean;
+  onChange: (input: CourseResourceOption['reference']) => void;
 }
