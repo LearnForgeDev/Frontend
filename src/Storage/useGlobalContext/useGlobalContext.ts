@@ -10,7 +10,7 @@ import { getJwtExpiry } from '@/Endpoints/auth/utils';
 import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
 const logger = createDebugger('useGlobalContext');
 
-export const useGlobalContext = create<GlobalState>((set) => ({
+export const useGlobalContext = create<GlobalState>((set, get) => ({
     auth: {
         user: null,
         isAuthenticated: false,
@@ -70,17 +70,11 @@ export const useGlobalContext = create<GlobalState>((set) => ({
                     },
                 };
             }),
-        logout: () =>
+        clearLocalSession: () =>
             set((state) => {
-                try {
-                    const owner = readStoredSessionOwner();
-                    if (!owner || !state.auth.user || owner === state.auth.user.userPublicId) {
-                        localStorage.removeItem(USER_STORAGE_KEY);
-                    }
-                } catch {
-                    // ignore storage errors
+                if (!state.auth.isAuthenticated) {
+                    return state;
                 }
-
                 return {
                     auth: {
                         ...state.auth,
@@ -90,5 +84,18 @@ export const useGlobalContext = create<GlobalState>((set) => ({
                     },
                 };
             }),
+        logout: () => {
+            const auth = get().auth;
+            const owner = readStoredSessionOwner();
+            try {
+                if (auth.user && (!owner || owner === auth.user.userPublicId)) {
+                    localStorage.removeItem(USER_STORAGE_KEY);
+                }
+            } catch {
+                return;
+            } finally {
+                auth.clearLocalSession();
+            }
+        },
     },
 }));

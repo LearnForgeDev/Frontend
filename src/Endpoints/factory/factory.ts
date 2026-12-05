@@ -5,7 +5,6 @@ import axios, { isAxiosError } from 'axios';
 import { USER_STORAGE_KEY } from '@/Storage/UserContext/UserContext.const';
 import { getJwtExpiry, normalizeRestoredSession } from '@/Endpoints/auth/utils';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
-import { readStoredSessionOwner } from '@/Storage/useGlobalContext/useGlobalContext.utils';
 import config from 'src/config.ts';
 import { FILE_TRANSFER_TIMEOUT_MS, HTTP_STATUS, MAX_RETRY_DELAY_MS, REQUEST_TIMEOUT_MS, RETRY_DELAY_MS } from './factory.const';
 import { createUnauthenticatedError, getRequestErrorMessage, isRejectedAuthentication, matchesRefreshedSession, shouldRetryRequest } from './factory.utils';
@@ -38,10 +37,10 @@ export function createApiClient({ retryCount = 0, staleTime = 0, sessionScoped =
 }
 
 function readRequestSession(): RequestSession {
+  const auth = useGlobalContext.getState().auth;
   try {
     const stored = localStorage.getItem(USER_STORAGE_KEY);
     const user: unknown = stored ? JSON.parse(stored) : null;
-    const auth = useGlobalContext.getState().auth;
     if (user && typeof user === 'object' &&
       'jwtToken' in user && typeof user.jwtToken === 'string' &&
       'refreshToken' in user && typeof user.refreshToken === 'string' && user.refreshToken.trim() &&
@@ -56,11 +55,12 @@ function readRequestSession(): RequestSession {
       };
     }
   } catch {
-    useGlobalContext.getState().auth.logout();
+    if (auth.isAuthenticated) {
+      auth.logout();
+    }
     throw createUnauthenticatedError();
   }
-  const auth = useGlobalContext.getState().auth;
-  if (auth.user || !readStoredSessionOwner()) {
+  if (auth.isAuthenticated) {
     auth.logout();
   }
   throw createUnauthenticatedError();

@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { $createParagraphNode, $createTextNode, $getNodeByKey, $getRoot, $getSelection, $isNodeSelection, $nodesOfType, $setSelection, CLICK_COMMAND, COMMAND_PRIORITY_LOW, FORMAT_ELEMENT_COMMAND, FORMAT_TEXT_COMMAND, KEY_DELETE_COMMAND, REDO_COMMAND, UNDO_COMMAND, createEditor } from 'lexical';
 import { LexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -10,10 +10,14 @@ import { TOGGLE_LINK_COMMAND } from '@lexical/link';
 import { serializedDocumentFromEditorState } from '@lexical/file';
 import formatText from '@/Services/Lessons/components/TextEditorComponents/utils/formattingActions';
 import { GraphNode } from '@/Services/Lessons/components/TextEditorComponents/nodes/graphNode';
+import GraphNodeComponent from '@/Services/Lessons/components/TextEditorComponents/nodes/GraphNodeComponent';
 import { $createFileNode, FileNode } from '@/Services/Lessons/components/TextEditorComponents/nodes/FileNode';
 import FileComponent from '@/Services/Lessons/components/TextEditorComponents/nodes/FileComponent';
 import AutoSavePlugin from '@/Services/Lessons/components/TextEditorComponents/plugins/AutoSavePlugin';
 import ToggleIsEditable from '@/Services/Lessons/components/TextEditorComponents/plugins/ToggleIsEditable';
+
+const graphingCalculator = vi.hoisted(() => vi.fn());
+vi.mock('desmos', () => ({ default: { GraphingCalculator: graphingCalculator } }));
 
 let editor: ReturnType<typeof createEditor>;
 
@@ -87,6 +91,30 @@ it('inserts a graph only when the editor has a range selection', async () => {
     format('h1');
   });
   expect(editor.getEditorState().toJSON()).toEqual(snapshot);
+});
+
+it('loads the locked graph package and destroys the calculator on unmount', async () => {
+  const setExpression = vi.fn();
+  const destroy = vi.fn();
+  graphingCalculator.mockReturnValueOnce({ setExpression, destroy });
+  const view = render(withEditor(createElement(GraphNodeComponent, { nodeKey: 'graph' })));
+  expect(screen.getByText('Загрузка графика…')).toBeTruthy();
+  await waitFor(() => expect(setExpression).toHaveBeenCalledWith({ id: 'graph1', latex: 'y=x^2' }));
+  expect(graphingCalculator).toHaveBeenCalledOnce();
+  expect(document.querySelector('script[src*="cdn.jsdelivr.net"]')).toBeNull();
+  expect(screen.queryByText('Загрузка графика…')).toBeNull();
+  view.unmount();
+  expect(destroy).toHaveBeenCalledOnce();
+});
+
+it('shows a graph-level error when the calculator cannot initialize', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  graphingCalculator.mockImplementationOnce(() => {
+    throw new Error('Calculator unavailable');
+  });
+  render(withEditor(createElement(GraphNodeComponent, { nodeKey: 'graph' })));
+  expect(await screen.findByText('Не удалось загрузить графический калькулятор.')).toBeTruthy();
+  expect(screen.queryByText('Загрузка графика…')).toBeNull();
 });
 
 it.each([[512, '512 B'], [1536, '1.5 KB'], [1048576, '1.0 MB'], [undefined, '']])('presents a downloadable file with size %s', (sizeBytes, sizeText) => {
