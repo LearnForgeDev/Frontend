@@ -4,5 +4,5 @@ export const styles = {
   createLabel: { display: { xs: 'none', md: 'inline' } },
   mobileBar: { p: 1, flexShrink: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, borderBottom: '1px solid var(--app-border)' },
   mobileNav: { display: 'flex', alignItems: 'center' },
-  period: { fontSize: { xs: '0.95rem', md: '1.05rem' }, fontWeight: 600, color: 'var(--app-text-muted)' },
+  period: { fontSize: { xs: '0.95rem', md: '1.05rem' }, fontWeight: 400, color: 'var(--app-text-muted)' },
 } as const;

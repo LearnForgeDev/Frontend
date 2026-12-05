@@ -2,6 +2,8 @@
 
 ## Status and scope
 
+The course catalogue uses the shared workspace padding for its search and course list.
+
 Courses provide a flat ordered path of article, file, scheduled-class and homework
 blocks. Teachers select existing resources, customize each block title/description,
 reorder or remove blocks, choose completion conditions or make blocks optional and set an availability

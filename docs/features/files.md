@@ -1,6 +1,6 @@
 # Files and materials
 
-Upload and camera actions live in the shared page header. Search, filters and list/grid controls stay with the file list.
+Upload and camera actions live in the shared page header. Search, filters and list/grid controls stay with the file list inside the shared workspace padding.
 
 ## Status and scope
 
@@ -12,6 +12,9 @@ confirmed deletion. File storage is also used by lessons, chat attachments and
 
 The product names the file workspace `Файлы`; the navigation and page heading
 use the same name. This terminology change does not rename file APIs or routes.
+
+Deletion requires confirmation for a single file ID. Cancelling leaves the file in
+place and keeps its name visible while the dialog closes.
 
 Direct upload has three stages: request a presigned URL from the backend, transfer
 bytes to storage, then complete the upload with the backend. Only completion

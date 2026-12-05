@@ -1,4 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useRef } from 'react';
 import type { PropsWithChildren } from 'react';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
@@ -6,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import StudentGroups from '@/Services/Schools/components/StudentGroups/StudentGroups';
 import { StudentsTable } from '@/Services/Schools/StudentsPage/Components/StudentsTable';
 import { useStudentGroups } from '@/Services/Schools/hooks/useStudentGroups';
+import { WITHOUT_GROUP } from '@/Services/Schools/utils/groupColor.utils';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 
 const requests = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
@@ -20,7 +22,7 @@ vi.mock('@/Services/Schools/StudentsPage/hooks/useStudents', () => ({
 const path = '/api/ApiStudentGroups/school';
 const student = { userPublicId: 'member', displayName: 'Ирина' };
 const group = { publicId: 'group', name: 'Понедельник', memberPublicIds: [student.userPublicId] };
-const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const client = new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: 'online' }, mutations: { networkMode: 'always' } } });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -34,19 +36,24 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   client.clear();
+  onlineManager.setOnline(true);
   useGlobalContext.getState().auth.logout();
 });
 
-function GroupRoster() {
+function GroupRoster({ filters }: { filters?: string[] }) {
   const directory = useStudentGroups('school');
+  const search = useRef<HTMLInputElement>(null);
   return <>
+    <input ref={search} aria-label="Найти ученика" type="search" />
     <StudentGroups directory={directory} />
-    <StudentsTable schoolPublicId="school" groups={directory.data?.groups} onOpenChat={vi.fn()} />
+    <StudentsTable schoolPublicId="school" groups={directory.data?.groups} filters={filters}
+      onToggleMembership={directory.toggleMembership} isGroupWriting={directory.isWriting}
+      onGroupMenuRemoved={() => search.current?.focus()} onOpenChat={vi.fn()} />
   </>;
 }
 
-function openGroups() {
-  render(<QueryClientProvider client={client}><GroupRoster /></QueryClientProvider>);
+function openGroups(filters?: string[]) {
+  render(<QueryClientProvider client={client}><GroupRoster filters={filters} /></QueryClientProvider>);
 }
 
 it('retries loading and keeps the same group ID and selected members after a failed create', async () => {
@@ -100,6 +107,82 @@ it('updates an existing group and keeps it visible when the backend rejects dele
   fireEvent.click(within(dialog).getByRole('button', { name: 'Удалить' }));
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Изменить группу Среда' })).toBeNull());
   expect(requests.delete).toHaveBeenCalledWith(`${path}/group`);
+});
+
+it('toggles group membership through the roster menu and retries a failed write', async () => {
+  const otherGroup = { publicId: 'other', name: 'Пятница', memberPublicIds: [] };
+  let groups = [{ ...group, memberPublicIds: ['peer'] }, otherGroup];
+  requests.get.mockImplementation(() => Promise.resolve({ data: { groups, members: [student] } }));
+  requests.put.mockRejectedValueOnce(new Error('offline'));
+  requests.put.mockImplementation((url: string, input: { name: string; memberPublicIds: string[] }) => {
+    const updated = { publicId: url.split('/').at(-1) ?? '', ...input };
+    groups = groups.map(current => current.publicId === updated.publicId ? updated : current);
+    return Promise.resolve({ data: updated });
+  });
+  openGroups();
+  const trigger = await screen.findByRole('button', { name: /Ирина.*Без группы/ });
+  trigger.focus();
+  fireEvent.click(trigger);
+  const menu = screen.getByRole('menu', { name: 'Группы ученика Ирина' });
+  const monday = within(menu).getByRole('menuitemcheckbox', { name: 'Понедельник' });
+  const friday = within(menu).getByRole('menuitemcheckbox', { name: 'Пятница' });
+  fireEvent.click(monday);
+  expect((await within(menu).findByRole('alert')).textContent).toContain('Не удалось изменить группу');
+  expect(monday.getAttribute('aria-checked')).toBe('false');
+  fireEvent.click(monday);
+  await waitFor(() => expect(monday.getAttribute('aria-checked')).toBe('true'));
+  await waitFor(() => expect(monday.getAttribute('aria-disabled')).toBe('false'));
+  expect(requests.put).toHaveBeenLastCalledWith(`${path}/group`, {
+    name: 'Понедельник', memberPublicIds: ['peer', student.userPublicId], color: undefined,
+  });
+  fireEvent.click(friday);
+  await waitFor(() => expect(friday.getAttribute('aria-checked')).toBe('true'));
+  await waitFor(() => expect(friday.getAttribute('aria-disabled')).toBe('false'));
+  fireEvent.click(monday);
+  await waitFor(() => expect(monday.getAttribute('aria-checked')).toBe('false'));
+  await waitFor(() => expect(monday.getAttribute('aria-disabled')).toBe('false'));
+  expect(friday.getAttribute('aria-checked')).toBe('true');
+  expect(requests.put).toHaveBeenLastCalledWith(`${path}/group`, {
+    name: 'Понедельник', memberPublicIds: ['peer'], color: undefined,
+  });
+  fireEvent.keyDown(monday, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: /Ирина.*Пятница/ }));
+});
+
+it('closes the group menu and focuses search when the active filter removes the student', async () => {
+  const emptyGroup = { ...group, memberPublicIds: [] };
+  requests.get.mockResolvedValue({ data: { groups: [emptyGroup], members: [student] } });
+  requests.put.mockResolvedValue({ data: group });
+  openGroups([WITHOUT_GROUP]);
+  fireEvent.click(await screen.findByRole('button', { name: /Ирина.*Без группы/ }));
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Понедельник' }));
+  await screen.findByText('Ученики не найдены.');
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Найти ученика' }));
+});
+
+it('reports an offline group read and editing failure without trapping focus in the menu', async () => {
+  openGroups();
+  const trigger = await screen.findByRole('button', { name: /Ирина.*Понедельник/ });
+  requests.get.mockRejectedValue(new Error('offline'));
+  onlineManager.setOnline(false);
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ['managed-student-groups', 'school'] });
+  });
+  expect(requests.get).toHaveBeenCalledTimes(2);
+  trigger.focus();
+  fireEvent.click(trigger);
+  const menu = screen.getByRole('menu', { name: 'Группы ученика Ирина' });
+  const monday = within(menu).getByRole('menuitemcheckbox', { name: 'Понедельник' });
+  fireEvent.click(monday);
+  expect((await within(menu).findByRole('alert')).textContent).toContain('Не удалось изменить группу');
+  await waitFor(() => expect(monday.getAttribute('aria-disabled')).toBe('false'));
+  expect(requests.get).toHaveBeenCalledTimes(3);
+  expect(requests.put).not.toHaveBeenCalled();
+  fireEvent.keyDown(monday, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  expect(document.activeElement).toBe(trigger);
 });
 
 it.each([

@@ -43,8 +43,9 @@ the header and the mobile navigation. Services receive edge-to-edge content by
 default and can opt into a responsive outer gutter. Forms, cards and editing
 surfaces own their internal spacing.
 
-The desktop sidebar can collapse to labeled icon actions while keeping navigation
-and school switching available. Collapse state lasts while the app shell is mounted;
+The desktop sidebar shows a `Свернуть меню` label alongside the collapse arrow.
+It can collapse to labeled icon actions while keeping navigation and school
+switching available. Collapse state lasts while the app shell is mounted;
 it is not persisted. Content follows the sidebar width. Profile lives in the sidebar
 footer and becomes an avatar-only action with an accessible label and tooltip when
 collapsed. Navigation scrolls independently of school switching and footer controls;

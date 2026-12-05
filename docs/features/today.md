@@ -12,8 +12,9 @@ Article shortcuts and recent-resource headings use `Статьи`, matching the
 article catalogue. Scheduled teaching sessions still use `занятия`.
 
 The page combines current memberships, schedule and lessons. Teaching shortcuts
-depend on school capabilities; the owner summary requests students only when school
-management is available. Opening an event navigates to the schedule's event link.
+depend on school capabilities. The owner summary requests students only when school
+management is available. The loaded count links to the current school's student roster.
+The upcoming event's calendar action navigates to the schedule's event link.
 Creating a lesson uses the existing lesson-creation flow and opens that editor.
 
 Today includes events overlapping the local day. Events that cross midnight are
@@ -22,11 +23,12 @@ that ends at the day boundary is not still part of the new day.
 The upcoming/current event and day label must update at event/day boundaries even
 when no network response arrives.
 
-The light calendar widget defaults to Day. It shows today's current or next class,
-the occupied time intervals and a link to the calendar. Week shows seven days with
-previous/next week and Today controls. It expands the visible hours to include early
-and late classes. When clocks move back, the two occurrences share the repeated time range on the grid in chronological order. A block crossing the clock change retains its duration relative to that range. An overlapping time block lets the user choose a class. A failed
-schedule read offers retry. Teachers can open the schedule creation form directly.
+The calendar widget previews today's current or next class and occupied intervals.
+Selecting the preview opens today's Day view in the full schedule, where users can
+switch to Week and select individual events. The preview expands to include early and
+late classes. When clocks move back, the two occurrences share the repeated time range
+on the grid in chronological order. A block crossing the clock change retains its
+duration relative to that range. Join, create and retry remain separate controls.
 
 ## Data and dependencies
 
@@ -39,8 +41,6 @@ display values and keeps a clock; it must not introduce independent persisted co
 Schedule, lessons and owner-summary loading/error states are independent. A failed
 summary query must not hide all other useful data. Do not present a failed student
 query's fallback count as confirmed backend data.
-
-Opening the full calendar from the widget preserves the displayed day or week.
 
 ## Verification
 

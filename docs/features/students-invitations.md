@@ -12,8 +12,9 @@ The roster displays names, contact information and group labels from backend dat
 Opening chat uses the student's public ID; an unresolved ID disables the action.
 Loading, empty roster and failed loading are distinct states. If group loading fails, the roster remains available and offers a retry beside its filters.
 
-The roster opens first. Invitations are a separate tab and the shared header opens
-invite creation. Name/email search combines with one searchable group filter.
+The roster opens first. The roster and invitations use the shared workspace padding.
+Invitations are a separate tab and the shared header opens invite creation.
+Name/email search combines with one searchable group filter.
 Multiple group selections match any selected group. “Без группы” matches confirmed
 empty membership only. Names accompany the group colors in both the picker and
 roster. Teachers and owners set school-wide group colors from the managed palette.
@@ -21,8 +22,13 @@ Existing groups display a stable default based on their public ID. Clients omitt
 the optional color keep the stored value.
 
 Teachers and owners can create and rename school groups and replace their member
-lists. The backend accepts active school members with tenant records. Changes
-refresh the roster group labels. Groups use stable IDs, so renaming one preserves
+lists. A student's group label opens a menu to add or remove that student from
+individual groups. Each confirmed change preserves the group's other members
+and the student's other group assignments. The backend accepts active school
+members with tenant records. Changes refresh the roster group labels.
+When a saved change removes a student from the filtered roster, the menu closes
+and focus returns to student search.
+Groups use stable IDs, so renaming one preserves
 its resource assignments. A create retry uses the original ID and can recover a
 confirmed write. Deleting requires an empty group with no linked resources.
 
@@ -45,12 +51,14 @@ Expired links, exhausted limits and disallowed role changes must remain failures
 The final available use must not be granted to multiple concurrent requests.
 Role-specific invitation rights must be verified on the backend; `canTeach` alone
 does not authorize every invitation operation.
+Group reads and edit checks attempt the request when the browser reports offline.
 If group reads fail, the panel offers retry. Failed writes keep form inputs.
 Group writes update the originating school's account-scoped cache. Before
 replacing a group, the browser checks that the name, color and membership still match
 the values shown when the editor opened. If they differ, the user must reopen
 the editor. The current API has no version check at write time, so simultaneous
-writes can still conflict between the read and the update.
+writes can still conflict between the read and the update. The roster menu reads
+the updated selection after a conflict and leaves the failed change available to retry.
 The backend rejects foreign members and deletion of groups in use. Student
 editing and removal remain separate workflows.
 
@@ -65,6 +73,7 @@ update validation. Browser invitation tests cover
 management, rotation/removal, concurrent last-use consumption, expiration and
 teacher restrictions. Additional browser journeys cover invitation lifecycle through
 the UI and role restrictions. Core checks cover student-management route access.
+Roster tests cover membership changes, retry and focus recovery after filtering.
 
 ## When changing this feature
 

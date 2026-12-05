@@ -17,7 +17,7 @@ export const styles = {
   },
   monthTitle: {
     fontSize: '0.85rem',
-    fontWeight: 700,
+    fontWeight: 400,
     color: 'text.primary',
     textTransform: 'capitalize',
   },
@@ -49,7 +49,7 @@ export const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     fontSize: '0.75rem',
-    fontWeight: isToday || isSelected ? 700 : 400,
+    fontWeight: 400,
     color: isSelected
       ? 'primary.contrastText'
       : isToday

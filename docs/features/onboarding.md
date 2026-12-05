@@ -13,10 +13,10 @@ memberships known before the request and the returned request public ID, then op
 the waiting page. The pointer is associated with the user; another account must not
 inherit an earlier user's waiting route.
 
-The shared onboarding header offers direct logout on selection and waiting screens,
-without requiring the profile to load. It clears the current session and opens login
-with a full-page navigation. Pending or failed session restoration also offers login
-recovery before any protected onboarding content is shown.
+The school selection and invitation screens offer account access through
+[Profile](profile.md). The waiting screen also offers direct logout, which clears
+the current session and opens login with a full-page navigation. Pending or failed
+session restoration offers login recovery before protected onboarding content is shown.
 
 Polling continues only for appropriate nonterminal states and stops on errors.
 An unavailable request offers a way back. Approval alone does not prove the school

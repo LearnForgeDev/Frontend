@@ -1,6 +1,6 @@
 import type { EventDetailModalProps } from './EventDetailModal.type';
 export type { EventDetailModalProps } from './EventDetailModal.type';
-import { Dialog, DialogContent, IconButton, Box, Tooltip } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogContent, IconButton, Tooltip } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -18,6 +18,7 @@ export function EventDetailModal({
   onClose,
   onEdit,
   onDelete,
+  onRetryLink,
 }: EventDetailModalProps) {
   const open = Boolean(event);
 
@@ -84,6 +85,11 @@ export function EventDetailModal({
         </Tooltip>
       </Box>
       <DialogContent sx={styles.content}>
+        {onRetryLink && (
+          <Alert severity="warning" sx={{ mb: 2 }} action={<Button color="inherit" onClick={onRetryLink}>Повторить</Button>}>
+            Не удалось создать ссылку на занятие.
+          </Alert>
+        )}
         <EventDetailPanel
           event={event}
           canManage={canManage}

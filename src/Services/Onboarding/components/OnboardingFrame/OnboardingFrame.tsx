@@ -17,7 +17,7 @@ export default function OnboardingFrame({ children, stage }: OnboardingFrameProp
         <Typography sx={S.brand}>LearnForge</Typography>
         <Box>
           <ProfileButton />
-          <Button data-testid="onboarding-logout" onClick={logout}>Выйти</Button>
+          {stage !== 'selection' && <Button data-testid="onboarding-logout" onClick={logout}>Выйти</Button>}
         </Box>
       </Box>
       <Stepper activeStep={activeStep} alternativeLabel sx={S.progress} aria-label="Прогресс настройки">

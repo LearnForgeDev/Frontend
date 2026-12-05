@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { studentsEndpoints } from '@/Endpoints/students';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
-import type { StudentGroupDirectory } from '@/Endpoints/students/students.contract.type';
+import type { ManagedStudentGroup, StudentGroupDirectory } from '@/Endpoints/students/students.contract.type';
 import type { StudentGroupChange } from './useStudentGroups.type';
 import { groupColor } from '../utils/groupColor.utils';
 
@@ -14,6 +14,7 @@ export function useStudentGroups(schoolPublicId: string) {
     queryKey,
     queryFn,
     enabled: Boolean(schoolPublicId && accountId),
+    networkMode: 'always',
   });
   const save = useMutation({
     mutationKey: [...queryKey, 'save'],
@@ -22,7 +23,7 @@ export function useStudentGroups(schoolPublicId: string) {
         return studentsEndpoints.createGroup(schoolPublicId, change.group);
       }
       const { group, original } = change;
-      const directory = await client.fetchQuery({ queryKey, queryFn, staleTime: 0, retry: false });
+      const directory = await client.fetchQuery({ queryKey, queryFn, networkMode: 'always', staleTime: 0, retry: false });
       const current = directory.groups.find(item => item.publicId === group.publicId);
       const originalMembers = new Set(original.memberPublicIds);
       if (!current || current.name !== original.name || groupColor(current) !== groupColor(original) ||
@@ -54,5 +55,11 @@ export function useStudentGroups(schoolPublicId: string) {
       }));
     },
   });
-  return { ...query, save: save.mutateAsync, remove: remove.mutateAsync, isWriting: save.isPending || remove.isPending };
+  const toggleMembership = async (group: ManagedStudentGroup, studentPublicId: string) => {
+    const memberPublicIds = group.memberPublicIds.includes(studentPublicId)
+      ? group.memberPublicIds.filter(id => id !== studentPublicId)
+      : [...group.memberPublicIds, studentPublicId];
+    return Boolean(await save.mutateAsync({ kind: 'edit', original: group, group: { ...group, memberPublicIds } }));
+  };
+  return { ...query, save: save.mutateAsync, remove: remove.mutateAsync, toggleMembership, isWriting: save.isPending || remove.isPending };
 }

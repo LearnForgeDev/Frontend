@@ -61,8 +61,12 @@ describe('App navigation', () => {
     renderShell();
     const sidebar = screen.getByRole('complementary');
     const navigation = within(sidebar).getByRole('navigation', { name: 'Разделы школы' });
-    fireEvent.click(screen.getByRole('button', { name: 'Свернуть меню', hidden: true }));
-    expect(screen.getByRole('button', { name: 'Развернуть меню', hidden: true }).getAttribute('aria-expanded')).toBe('false');
+    const collapse = screen.getByRole('button', { name: 'Свернуть меню', hidden: true });
+    expect(collapse.textContent).toBe('Свернуть меню');
+    fireEvent.click(collapse);
+    const expand = screen.getByRole('button', { name: 'Развернуть меню', hidden: true });
+    expect(expand.getAttribute('aria-expanded')).toBe('false');
+    expect(expand.textContent).toBe('');
     expect(navigation.textContent).toBe('');
     const profile = within(sidebar).getByRole('button', { name: 'Открыть профиль', hidden: true });
     expect(within(profile).queryByText('Профиль')).toBeNull();

@@ -35,7 +35,9 @@ export default function ArticlePreview({ title, school, lessonId, preview, actio
       {quote ? <span>{'«' + quote + '»'}</span> : <ArticleOutlinedIcon sx={{ fontSize: 44, opacity: .6 }} />}
       {preview?.image && <CoverImage key={school + ':' + preview.image} image={preview.image} school={school} lessonId={lessonId} />}
     </div>
-    <div className="article-preview-heading"><h3>{title}</h3>{actions}</div>
-    {preview?.excerpt && <p>{preview.excerpt}</p>}
+    <div className="article-preview-body">
+      <div className="article-preview-heading"><h3>{title}</h3>{actions}</div>
+      {preview?.excerpt && <p>{preview.excerpt}</p>}
+    </div>
   </div>;
 }
