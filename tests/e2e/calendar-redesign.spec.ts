@@ -181,6 +181,8 @@ test('SCHEDULE-16: неделя на компьютере сохраняет в�
   expect(workspace!.y + workspace!.height).toBeCloseTo(1000, 0);
   const calendar = page.getByTestId('schedule-calendar');
   await chooseScheduleView(page, 'Неделя');
+  const todayButton = page.getByTestId('schedule-today');
+  await expect(todayButton).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Вид расписания' })).toBeInViewport();
   await expect(calendar.locator('[data-testid^="schedule-slot-"]')).toHaveCount(7 * 24);
   const expectedSlots = week.days.flatMap(day => Array.from({ length: 24 }, (_, hour) => `schedule-slot-${day.slotDate}-${hour}`));
@@ -203,7 +205,8 @@ test('SCHEDULE-16: неделя на компьютере сохраняет в�
   for (const direction of ['schedule-next', 'schedule-previous']) {
     await page.getByTestId(direction).click();
     await expect(calendar.getByRole('button', { name: new RegExp(`^${week.events[0].title} · `) })).toHaveCount(0);
-    await page.getByTestId('schedule-today').click();
+    await todayButton.click();
+    await expect(todayButton).toHaveCount(0);
     await expect(calendar.getByRole('button', { name: new RegExp(`^${week.events[0].title} · `) })).toBeVisible();
   }
   await calendar.getByTestId(`schedule-slot-${week.days[week.todayIndex].slotDate}-10`).scrollIntoViewIfNeeded();
