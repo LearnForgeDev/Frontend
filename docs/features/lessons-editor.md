@@ -56,7 +56,10 @@ full-screen or change draft, publication or mobile-editing rules.
 The searchable catalogue and the editor's live card share an edge-to-edge cover and an inset area for the title, actions and excerpt.
 The default cover comes from the first usable image in document order. Without an image the card typesets an opening passage.
 Teachers can select an article image, choose a text passage, or upload a school image. The editor updates its card while typing.
-Removing the selected image or passage restores automatic selection. The panel stacks on a tablet and can be toggled in the header.
+Removing the selected image or passage restores automatic selection. The header
+toggle animates the card panel beside the document on wide screens and below it
+on tablets. Hiding the panel preserves its cover choices and removes its controls
+from keyboard navigation. The transition respects reduced-motion preferences.
 
 Cover choices travel with the local article draft. Explicit publication commits the choice and document under the same storage-version check.
 The school catalogue receives resolved preview metadata on its existing list response. The article-specific cover endpoint serves uploaded draft images only to the uploader. After publication it checks both article and source access before serving the published cover to another reader. Uploads belong to one article and stay out of the school file directory.

@@ -40,10 +40,8 @@ test('сайдбар сворачивается, освобождает мест
   await page.getByRole('button', { name: 'Свернуть меню', exact: true }).click();
   const expand = page.getByRole('button', { name: 'Развернуть меню', exact: true });
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
-  const collapsed = await sidebar.boundingBox();
-  const mainAfter = await main.boundingBox();
-  expect(collapsed!.width).toBeLessThan(expanded!.width);
-  expect(mainAfter!.x).toBeLessThan(mainBefore!.x);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeLessThan(expanded!.width);
+  await expect.poll(async () => (await main.boundingBox())!.x).toBeLessThan(mainBefore!.x);
   expect(await navigation.innerText()).toBe('');
   await sidebar.getByRole('button', { name: 'CI School', exact: true }).click();
   await expect(page.getByRole('menuitem', { name: 'Все школы', exact: true })).toBeVisible();
@@ -55,6 +53,6 @@ test('сайдбар сворачивается, освобождает мест
   await expand.click();
   await expect(page.getByRole('button', { name: 'Свернуть меню', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(navigation.getByText('Расписание', { exact: true })).toBeVisible();
-  expect((await sidebar.boundingBox())!.width).toBe(expanded!.width);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(expanded!.width);
   await page.screenshot({ path: testInfo.outputPath('sidebar-expanded.png'), fullPage: true });
 });

@@ -5,6 +5,8 @@ import {
   APP_SIDEBAR_WIDTH_PX,
 } from './AppShell.const';
 
+const sidebarTransition = '250ms cubic-bezier(0.22, 1, 0.36, 1)';
+
 export const rootSx: SxProps<Theme> = {
   '--app-sidebar-width': `${APP_SIDEBAR_WIDTH_PX}px`,
   minHeight: '100vh',
@@ -17,7 +19,9 @@ export const sidebarSx: SxProps<Theme> = {
   position: 'fixed',
   inset: '0 auto 0 0',
   width: 'var(--app-sidebar-width)',
+  transition: `width ${sidebarTransition}`,
   flexDirection: 'column',
+  overflowX: 'hidden',
   overflowY: 'auto',
   borderRight: '1px solid var(--app-border)',
   backgroundColor: 'var(--app-surface)',
@@ -72,6 +76,7 @@ export const navigationItemSx: SxProps<Theme> = {
 
 export const mainSx: SxProps<Theme> = {
   ml: { xs: 0, lg: 'var(--app-sidebar-width)' },
+  transition: { lg: `margin-left ${sidebarTransition}` },
   height: '100dvh',
   boxSizing: 'border-box',
   pb: { xs: `${APP_MOBILE_NAV_HEIGHT_PX}px`, lg: 0 },
@@ -169,7 +174,12 @@ export const collapsedNavigationItemSx: SxProps<Theme> = {
 };
 
 export const navigationLabelSx: SxProps<Theme> = {
-  '& .MuiListItemText-primary': { fontWeight: 700 },
+  '& .MuiListItemText-primary': {
+    fontWeight: 700,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
 };
 
 export const sidebarFooterSx: SxProps<Theme> = {
@@ -177,6 +187,7 @@ export const sidebarFooterSx: SxProps<Theme> = {
   alignItems: 'center',
   gap: 1,
   flexShrink: 0,
+  maxWidth: 'calc(var(--app-sidebar-width) - 1px)',
   mt: 'auto',
   p: 1.5,
   display: 'flex',
@@ -191,8 +202,11 @@ export const sidebarToggleSx: SxProps<Theme> = {
   px: 1.5,
   fontSize: '0.875rem',
   fontWeight: 700,
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
   color: 'var(--app-text-muted)',
   borderRadius: '14px',
+  '& .MuiSvgIcon-root': { flexShrink: 0 },
   '&:hover': {
     color: 'var(--app-text)',
     backgroundColor: 'var(--app-surface-muted)',

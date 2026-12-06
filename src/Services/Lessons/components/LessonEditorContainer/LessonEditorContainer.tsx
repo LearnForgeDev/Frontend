@@ -1,5 +1,5 @@
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Alert, Button, useMediaQuery } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { ClipLoader } from 'react-spinners';
@@ -30,13 +30,14 @@ export default function LessonEditorContainer({ schoolPublicId, lesson, document
   const [showCard, setShowCard] = useState<boolean>();
   const [uploading, setUploading] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const cardPanelId = useId();
   const panelOpen = isEditMode && (showCard ?? wide);
   useHeader({
     title: lesson.title, back: { label: 'К статьям', onClick: () => navigate('/app/lessons') },
     actions: <>
       {capabilities.canTeach && !getIsPhoneDevice() && <Button size="small" data-testid="lesson-rename" disabled={view.isSaving} onClick={() => setRenaming(true)}>Переименовать</Button>}
       {isEditMode && <>
-        <Button size="small" disabled={uploading} aria-expanded={panelOpen} onClick={() => setShowCard(!panelOpen)}>Карточка статьи</Button>
+        <Button size="small" disabled={uploading} aria-expanded={panelOpen} aria-controls={cardPanelId} onClick={() => setShowCard(!panelOpen)}>Карточка статьи</Button>
         <Button data-testid="editor-save" variant="contained" disabled={uploading || view.isSaving || view.hasConflict} onClick={() => void view.saveDocument()}>
           {view.isSaving ? 'Публикуем…' : view.status === 'error' ? 'Повторить сохранение' : 'Опубликовать'}
         </Button>
@@ -57,7 +58,7 @@ export default function LessonEditorContainer({ schoolPublicId, lesson, document
           {view.isSaving ? 'Сохраняем на сервере…' : view.status === 'error' ? 'Не удалось сохранить. Черновик остаётся в редакторе.' : view.status === 'draft' ? 'Есть несохранённые изменения' : 'Сохранено на сервере'}
         </div>}
       </div>
-      {isEditMode && <div hidden={!panelOpen} className="article-panel-wrap">
+      {isEditMode && <div id={cardPanelId} inert={!panelOpen} className="article-panel-wrap">
         <ArticlePreviewPanel title={lesson.title} lessonId={lesson.id} school={schoolPublicId} document={view.current} disabled={uploading || view.isSaving} onChoose={view.chooseCover} onUploadPending={setUploading} />
       </div>}
     </div>
