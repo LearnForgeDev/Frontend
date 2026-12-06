@@ -102,6 +102,14 @@ export interface HomeworkReviewInput {
   reviewComment: string | null;
   answers: HomeworkReviewAnswer[];
 }
+export interface HomeworkReviewQueueItem {
+  homeworkPublicId: string;
+  homeworkTitle: string;
+  attemptPublicId: string;
+  studentName: string;
+  submittedAtUtc: string;
+  status: 1 | 2;
+}
 export interface HomeworkAttemptDto {
   publicId: string;
   homeworkPublicId: string;

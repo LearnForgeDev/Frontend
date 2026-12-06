@@ -105,7 +105,7 @@ Profile and school selection remain accessible from desktop and mobile navigatio
 | Session restoration, current credentials, and recovery status | Session query and user context, backed by the persisted browser session |
 | Loaded lessons, events, files, and conversations | Query caches observed through feature hooks |
 | Courses, program items, audiences, progress and authorized reader content | Account/school-scoped Redux domain state behind public course hooks |
-| Homework definitions, pinned attempts, histories and working drafts | Account/school-scoped Redux domain state behind public homework hooks |
+| Homework definitions, pinned attempts, histories, working drafts and review queue | Account/school-scoped Redux domain state behind public homework hooks |
 | [Subscription](docs/features/subscriptions.md), usage, quotes and orders | School-scoped RTK Query entries in the account store behind subscription hooks |
 | Unsaved lesson documents | Browser storage, scoped by account, school, and lesson |
 | Conversation drafts | In-memory chat state scoped to the conversation |

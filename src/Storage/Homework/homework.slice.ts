@@ -1,9 +1,13 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { HomeworkAnswerInput, HomeworkAttemptDto, HomeworkDto, HomeworkQuestionInput, HomeworkReviewInput } from '@/Endpoints/Homework/homework.type';
+import type { HomeworkAnswerInput, HomeworkAttemptDto, HomeworkDto, HomeworkQuestionInput, HomeworkReviewInput, HomeworkReviewQueueItem } from '@/Endpoints/Homework/homework.type';
 import type { HomeworkScopeState, HomeworkState } from './homework.type';
 
-export const emptyHomeworkScope: HomeworkScopeState = { homeworks: [], definitions: {}, attempts: {}, histories: {}, answerDrafts: {}, questionDrafts: {}, reviewDrafts: {}, audience: null, status: 'idle', error: null };
+export const emptyHomeworkScope: HomeworkScopeState = {
+  homeworks: [],
+  reviewQueue: { items: [], status: 'idle' },
+  definitions: {}, attempts: {}, histories: {}, answerDrafts: {}, questionDrafts: {}, reviewDrafts: {}, audience: null, status: 'idle', error: null,
+};
 const initialState: HomeworkState = { scopes: {} };
 
 function applyAttempt(scope: HomeworkScopeState, attempt: HomeworkAttemptDto) {
@@ -39,6 +43,27 @@ const homeworkSlice = createSlice({
       const scope = state.scopes[payload.scope];
       if (scope) {
         scope.audience = payload.audience;
+      }
+    },
+    reviewQueueRequested(state, { payload }: PayloadAction<string>) {
+      const scope = state.scopes[payload];
+      if (scope) {
+        scope.reviewQueue.status = 'loading';
+      }
+    },
+    reviewQueueReceived(state, { payload }: PayloadAction<{ scope: string; items: HomeworkReviewQueueItem[] }>) {
+      const scope = state.scopes[payload.scope];
+      if (scope) {
+        scope.reviewQueue = { items: payload.items, status: 'ready' };
+      }
+    },
+    reviewQueueFailed(state, { payload }: PayloadAction<{ scope: string; clearItems: boolean }>) {
+      const queue = state.scopes[payload.scope]?.reviewQueue;
+      if (queue) {
+        queue.status = 'error';
+        if (payload.clearItems) {
+          queue.items = [];
+        }
       }
     },
     definitionReceived(state, { payload }: PayloadAction<{ scope: string; definition: HomeworkDto; draft?: boolean }>) {

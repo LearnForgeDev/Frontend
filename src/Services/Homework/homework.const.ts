@@ -6,6 +6,7 @@ export const HOMEWORK_QUESTION_TYPES = [
   { value: 4, label: 'Файл или работа от руки' },
 ];
 export const HOMEWORK_STATUSES = ['Черновик', 'На проверке', 'Проверяется', 'Проверено', 'На доработке'];
+export const HOMEWORK_REVIEW_QUEUE_PATH = '/app/homework/review-queue';
 export const PUBLICATION_LABELS = { Draft: 'Черновик', Published: 'Опубликовано', Queued: 'Ожидает публикации' };
 export const HEARTBEAT_MS = 15000;
 export const HOMEWORK_POLL_MS = 15000;
