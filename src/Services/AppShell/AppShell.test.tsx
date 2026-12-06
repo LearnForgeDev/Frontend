@@ -1,6 +1,7 @@
+import { lazy, Suspense } from 'react';
 import WorkspaceFrame from './components/WorkspaceFrame/WorkspaceFrame';
 import { useHeader } from './hooks/useHeader';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
@@ -55,6 +56,52 @@ describe('App navigation', () => {
     expect(within(header).getByRole('button', { name: 'Изменить' })).toBeTruthy();
     page.rerender(<WorkspaceFrame><p>Загрузка</p></WorkspaceFrame>);
     expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.getByRole('banner', { hidden: true })).toBe(header);
+  });
+
+  it('keeps the workspace mounted while the Files route loads', async () => {
+    function TodayPage() {
+      useHeader({ title: 'Сегодня', actions: <button>Создать занятие</button> });
+      return <p>План на день</p>;
+    }
+    function FilesPage() {
+      useHeader({ title: 'Файлы', actions: <button>Загрузить файл</button> });
+      return <p>Список файлов</p>;
+    }
+    let finishLoading: () => void = () => undefined;
+    const LazyFilesPage = lazy(() => new Promise<{ default: typeof FilesPage }>((resolve) => {
+      finishLoading = () => resolve({ default: FilesPage });
+    }));
+
+    render(<MemoryRouter initialEntries={['/app/today']} useTransitions={false}><Suspense fallback={<p>Загрузка приложения…</p>}><Routes>
+      <Route path="/app" element={<AppShell />}>
+        <Route path="today" element={<TodayPage />} />
+        <Route path="files" element={<LazyFilesPage />} />
+      </Route>
+    </Routes></Suspense></MemoryRouter>);
+
+    const sidebar = screen.getByRole('complementary');
+    const header = screen.getByRole('banner');
+    const main = screen.getByRole('main');
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Свернуть меню', hidden: true }));
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Файлы', hidden: true }));
+
+    expect(screen.getByRole('complementary')).toBe(sidebar);
+    expect(screen.getByRole('banner')).toBe(header);
+    expect(screen.getByRole('main')).toBe(main);
+    expect(within(main).getByRole('status').textContent).toBe('Загрузка раздела…');
+    expect(within(header).getByRole('heading', { name: 'Файлы' })).toBeTruthy();
+    expect(within(header).queryByRole('button', { name: 'Создать занятие' })).toBeNull();
+
+    await act(async () => finishLoading());
+
+    expect(screen.getByRole('complementary')).toBe(sidebar);
+    expect(screen.getByRole('banner')).toBe(header);
+    expect(screen.getByRole('main')).toBe(main);
+    expect(within(sidebar).getByRole('button', { name: 'Развернуть меню', hidden: true })).toBeTruthy();
+    expect(within(header).getByRole('button', { name: 'Загрузить файл' })).toBeTruthy();
+    expect(within(main).getByText('Список файлов')).toBeTruthy();
+    expect(within(main).queryByRole('status')).toBeNull();
   });
 
   it('keeps named navigation and school selection available after collapsing', async () => {
@@ -95,9 +142,9 @@ describe('App navigation', () => {
     mocks.schools.mockReturnValue({ data: [] });
     renderShell('/app/profile');
     expect(screen.queryByRole('button', { name: 'Выберите школу', hidden: true })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Профиль' })).toBeTruthy();
     fireEvent.click(screen.getByTestId('nav-mobile-more'));
     expect(screen.getByRole('button', { name: 'Открыть профиль' })).toBeTruthy();
-    expect(screen.queryByRole('banner')).toBeNull();
   });
 
   it('retains the confirmed route school when opening profile from a direct school URL', () => {

@@ -79,6 +79,10 @@ The authenticated shell owns the page header and scrollable content area. A serv
 registers its title, back destination and actions through `useHeader`. It can opt
 into page padding. Page-specific state and permission checks remain in the service.
 Profile and school selection remain accessible from desktop and mobile navigation.
+The shell keeps navigation, header and main content mounted across workspace routes.
+A lazy section resolves inside the main region's loading boundary. Until it registers
+its header, the shell can show a section title. Authentication remains outside the
+workspace and school access still gates the selected service.
 
 ## State ownership
 
