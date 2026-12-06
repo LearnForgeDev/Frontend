@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Box, Button, IconButton, MenuItem, Popover, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
@@ -16,6 +16,7 @@ import { styles } from './ScheduleHeader.styles';
 export function ScheduleHeader({ canManage, onCreate }: ScheduleHeaderProps) {
   const narrow = useMediaQuery(useTheme().breakpoints.down('md'));
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const previousButton = useRef<HTMLButtonElement>(null);
   const { view, setView, selectedDate, setSelectedDate } = useSchedulingContext();
   const navigation = useScheduleNavigation();
   const create = canManage && <Button variant="contained" data-testid="schedule-create" aria-label="Новое занятие"
@@ -28,8 +29,11 @@ export function ScheduleHeader({ canManage, onCreate }: ScheduleHeaderProps) {
       setAnchor(null);
     }} />;
   const nav = <>
-    <Button color="inherit" data-testid="schedule-today" onClick={navigation.goToday}>Сегодня</Button>
-    <IconButton data-testid="schedule-previous" aria-label={navigation.previousLabel} onClick={navigation.goPrevious}><ChevronLeftRoundedIcon /></IconButton>
+    {navigation.showToday && <Button color="inherit" data-testid="schedule-today" onClick={() => {
+      previousButton.current?.focus();
+      navigation.goToday();
+    }}>Сегодня</Button>}
+    <IconButton ref={previousButton} data-testid="schedule-previous" aria-label={navigation.previousLabel} onClick={navigation.goPrevious}><ChevronLeftRoundedIcon /></IconButton>
     <IconButton data-testid="schedule-next" aria-label={navigation.nextLabel} onClick={navigation.goNext}><ChevronRightRoundedIcon /></IconButton>
   </>;
   useHeader({ title: 'Расписание', actions: narrow ? create : <>

@@ -87,6 +87,72 @@ it.each([320, 444])('starts a %ipx calendar in Day and exposes all seven Week gr
   expect(within(calendar).getAllByRole('listitem')).toHaveLength(7);
 });
 
+it.each([390, 1440])('shows Today only outside the current day at %ipx and restores focus on return', width => {
+  setWidth(width);
+  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  renderCalendar('/app/schedule', { calendarDate: midnight.getTime(), calendarView: 'day' });
+  const previous = screen.getByRole('button', { name: 'Предыдущий день' });
+  expect(screen.queryByTestId('schedule-today')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Следующий день' }));
+  expect(screen.getByTestId('schedule-today')).toBeTruthy();
+  fireEvent.click(previous);
+  expect(screen.queryByTestId('schedule-today')).toBeNull();
+  fireEvent.click(previous);
+  const returnToToday = screen.getByRole('button', { name: 'Сегодня' });
+  returnToToday.focus();
+  fireEvent.click(returnToToday);
+  expect(screen.queryByTestId('schedule-today')).toBeNull();
+  expect(document.activeElement).toBe(previous);
+  expect(screen.getByRole('heading', { name: formatSchedulePeriod(today, 'day') })).toBeTruthy();
+});
+
+it.each(['Неделя', 'События'])('treats a Monday–Sunday week crossing New Year as one period in %s', view => {
+  setWidth(390);
+  const monday = new Date(2026, 11, 28);
+  const sunday = new Date(2027, 0, 3, 23, 59);
+  vi.setSystemTime(sunday);
+  renderCalendar('/app/schedule', { calendarDate: monday.getTime(), calendarView: 'day' });
+  expect(screen.getByTestId('schedule-today')).toBeTruthy();
+  const control = within(screen.getByRole('group', { name: 'Вид расписания' })).getByRole('button', { name: view });
+  fireEvent.click(control);
+  expect(screen.queryByTestId('schedule-today')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Следующая неделя' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Сегодня' }));
+  expect(screen.queryByTestId('schedule-today')).toBeNull();
+  expect(control.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('heading', { name: formatSchedulePeriod(monday, 'week') })).toBeTruthy();
+});
+
+it.each(['День', 'Неделя', 'События'])('refreshes Today at local midnight with %s still open', async view => {
+  setWidth(390);
+  vi.useRealTimers();
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  const sunday = new Date(2027, 0, 3, 23, 59);
+  vi.setSystemTime(sunday);
+  renderCalendar('/app/schedule', { calendarDate: sunday.getTime(), calendarView: 'day' });
+  const controls = screen.getByRole('group', { name: 'Вид расписания' });
+  const selectedView = within(controls).getByRole('button', { name: view });
+  fireEvent.click(selectedView);
+  expect(selectedView.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.queryByTestId('schedule-today')).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+  });
+  expect(screen.getByRole('button', { name: 'Сегодня' })).toBeTruthy();
+});
+
+it('recomputes Today after selecting a date and ignores month browsing in the date picker', () => {
+  renderCalendar('/app/schedule', { calendarDate: today.getTime(), calendarView: 'day' });
+  const picker = within(screen.getByRole('complementary', { name: 'Навигация по календарю' }));
+  fireEvent.click(picker.getByRole('button', { name: 'Следующий месяц' }));
+  expect(screen.queryByTestId('schedule-today')).toBeNull();
+  const selected = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
+  fireEvent.click(picker.getByRole('button', { name: selected.toLocaleDateString('ru-RU', { dateStyle: 'full' }) }));
+  expect(screen.getByTestId('schedule-today')).toBeTruthy();
+  fireEvent.click(picker.getByRole('button', { name: 'Предыдущий месяц' }));
+  expect(screen.getByTestId('schedule-today')).toBeTruthy();
+});
+
 it('retains all 168 desktop hour slots and opens details and management directly', async () => {
   renderCalendar();
   const calendar = screen.getByTestId('schedule-calendar');

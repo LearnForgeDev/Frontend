@@ -20,7 +20,9 @@ Desktop Week retains every hour from 00:00 through 23:00 and initially scrolls t
 10:00. Overlapping visible blocks use separate columns. A narrow block shows the title and start time, with the full interval available in its accessible name and tooltip; overnight records are clipped
 to each displayed day rather than dropped. The initial narrow view is Day. Day
 navigation advances one date; Week and Events advance seven dates. Today returns to
-the current local date, and period labels include the actual day/week boundaries.
+the current local date and appears only when the displayed day or Monday-to-Sunday
+week excludes that date. Its visibility updates at local midnight. Period labels
+include the actual day and week boundaries.
 
 Selecting an event in any view opens its details dialog with the description,
 attendees, calendar export and meeting controls. Teachers and owners can edit or
