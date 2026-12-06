@@ -94,6 +94,10 @@ into page padding. Page-specific state and permission checks remain in the servi
 Lazy school pages load within the shell's content area. The shell can supply a
 section heading while a page is waiting to register its header.
 Profile and school selection remain accessible from desktop and mobile navigation.
+The shell keeps navigation, header and main content mounted across workspace routes.
+A lazy section resolves inside the main region's loading boundary. Until it registers
+its header, the shell can show a section title. Authentication remains outside the
+workspace and school access still gates the selected service.
 
 ## State ownership
 

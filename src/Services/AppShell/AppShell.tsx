@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Box, ButtonBase, Tooltip } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { matchPath, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { getPaidService, mockPaymentsEnabled } from '@/Services/Payments/payments.const';
 import { useServiceAccess } from '@/Services/Payments/hooks/usePayments';
 import ProfileButton from '@/Services/Profile/components/ProfileButton/ProfileButton';
@@ -13,7 +13,7 @@ import SchoolSwitcher from './components/SchoolSwitcher/SchoolSwitcher';
 import { useCurrentSchool } from './hooks/useCurrentSchool';
 import { getVisibleNavigationItems } from './utils/getVisibleNavigationItems';
 import type { AppNavigationItem } from './AppShell.type';
-import { APP_DESKTOP_NAVIGATION_ID, SIDEBAR_COLLAPSE_LABEL, SIDEBAR_EXPAND_LABEL } from './AppShell.const';
+import { APP_DESKTOP_NAVIGATION_ID, APP_STANDALONE_PAGE_TITLES, SIDEBAR_COLLAPSE_LABEL, SIDEBAR_EXPAND_LABEL } from './AppShell.const';
 import * as S from './AppShell.styles';
 
 export default function AppShell() {
@@ -36,7 +36,9 @@ export default function AppShell() {
     location.pathname === `/app/${item.path}` || location.pathname.startsWith(`/app/${item.path}/`) ||
     (item.id === 'subscription' && location.pathname === '/app/settings')
   ));
-  const fallbackHeader = activeItem?.id === 'courses' ? { title: activeItem.label, padded: true } : undefined;
+  const fallbackTitle = activeItem?.label ?? Object.entries(APP_STANDALONE_PAGE_TITLES)
+    .find(([path]) => matchPath(path, location.pathname))?.[1];
+  const fallbackHeader = fallbackTitle ? { title: fallbackTitle, padded: activeItem?.id === 'courses' } : undefined;
 
   const handleSelectNavigation = (item: AppNavigationItem) => {
     if (schoolPublicId) {
