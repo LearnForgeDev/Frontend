@@ -8,7 +8,8 @@ and school; replacing the session must not install an old request's data in the 
 
 Login, registration, restoration and logout are connected. The required architecture
 below is not fully implemented yet. Normal authentication is separate from
-[platform administration](platform-administration.md).
+[platform administration](platform-administration.md). See [account security](account-security.md)
+for provider sign-in, email codes, and changes to enrolled methods.
 
 ## Required public contract
 

@@ -6,6 +6,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import { CreateEventModal } from '@/Services/Scheduling/components/CreateEventModal/CreateEventModal';
 import { useProfilePage } from './hooks/useProfilePage';
 import { ProfileSectionCard } from './components/ProfileSectionCard/ProfileSectionCard';
+import { SecuritySection } from '@/Services/AccountSecurity/components/SecuritySection/SecuritySection';
 import { ProfileCard } from './components/ProfileCard/ProfileCard';
 import { PROFILE_PAGE_TEXT } from './ProfilePage.const';
 import * as S from './ProfilePage.styles';
@@ -52,6 +53,7 @@ export default function ProfilePage() {
           emptyText={PROFILE_PAGE_TEXT.upcomingLessonEmpty}
         />
       </Box>
+      <SecuritySection key={user.userPublicId} accountId={user.userPublicId} />
       {profile.canCreateLesson && profile.isCreateLessonOpen && (
         <CreateEventModal onClose={profile.closeCreateLesson} />
       )}

@@ -7,6 +7,7 @@ School routes below start at `/app`. The workspace restores the signed-in accoun
 | Feature | Scope and route | Status |
 | --- | --- | --- |
 | [Authentication and session](auth-session.md) | Login, registration, restore, logout; `/auth/*` | Implemented |
+| [Account security](account-security.md) | Provider sign-in, verified email and enrolled methods; `/auth/*`, `/app/profile` | Requires backend configuration |
 | [Schools and access](schools-access.md) | Membership, school switching, navigation, guards; `/app`, `/app/schools` | Implemented |
 | [Portable school links](school-links.md) | Authorized resource links across schools | Implemented |
 | [Onboarding](onboarding.md) | Request a school, wait for provisioning, join by invitation; `/onboarding/*` | Implemented |
@@ -18,7 +19,7 @@ School routes below start at `/app`. The workspace restores the signed-in accoun
 | [Files and materials](files.md) | Upload, listing, download, preview and delete; `files` | Implemented; preview formats limited |
 | [Chat](chat.md) | Branch/direct messages, attachments and call invitations; `chats` | Connected; local-first retention/update UX required |
 | [Calls](calls.md) | Backend-authorized meeting entry; `calls` | Connected; architecture discussion deferred |
-| [Profile](profile.md) | Identity, school roles, upcoming event and logout; `/app/profile` | Read-only profile |
+| [Profile](profile.md) | Identity, school roles, upcoming event, security and logout; `/app/profile` | Implemented |
 | [Platform administration](platform-administration.md) | Provisioning and separate admin login on the backend; frontend page removed | Backend-owned |
 | [Homework](homework.md) | Versioned authoring, attempts, handwritten review; `homework/*` | Connected; companion backend contract required |
 

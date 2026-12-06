@@ -11,6 +11,7 @@ import AuthLayout from '../Services/Auth/Pages/AuthLayout/AuthLayout';
 import LoginPage from '../Services/Auth/Pages/LoginPage/LoginPage';
 import RegisterPage from '../Services/Auth/Pages/RegisterPage/RegisterPage';
 
+const OAuthCompletionPage = lazy(() => import('../Services/AccountSecurity/OAuthCompletionPage'));
 const AppShell = lazy(() => import('../Services/AppShell/AppShell'));
 const AppEntryPage = lazy(() => import('../Services/AppShell/AppEntryPage'));
 const LessonsPage = lazy(() => import('../Services/Schools/LessonsPage/LessonsPage'));
@@ -39,6 +40,10 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     element: <AuthEntryRedirect />,
+  },
+  {
+    path: '/auth/complete',
+    element: <OAuthCompletionPage />,
   },
   {
     path: '/auth',
