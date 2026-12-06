@@ -30,6 +30,7 @@ const CoursesPage = lazy(() => import('../Services/Courses/CoursesPage'));
 const CoursePage = lazy(() => import('../Services/Courses/CoursePage'));
 const CourseLessonPage = lazy(() => import('../Services/Courses/CourseLessonPage'));
 const HomeworkPage = lazy(() => import('../Services/Homework/HomeworkPage'));
+const HomeworkReviewQueuePage = lazy(() => import('../Services/Homework/HomeworkReviewQueuePage'));
 const HomeworkDetailPage = lazy(() => import('../Services/Homework/HomeworkDetailPage'));
 const HomeworkEditorPage = lazy(() => import('../Services/Homework/HomeworkEditorPage'));
 const HomeworkAttemptPage = lazy(() => import('../Services/Homework/HomeworkAttemptPage'));
@@ -80,6 +81,7 @@ export const routes: RouteObject[] = [
                 children: [
                   { path: 'students', element: <StudentsPage /> },
                   { path: 'homework/new', element: <HomeworkEditorPage /> },
+                  { path: 'homework/review-queue', element: <HomeworkReviewQueuePage /> },
                   { path: 'homework/:homeworkPublicId/edit', element: <HomeworkEditorPage /> },
                   { path: 'homework/:homeworkPublicId/attempts/:attemptPublicId/review', element: <HomeworkReviewPage /> },
                 ],

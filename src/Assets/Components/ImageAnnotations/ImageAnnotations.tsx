@@ -1,20 +1,32 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Box, Button, IconButton, Stack, TextField, Typography } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import CropFreeIcon from '@mui/icons-material/CropFree';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import { boundRectangle, imagePoint, imageRectangle } from './ImageAnnotations.utils';
 import type { ImageAnnotationsProps, ImagePoint, ImagePointerEvent, ImageRectangle } from './ImageAnnotations.type';
 
+const MIN_DRAG_PX = 6;
+
+function isDrag(origin: ImagePoint, event: ImagePointerEvent) {
+  return Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= MIN_DRAG_PX;
+}
+
 export default function ImageAnnotations({ src, alt, filePublicId, annotations, onChange, readOnly = false }: ImageAnnotationsProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [drawing, setDrawing] = useState(false);
   const [rectangle, setRectangle] = useState<ImageRectangle | null>(null);
-  const start = useRef<ImagePoint | null>(null);
+  const start = useRef<{ point: ImagePoint; client: ImagePoint; pointerId: number } | null>(null);
+  const commentInput = useRef<HTMLTextAreaElement>(null);
+  const focusComment = useRef(false);
   const baseId = useId();
   const editable = !readOnly && Boolean(onChange);
   const visible = annotations.filter(annotation => annotation.filePublicId === filePublicId);
   const selected = visible.find(annotation => annotation.publicId === selectedId);
+
+  useEffect(() => {
+    if (focusComment.current && commentInput.current) {
+      commentInput.current.focus();
+      focusComment.current = false;
+    }
+  }, [selectedId]);
 
   function updateSelected(patch: Partial<ImageRectangle> & { text?: string }) {
     if (!selected || !editable) {
@@ -26,11 +38,9 @@ export default function ImageAnnotations({ src, alt, filePublicId, annotations, 
 
   function addRegion(geometry: ImageRectangle) {
     const publicId = crypto.randomUUID();
+    focusComment.current = true;
     onChange?.([...annotations, { publicId, filePublicId, ...geometry, text: '' }]);
     setSelectedId(publicId);
-    setDrawing(false);
-    setRectangle(null);
-    start.current = null;
   }
 
   function point(event: ImagePointerEvent) {
@@ -38,54 +48,86 @@ export default function ImageAnnotations({ src, alt, filePublicId, annotations, 
   }
 
   function pointerDown(event: ImagePointerEvent) {
-    if (!drawing || !editable || event.button !== 0) {
+    if (!editable || event.button !== 0 || event.isPrimary === false || start.current) {
       return;
     }
-    event.preventDefault();
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    start.current = point(event);
-    setRectangle(imageRectangle(start.current, start.current));
+    if (event.target instanceof HTMLImageElement || event.target === event.currentTarget) {
+      event.currentTarget.focus({ preventScroll: true });
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    start.current = { point: point(event), client: { x: event.clientX, y: event.clientY }, pointerId: event.pointerId };
   }
 
   function pointerMove(event: ImagePointerEvent) {
-    if (!start.current) {
+    if (!editable || !start.current || start.current.pointerId !== event.pointerId) {
       return;
     }
-    setRectangle(imageRectangle(start.current, point(event)));
+    if (!isDrag(start.current.client, event)) {
+      setRectangle(null);
+      return;
+    }
+    if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    setRectangle(imageRectangle(start.current.point, point(event)));
   }
 
   function pointerUp(event: ImagePointerEvent) {
-    if (!start.current) {
+    const origin = start.current;
+    if (!origin || origin.pointerId !== event.pointerId) {
       return;
     }
-    addRegion(imageRectangle(start.current, point(event)));
+    cancelDrawing();
+    if (editable && isDrag(origin.client, event)) {
+      addRegion(imageRectangle(origin.point, point(event)));
+    }
   }
 
   function cancelDrawing() {
     start.current = null;
     setRectangle(null);
-    setDrawing(false);
+  }
+
+  function pointerAbort(event: ImagePointerEvent) {
+    if (start.current && start.current.pointerId === event.pointerId) {
+      cancelDrawing();
+    }
   }
 
   return <Stack spacing={1.5}>
-    {editable && <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap' }}>
-      <Button size="small" startIcon={<AddIcon />} onClick={() => addRegion({ x: 0.1, y: 0.1, width: 0.25, height: 0.15 })}>Добавить область</Button>
-      <Button size="small" startIcon={<CropFreeIcon />} aria-pressed={drawing} onClick={() => drawing ? cancelDrawing() : setDrawing(true)}>{drawing ? 'Отменить выделение' : 'Выделить на изображении'}</Button>
-    </Stack>}
-    {drawing && <Typography variant="body2" id={`${baseId}-instructions`}>Проведите по изображению, чтобы выделить область. Escape отменяет выделение.</Typography>}
+    {editable && <Typography variant="body2" color="text.secondary" id={`${baseId}-instructions`}>
+      Выделите область прямо на фото. С клавиатуры нажмите Enter или пробел.
+    </Typography>}
     <Box
       onPointerDown={pointerDown}
       onPointerMove={pointerMove}
       onPointerUp={pointerUp}
-      onPointerCancel={cancelDrawing}
-      onKeyDown={event => {
-        if (event.key === 'Escape') {
-          cancelDrawing();
+      onPointerCancel={pointerAbort}
+      onPointerLeave={event => {
+        if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+          pointerAbort(event);
         }
       }}
-      tabIndex={drawing ? 0 : undefined}
-      aria-describedby={drawing ? `${baseId}-instructions` : undefined}
-      sx={{ position: 'relative', alignSelf: 'flex-start', display: 'inline-block', maxWidth: '100%', lineHeight: 0, touchAction: drawing ? 'none' : 'auto', cursor: drawing ? 'crosshair' : 'auto' }}
+      onLostPointerCapture={event => {
+        if (event.target === event.currentTarget) {
+          pointerAbort(event);
+        }
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && start.current) {
+          event.preventDefault();
+          cancelDrawing();
+        }
+        if (editable && !start.current && !event.repeat && event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          addRegion({ x: 0.1, y: 0.1, width: 0.25, height: 0.15 });
+        }
+      }}
+      role={editable ? 'group' : undefined}
+      aria-label={editable ? `Разметка фото ${alt}` : undefined}
+      tabIndex={editable ? 0 : undefined}
+      aria-describedby={editable ? `${baseId}-instructions` : undefined}
+      sx={{ position: 'relative', alignSelf: 'flex-start', display: 'inline-block', maxWidth: '100%', lineHeight: 0, touchAction: editable ? 'none' : 'auto', cursor: editable ? 'crosshair' : 'auto', userSelect: editable ? 'none' : undefined, '&:focus-visible': { outline: '3px solid', outlineColor: 'primary.main', outlineOffset: 2 } }}
     >
       <Box component="img" src={src} alt={alt} draggable={false} sx={{ display: 'block', maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain' }} />
       {visible.map((annotation, index) => <Box
@@ -95,14 +137,13 @@ export default function ImageAnnotations({ src, alt, filePublicId, annotations, 
         aria-label={`Область ${index + 1}: ${annotation.text || 'без комментария'}`}
         aria-pressed={selectedId === annotation.publicId}
         aria-controls={`${baseId}-comment-${index}`}
-        onPointerDown={event => event.stopPropagation()}
         onFocus={() => setSelectedId(annotation.publicId)}
         onClick={() => setSelectedId(annotation.publicId)}
         sx={{ position: 'absolute', left: `${annotation.x * 100}%`, top: `${annotation.y * 100}%`, width: `${annotation.width * 100}%`, height: `${annotation.height * 100}%`, padding: 0, border: '2px solid', borderColor: selectedId === annotation.publicId ? 'secondary.main' : 'primary.main', borderRadius: 0.5, backgroundColor: selectedId === annotation.publicId ? 'rgba(16, 100, 210, 0.16)' : 'transparent', cursor: 'pointer', '&:focus-visible': { outline: '3px solid', outlineColor: 'secondary.main', outlineOffset: 2 } }}
       >
         <Box component="span" sx={{ position: 'absolute', top: -1, left: -1, bgcolor: 'primary.main', color: 'primary.contrastText', minWidth: 22, height: 22, display: 'grid', placeItems: 'center', borderRadius: '0 0 4px 0', lineHeight: 1, fontWeight: 700 }}>{index + 1}</Box>
       </Box>)}
-      {rectangle && <Box sx={{ pointerEvents: 'none', position: 'absolute', left: `${rectangle.x * 100}%`, top: `${rectangle.y * 100}%`, width: `${rectangle.width * 100}%`, height: `${rectangle.height * 100}%`, border: '2px dashed', borderColor: 'primary.main' }} />}
+      {editable && rectangle && <Box sx={{ pointerEvents: 'none', position: 'absolute', left: `${rectangle.x * 100}%`, top: `${rectangle.y * 100}%`, width: `${rectangle.width * 100}%`, height: `${rectangle.height * 100}%`, border: '2px dashed', borderColor: 'primary.main' }} />}
     </Box>
     {visible.length > 0 && <Stack component="ol" spacing={1} sx={{ m: 0, pl: 3 }} aria-label="Комментарии к областям">
       {visible.map((annotation, index) => <Box component="li" key={annotation.publicId}>
@@ -113,7 +154,7 @@ export default function ImageAnnotations({ src, alt, filePublicId, annotations, 
     </Stack>}
     {editable && selected && <Stack spacing={1.5}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <TextField fullWidth multiline minRows={2} label="Комментарий к области" value={selected.text} onChange={event => updateSelected({ text: event.target.value })} helperText="Комментарий будет виден ученику после завершения проверки." />
+        <TextField inputRef={commentInput} fullWidth multiline minRows={2} label="Комментарий к области" value={selected.text} onChange={event => updateSelected({ text: event.target.value })} helperText="К каждой отметке нужен комментарий." />
         <IconButton aria-label="Удалить область" onClick={() => {
           onChange?.(annotations.filter(annotation => annotation.publicId !== selected.publicId));
           setSelectedId(null);

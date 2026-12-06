@@ -82,6 +82,8 @@ and read access on issue and resolution. A signed-in recipient with access switc
 to the originating school, and the address remains usable when copied again.
 The resolver rejects a token paired with a different target. Course origins,
 navigation state, search and fragments survive canonicalization.
+The [homework review queue](homework.md#review-queue-and-deadline-reminders)
+uses the active school directly and does not request a detail share token.
 
 The existing teaching capability opens [student group management](students-invitations.md).
 Group writes require teacher or owner membership in the target school.

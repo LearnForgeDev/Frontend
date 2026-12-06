@@ -22,7 +22,7 @@ env:
   VITE_SERVER_LINK: ""
   VITE_MEET_SERVER_LINK: ""
   CI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-  CI_BACKEND_REF: f6aae0e1c775f0a0e6520de051a78bf6991febae
+  CI_BACKEND_REF: 2ca7a6252822658d869d81ceb6768ce109b53216
 
 jobs:
   backend-target:

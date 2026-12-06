@@ -35,12 +35,28 @@ test('homework: five answer types, private hints and released image feedback sur
   await expect(student.page.getByRole('textbox', { name: 'Ваш развёрнутый ответ' })).toContainText('Подробное решение с проверкой результата.');
   await student.page.getByRole('button', { name: 'Сдать работу', exact: true }).click();
   await expect(student.page.getByText(/версия 1 · Проверяется/)).toBeVisible();
-  await teacher.page.goto(`${attemptPath}/review`);
+  await teacher.page.goto('/app/homework');
+  await teacher.page.getByRole('link', { name: 'На проверку' }).click();
+  const queuedWork = teacher.page.getByRole('list', { name: 'Работы на проверку' }).getByRole('link').filter({ hasText: homework.title });
+  await expect(queuedWork).toHaveAttribute('href', `${attemptPath}/review?from=review-queue`);
+  await queuedWork.click();
   for (let question = 1; question <= 5; question++) {
     await teacher.page.getByRole('spinbutton', { name: `Баллы за вопрос ${question}`, exact: true }).fill('1');
   }
-  await teacher.page.getByRole('button', { name: 'Добавить область' }).click();
-  await teacher.page.getByRole('textbox', { name: 'Комментарий к области', exact: true }).fill('В этой строке должно быть 4.');
+  await teacher.page.getByRole('region', { name: 'Вопрос 5' }).getByRole('textbox', { name: 'Комментарий к ответу' }).fill('Проверьте вычисление в четвёртой строке.');
+  const photo = teacher.page.getByAltText('решение.png');
+  await photo.evaluate(image => image.scrollIntoView({ block: 'center' }));
+  const bounds = await photo.boundingBox();
+  if (!bounds) {
+    throw new Error('Expected a visible answer photo');
+  }
+  await teacher.page.mouse.move(bounds.x + bounds.width * 0.15, bounds.y + bounds.height * 0.2);
+  await teacher.page.mouse.down();
+  await teacher.page.mouse.move(bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.42);
+  await teacher.page.mouse.up();
+  const regionComment = teacher.page.getByRole('textbox', { name: 'Комментарий к области', exact: true });
+  await expect(regionComment).toBeFocused();
+  await regionComment.fill('В этой строке должно быть 4.');
   await teacher.page.getByRole('textbox', { name: 'Общий комментарий', exact: true }).fill('Проверьте вычисления в работе от руки.');
   await teacher.page.getByRole('button', { name: 'Сохранить приватный черновик' }).click();
   await expect(teacher.page.getByText('Черновик проверки сохранён.', { exact: true })).toBeVisible();
@@ -49,14 +65,21 @@ test('homework: five answer types, private hints and released image feedback sur
   expect(pending.score).toBeNull();
   expect(pending.answers.flatMap(answer => answer.annotations)).toEqual([]);
   expect(JSON.stringify(pending)).not.toContain('В этой строке должно быть 4.');
+  expect(JSON.stringify(pending)).not.toContain('Проверьте вычисление в четвёртой строке.');
   await teacher.page.reload();
   await expect(teacher.page.getByRole('button', { name: 'Область 1: В этой строке должно быть 4.' })).toBeVisible();
   await teacher.page.getByRole('button', { name: 'Завершить проверку', exact: true }).click();
   await expect(teacher.page.getByText(/версия 1 · Проверено/)).toBeVisible();
+  const queueRead = teacher.page.waitForResponse(response => new URL(response.url()).pathname === `${HOMEWORK_API}/review-queue` && response.request().method() === 'GET');
+  await teacher.page.getByRole('button', { name: 'К очереди проверки' }).click();
+  expect((await queueRead).ok()).toBe(true);
+  await expect(teacher.page.getByRole('progressbar', { name: 'Загрузка работ на проверку' })).toHaveCount(0);
+  await expect(queuedWork).toHaveCount(0);
   await student.page.reload();
   await expect(student.page.getByText('Результат: 5 / 6 баллов.', { exact: true })).toBeVisible();
+  await expect(student.page.getByText('Проверьте вычисление в четвёртой строке.', { exact: true })).toBeVisible();
   await expect(student.page.getByRole('button', { name: 'Область 1: В этой строке должно быть 4.' })).toBeVisible();
-  await expect(student.page.getByRole('button', { name: 'Добавить область' })).toHaveCount(0);
+  await expect(student.page.getByRole('group', { name: 'Разметка фото решение.png' })).toHaveCount(0);
   await student.page.setViewportSize({ width: 390, height: 844 });
   expect(await student.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await student.page.screenshot({ path: testInfo.outputPath('homework-reviewed-mobile.png'), fullPage: true });

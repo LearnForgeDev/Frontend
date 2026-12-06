@@ -1,15 +1,25 @@
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import { createApplicationStore } from '@/Storage/Application/application.store';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useHomeworkAudience } from './useHomeworkAudience';
 
 const mocks = vi.hoisted(() => ({ getStudentsSimple: vi.fn(), getStudentGroups: vi.fn() }));
 vi.mock('@/Endpoints/students/students.endpoints', () => ({ studentsEndpoints: mocks }));
 vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { userPublicId: 'teacher' } }) }));
-afterEach(cleanup);
+beforeEach(() => {
+  useGlobalContext.getState().auth.setUser({
+    userPublicId: 'teacher', userName: 'Учитель', activeSchoolPublicId: 'school', userRoles: [],
+    jwtToken: 'unused', refreshToken: 'unused', exp: 0,
+  });
+});
+afterEach(() => {
+  cleanup();
+  useGlobalContext.getState().auth.logout();
+});
 
 describe('Homework public audience choices', () => {
   it('loads school roster and groups into the owning Redux scope and omits unresolved identities', async () => {

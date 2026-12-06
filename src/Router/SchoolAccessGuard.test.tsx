@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import SchoolAccessGuard from './SchoolAccessGuard';
+import SchoolCapabilityGuard from './SchoolCapabilityGuard';
 import LegacySchoolRedirect from './LegacySchoolRedirect';
 
 const mocks = vi.hoisted(() => ({ issue: vi.fn(), resolve: vi.fn(), schools: vi.fn() }));
@@ -32,7 +33,13 @@ function visit(path: string) {
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><Location /><Routes>
     <Route path="/app/schools/:schoolPublicId/*" element={<LegacySchoolRedirect />} />
     <Route path="/app/schools" element={<div>Школы</div>} />
-    <Route element={<SchoolAccessGuard />}><Route path="/app/lessons/:lessonId" element={<Detail />} /><Route path="/app/chats" element={<div>Диалог</div>} /></Route>
+    <Route element={<SchoolAccessGuard />}>
+      <Route path="/app/lessons/:lessonId" element={<Detail />} />
+      <Route path="/app/chats" element={<div>Диалог</div>} />
+      <Route element={<SchoolCapabilityGuard capability="canTeach" />}>
+        <Route path="/app/homework/review-queue" element={<div>На проверку</div>} />
+      </Route>
+    </Route>
   </Routes></MemoryRouter></QueryClientProvider>);
 }
 
@@ -84,6 +91,17 @@ it('rejects a foreign legacy school and does not issue a token in the current sc
 it('avoids selecting a school by guesswork when an unscoped detail has multiple candidates', async () => {
   visit('/app/lessons/7');
   expect(await screen.findByText('Школы')).toBeTruthy();
+  expect(mocks.issue).not.toHaveBeenCalled();
+});
+
+it('opens the homework review queue in the active school without a resource link', async () => {
+  useGlobalContext.getState().auth.setActiveSchoolPublicId('second');
+  mocks.issue.mockRejectedValue(new Error('Resource not found'));
+
+  visit('/app/homework/review-queue');
+
+  expect(await screen.findByText('На проверку')).toBeTruthy();
+  expect(screen.getByTestId('address').textContent).toBe('/app/homework/review-queue');
   expect(mocks.issue).not.toHaveBeenCalled();
 });
 
