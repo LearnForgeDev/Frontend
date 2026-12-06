@@ -7,7 +7,8 @@ title retain the return action without adding visible text.
 
 Implemented at `/app/profile`: identity/contact display, school roles, upcoming
 event, school onboarding, event creation and logout. `/profile` is a legacy redirect.
-Identity remains read-only; profile editing and avatar upload are not connected.
+Identity remains read-only. The [account security section](account-security.md)
+lets the signed-in user manage eligible sign-in methods.
 
 ## Behavior and rules
 

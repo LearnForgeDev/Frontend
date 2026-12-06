@@ -14,3 +14,16 @@ export const persistUserIdentity = (identity: UserIdentity): void => {
   delete session.activeSchoolPublicId;
   localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(session));
 };
+
+export function readStoredSessionOwner(): string | null {
+  try {
+    const snapshot = localStorage.getItem(USER_STORAGE_KEY);
+    const identity: unknown = snapshot ? JSON.parse(snapshot) : null;
+    if (identity && typeof identity === 'object' && 'userPublicId' in identity && typeof identity.userPublicId === 'string') {
+      return identity.userPublicId;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}

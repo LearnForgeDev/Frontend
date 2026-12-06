@@ -63,6 +63,12 @@ describe('server route rendering', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('keeps the OAuth callback separate from login redirects', async () => {
+    openEntry('/auth/complete');
+    expect(await screen.findByRole('heading', { name: 'Подтверждение входа' })).toBeTruthy();
+    expect(screen.getByTestId('current-auth-path').textContent).toBe('/auth/complete');
+  });
+
   it.each(['/', '/auth'])('preserves query and fragment on a cached client auth alias %s', async path => {
     openEntry(`${path}?returnTo=%2Fapp%2Fschools#details`);
     await waitFor(() => expect(screen.getByTestId('current-auth-path').textContent).toBe('/auth/login?returnTo=%2Fapp%2Fschools#details'));
