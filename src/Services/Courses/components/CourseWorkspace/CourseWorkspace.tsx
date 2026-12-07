@@ -6,7 +6,6 @@ import PillButtonGroup from '@/Assets/Components/PillButtonGroup/PillButtonGroup
 import { Modal } from '@/Assets/Components/Modal/Modal';
 import CourseEditorModal from '../../components/CourseEditorModal/CourseEditorModal';
 import CourseProgramPanel from '../CourseProgramPanel/CourseProgramPanel';
-import CourseStudentsPanel from '../../components/CourseStudentsPanel/CourseStudentsPanel';
 import CourseProgressPanel from '../../components/CourseProgressPanel/CourseProgressPanel';
 import CourseState from '../../components/CourseState/CourseState';
 import { useCoursePage } from '../../hooks/useCoursePage';
@@ -19,6 +18,7 @@ export default function CourseWorkspace({ schoolPublicId, coursePublicId }: Cour
   const { course } = view;
   useHeader({
     title: course?.title ?? 'Курс',
+    padded: true,
     back: { label: 'Все курсы', onClick: view.goBack },
     actions: course?.canManage && <>
       <Button variant="outlined" startIcon={<EditOutlined />} onClick={() => view.setDialog('edit')} sx={styles.button}>Настройки</Button>
@@ -38,9 +38,8 @@ export default function CourseWorkspace({ schoolPublicId, coursePublicId }: Cour
       {view.progress.isError && <Typography role="alert" sx={styles.error}>Прогресс не сохранился. Попробуйте отметить блок ещё раз.</Typography>}
       {view.openError && <Alert severity="error">{view.openError}</Alert>}
       {view.tab === 'lessons' && <CourseProgramPanel items={course.items} focusItemPublicId={view.focusItemPublicId} canManage={course.canManage} openingItemPublicId={view.openingItemPublicId} onOpen={view.openItem} onEdit={() => view.setDialog('edit')} />}
-      {view.tab !== 'lessons' && view.audienceQuery.isPending && <CourseState kind="loading" title="Загружаем прогресс" />}
+      {view.tab === 'progress' && view.audienceQuery.isPending && <CourseState kind="loading" title="Загружаем прогресс" />}
       {view.audienceQuery.isError && <CourseState kind="error" title="Не удалось загрузить прогресс" actionLabel="Повторить" onAction={() => void view.audienceQuery.refetch()} />}
-      {view.tab === 'students' && course.canManage && view.audienceQuery.isSuccess && <CourseStudentsPanel students={course.students} onEdit={() => view.setDialog('edit')} />}
       {view.tab === 'progress' && view.audienceQuery.isSuccess && <CourseProgressPanel course={course} onApproveItem={view.approveItem} isApproving={view.isApproving} />}
       {view.material && <Modal title={view.material.fileName} onClose={view.closeMaterial}>
         <Box sx={{ width: { xs: '100%', sm: 720 }, maxWidth: '100%', display: 'grid', gap: 2 }}>

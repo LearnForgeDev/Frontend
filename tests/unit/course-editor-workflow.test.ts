@@ -13,7 +13,6 @@ import { toCourseDetail } from '@/Services/Courses/utils/courseMapping';
 import { getStudentOptions } from '@/Services/Courses/utils/courseOptions';
 import { makeCourse, makeCourseItem, makeCourseInput } from '@/Services/Courses/utils/course.fixtures';
 import CourseProgramPanel from '@/Services/Courses/components/CourseProgramPanel/CourseProgramPanel';
-import CourseStudentsPanel from '@/Services/Courses/components/CourseStudentsPanel/CourseStudentsPanel';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { createApplicationStore } from '@/Storage/Application/application.store';
 import { courseSaved, progressSaved, scopeChanged } from '@/Storage/Courses/courses.slice';
@@ -137,7 +136,7 @@ describe('Course editor recovery', () => {
   });
 });
 
-describe('Course audience and mixed program controls', () => {
+describe('Course program controls', () => {
   it('offers creation only for an empty manager program and opens occurrences by item identity', () => {
     const onEdit = vi.fn();
     const onOpen = vi.fn();
@@ -153,19 +152,6 @@ describe('Course audience and mixed program controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Открыть' }));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ publicId: 'item' }));
     expect(screen.queryByRole('checkbox')).toBeNull();
-  });
-
-  it('keeps assigned students separate from the empty state and its management action', () => {
-    const onEdit = vi.fn();
-    const view = render(createElement(CourseStudentsPanel, { students: [], onEdit }));
-    fireEvent.click(screen.getByRole('button', { name: 'Добавить учеников' }));
-    expect(onEdit).toHaveBeenCalledOnce();
-    view.rerender(createElement(CourseStudentsPanel, { students: [{ userPublicId: 'student', displayName: 'Ученик', completedCount: 0, totalCount: 1,
-      percentage: 0, isDirectlyAssigned: false, accessLabel: 'Через группу', items: [] }], onEdit }));
-    expect(screen.getByText('Ученик')).toBeTruthy();
-    expect(screen.getByText('Через группу')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Изменить состав' }));
-    expect(onEdit).toHaveBeenCalledTimes(2);
   });
 });
 
