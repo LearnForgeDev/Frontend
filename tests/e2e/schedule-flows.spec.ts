@@ -10,14 +10,22 @@ test('SCHEDULE-02: виды календаря и переход к сегодн
   const event = await createEvent(actor);
   await actor.page.clock.setFixedTime(new Date(event.startUtc));
   await actor.page.goto(`${SCHOOL_PATH}/schedule`);
+  const todayButton = actor.page.getByTestId('schedule-today');
   for (const view of ['День', 'Неделя', 'События']) {
     await chooseScheduleView(actor.page, view);
     await expect(actor.page.getByText(event.title, { exact: true }).first()).toBeVisible();
+    await expect(todayButton).toHaveCount(0);
   }
   await chooseScheduleView(actor.page, 'День');
   await actor.page.getByTestId('schedule-next').click();
+  await expect(todayButton).toBeVisible();
   await actor.page.getByTestId('schedule-previous').click();
-  await actor.page.getByTestId('schedule-today').click();
+  await expect(todayButton).toHaveCount(0);
+  const previous = actor.page.getByTestId('schedule-previous');
+  await previous.click();
+  await todayButton.press('Enter');
+  await expect(todayButton).toHaveCount(0);
+  await expect(previous).toBeFocused();
   await expect(actor.page.getByText(event.title, { exact: true }).first()).toBeVisible();
 });
 
