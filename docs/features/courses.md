@@ -12,6 +12,30 @@ can open a block only after all earlier required blocks are complete. Optional
 blocks have no completion condition, do not affect the denominator and never delay
 later blocks. Sections and branching are outside this model.
 
+## Catalogue and editor
+
+The catalogue lists course names, descriptions and block counts in one list.
+Search matches names and descriptions and reports the number of matching courses.
+Assigned learners still see their own confirmed progress.
+
+The course editor opens in the workspace with separate General, Program and Access
+views. Switching views keeps the same draft. The Program view shows the ordered
+outline next to the selected block's settings on wide screens. On narrow screens,
+selecting a block moves focus to its settings below the outline. Move arrows support
+keyboard and touch, while desktop drag and drop changes the same block order. The
+outline animates reorders when reduced motion is off. Reordering preserves the
+identity and earned progress of each occurrence. Cancel and navigation through
+the workspace shell ask before discarding an edited draft. Reloading or closing
+the document uses the browser's confirmation while the form is dirty or saving.
+
+The article picker offers article creation on devices and accounts that can already
+create articles. It opens the existing editor in a separate tab and refreshes the
+available resources when the teacher returns. Creating or publishing the article
+does not save the course or add a block automatically. The file picker excludes
+article-content files identified by a linked file ID, an article filename or the
+article storage prefix. Those resources are available as articles. A failed
+background refresh keeps authorized options visible with a retry action.
+
 ## Ownership and access
 
 The backend owns course records, audience, item identity and learner progress. The

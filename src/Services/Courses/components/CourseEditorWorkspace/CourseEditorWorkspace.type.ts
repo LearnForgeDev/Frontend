@@ -1,6 +1,6 @@
-import type { CourseDetail } from '@/Services/Courses/Courses.type';
+import type { CourseDetail } from '../../Courses.type';
 
-export interface CourseEditorModalProps {
+export interface CourseEditorWorkspaceProps {
   schoolPublicId: string;
   course?: CourseDetail;
   onClose: () => void;

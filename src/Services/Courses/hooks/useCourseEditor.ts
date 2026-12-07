@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { CourseBlock, CourseDetail } from '../Courses.type';
 import { useToast } from '@/Storage/useToastStore';
 import { getStudentOptions } from '../utils/courseOptions';
@@ -19,14 +19,16 @@ export function useCourseEditor(schoolPublicId: string, onSaved: (course: Course
   const feature = useCourses(schoolPublicId);
   const { read } = feature;
   const toast = useToast();
-  useEffect(() => {
+  const refreshOptions = useCallback(() => {
     void read({ kind: 'options', refresh: true });
   }, [read]);
+  useEffect(refreshOptions, [refreshOptions]);
   const optionsRequest = feature.state.requests.options;
   const studentOptions = getStudentOptions(feature.state.options?.students ?? [], course);
   const isSaving = feature.state.operations.save ?? false;
   const isLoading = !feature.state.options && optionsRequest?.status !== 'error';
-  const isError = optionsRequest?.status === 'error';
+  const hasOptionsError = optionsRequest?.status === 'error';
+  const isError = hasOptionsError && !feature.state.options;
   const submit = async (keepCompletion?: boolean) => {
     const input = getCourseInput(form);
     const error = validateCourse(input);
@@ -64,10 +66,10 @@ export function useCourseEditor(schoolPublicId: string, onSaved: (course: Course
   return {
     form, resources: feature.resources, studentOptions,
     errorMessage: blockedMessage ?? form.error, groupOptions: feature.state.options?.groups ?? [],
-    isLoading, isError, isSaving, isSaveBlocked,
+    isLoading, isError, hasOptionsError, isSaving, isSaveBlocked,
     homeworkError: feature.homework.status === 'error',
-    submit, needsCompletionChoice, cancelCompletionChoice: () => setNeedsCompletionChoice(false), retry: () => {
-      void read({ kind: 'options', refresh: true });
+    submit, needsCompletionChoice, cancelCompletionChoice: () => setNeedsCompletionChoice(false), refreshOptions, retry: () => {
+      refreshOptions();
       void feature.homework.refresh();
     },
     setField: (field: 'title' | 'description', value: string) => dispatch({ type: 'field', field, value }),
