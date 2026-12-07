@@ -46,6 +46,11 @@ function renderList() {
 
 async function confirm(action: 'rotate' | 'revoke', id = invite.id) {
   const row = await screen.findByTestId(`invite-${id}`);
+  const edit = within(row).getByTestId('invite-edit');
+  await waitFor(() => expect(edit.getAttribute('aria-disabled')).not.toBe('true'));
+  if (edit.getAttribute('aria-expanded') === 'false') {
+    fireEvent.click(edit);
+  }
   const button = within(row).getByTestId(`invite-${action}`);
   await waitFor(() => expect(button).toHaveProperty('disabled', false));
   fireEvent.click(button);
