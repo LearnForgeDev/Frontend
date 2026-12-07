@@ -43,6 +43,13 @@ the header and the mobile navigation. Services receive edge-to-edge content by
 default and can opt into a responsive outer gutter. Forms, cards and editing
 surfaces own their internal spacing.
 
+Navigation within `/app` keeps the sidebar, header and main content container
+mounted. While a section loads, the header shows its section name when available
+and the main content area shows the loading status. Back and action controls
+appear when the destination page registers them. The header is hidden when it
+has no title. A section waiting for school access keeps the same workspace chrome
+around its pending or retry state.
+
 The desktop sidebar shows a `Свернуть меню` label alongside the collapse arrow.
 It can collapse to labeled icon actions while keeping navigation and school
 switching available. Collapse state lasts while the app shell is mounted;
@@ -104,6 +111,10 @@ Unit checks cover role capabilities. Browser checks cover school roles, section
 loading and a foreign school ID. Additional browser journeys now use a real second school to check switching roles,
 foreign resource denial and navigation. This is not a guarantee of every isolation path. [Navigation scenarios](../e2e/navigation-and-access.md)
 describe additional desired checks.
+
+A component test delays the Files route and checks that the sidebar, header and
+main elements survive loading, the sidebar stays collapsed, and actions follow
+the active page.
 
 ## When changing this feature
 

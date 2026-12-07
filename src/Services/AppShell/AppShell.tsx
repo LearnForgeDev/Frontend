@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Box, ButtonBase, Tooltip } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { matchPath, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ProfileButton from '@/Services/Profile/components/ProfileButton/ProfileButton';
 import WorkspaceFrame from './components/WorkspaceFrame/WorkspaceFrame';
 import DesktopNavigation from './components/DesktopNavigation/DesktopNavigation';
@@ -11,7 +11,7 @@ import SchoolSwitcher from './components/SchoolSwitcher/SchoolSwitcher';
 import { useCurrentSchool } from './hooks/useCurrentSchool';
 import { getVisibleNavigationItems } from './utils/getVisibleNavigationItems';
 import type { AppNavigationItem } from './AppShell.type';
-import { APP_DESKTOP_NAVIGATION_ID, SIDEBAR_COLLAPSE_LABEL, SIDEBAR_EXPAND_LABEL } from './AppShell.const';
+import { APP_DESKTOP_NAVIGATION_ID, APP_STANDALONE_PAGE_TITLES, SIDEBAR_COLLAPSE_LABEL, SIDEBAR_EXPAND_LABEL } from './AppShell.const';
 import * as S from './AppShell.styles';
 
 export default function AppShell() {
@@ -23,9 +23,9 @@ export default function AppShell() {
   const schools = schoolsQuery.data ?? [];
   const hasSchools = schools.length > 0;
   const navigationItems = schoolPublicId ? getVisibleNavigationItems(capabilities) : [];
-  const activeItem = navigationItems.find((item) => (
-    location.pathname === `/app/${item.path}` || location.pathname.startsWith(`/app/${item.path}/`)
-  ));
+  const activeItem = navigationItems.find((item) => matchPath({ path: `/app/${item.path}`, end: false }, location.pathname));
+  const fallbackTitle = activeItem?.label ?? Object.entries(APP_STANDALONE_PAGE_TITLES)
+    .find(([path]) => matchPath(path, location.pathname))?.[1];
 
   const handleSelectNavigation = (item: AppNavigationItem) => {
     if (schoolPublicId) {
@@ -75,7 +75,7 @@ export default function AppShell() {
       </Box>
 
       <Box sx={S.mainSx}>
-        <WorkspaceFrame><Outlet /></WorkspaceFrame>
+        <WorkspaceFrame fallbackTitle={fallbackTitle}><Outlet /></WorkspaceFrame>
       </Box>
 
       <MobileNavigation

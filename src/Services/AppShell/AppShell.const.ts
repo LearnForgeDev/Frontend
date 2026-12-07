@@ -6,6 +6,7 @@ import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
+import { PROFILE_PAGE_TEXT } from '@/Services/Profile/ProfilePage.const';
 import type { AppNavigationItem } from './AppShell.type';
 
 export const APP_SIDEBAR_WIDTH_PX = 272;
@@ -14,6 +15,12 @@ export const APP_DESKTOP_NAVIGATION_ID = 'school-navigation';
 export const SIDEBAR_COLLAPSE_LABEL = 'Свернуть меню';
 export const SIDEBAR_EXPAND_LABEL = 'Развернуть меню';
 export const APP_MOBILE_NAV_HEIGHT_PX = 72;
+
+export const APP_STANDALONE_PAGE_TITLES = {
+  '/app/profile': PROFILE_PAGE_TEXT.title,
+  '/app/schools': 'Мои школы',
+  '/app/calls': 'Звонки',
+};
 
 export const APP_NAVIGATION_ITEMS: AppNavigationItem[] = [
   {
