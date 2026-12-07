@@ -10,6 +10,7 @@ import { createSchoolLinkQueryKey, schoolLinkQueryKey, schoolLinkTarget, withSch
 import { readStoredSchool } from '@/Services/Schools/schools.storage';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { ChatProvider } from '@/Services/Chat/components/ChatProvider/ChatProvider';
+import RouteLoadingFallback from './RouteLoadingFallback';
 
 const ChatWidget = lazy(() => import('@/Services/Chat/components/ChatWidget/ChatWidget'));
 
@@ -96,7 +97,9 @@ export default function SchoolAccessGuard() {
     return <Navigate to={schoolsQuery.data?.length ? '/app/schools' : '/onboarding'} replace />;
   }
   return <>
-    <Outlet key={expected.schoolPublicId} />
+    <Suspense fallback={<RouteLoadingFallback inWorkspace />}>
+      <Outlet key={expected.schoolPublicId} />
+    </Suspense>
     {!isChatsPage && (
       <Suspense fallback={null}>
         <ChatProvider key={expected.schoolPublicId}>

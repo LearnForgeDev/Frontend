@@ -42,6 +42,8 @@ updates when the route or permissions change. The workspace fills the space betw
 the header and the mobile navigation. Services receive edge-to-edge content by
 default and can opt into a responsive outer gutter. Forms, cards and editing
 surfaces own their internal spacing.
+The sidebar and mobile navigation stay mounted while a school page loads in-app.
+The Courses section keeps its heading visible while waiting for the page header.
 
 The desktop sidebar shows a `Свернуть меню` label alongside the collapse arrow.
 It can collapse to labeled icon actions while keeping navigation and school

@@ -78,6 +78,8 @@ Browser-only editors and external clients load when their owning feature is acti
 The authenticated shell owns the page header and scrollable content area. A service
 registers its title, back destination and actions through `useHeader`. It can opt
 into page padding. Page-specific state and permission checks remain in the service.
+Lazy school pages load within the shell's content area. The shell can supply a
+section heading while a page is waiting to register its header.
 Profile and school selection remain accessible from desktop and mobile navigation.
 
 ## State ownership
