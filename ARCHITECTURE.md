@@ -59,6 +59,8 @@ persists the confirmed membership and starts full-page navigation, replacing the
 running browser application's transient scope.
 Full document requests still receive server redirects and HTTP status. Route state,
 query parameters, fragments, and relative navigation pass through the routing bridge.
+Frontend page responses disable framing and MIME sniffing. The backend and object
+storage own the response policy for the resources they serve.
 
 The bridge uses the declarative React Router contract: navigation dispatch returns
 `void`; Next.js completion remains owned by the bridge. Tests use the same contract
@@ -129,8 +131,12 @@ retry a rejected request once after refresh. Decoding an expiry does not establi
 signature validity, membership, or backend permission. Responses associated with a
 previous account cannot install that account's identity into a replacement session.
 
-Logout clears credentials and the active account scope, then opens login through
-full-page navigation. School capabilities derive from memberships, while individual
+Logout clears the browser session and active account scope, then opens login through
+full-page navigation. Open tabs release the old account's state and live connections
+when the shared session is removed or replaced. A stale request cannot clear a
+different account's persisted session. Server-side logout and credential storage
+still depend on the [authentication contract](docs/features/auth-session.md#logout).
+School capabilities derive from memberships, while individual
 domains can apply narrower rights. Platform administration uses separate backend
 administrative authentication rather than the ordinary user's school role.
 

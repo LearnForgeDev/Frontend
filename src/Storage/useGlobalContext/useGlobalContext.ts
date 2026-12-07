@@ -3,14 +3,14 @@ export type { User, GlobalState } from './useGlobalContext.type';
 import { create } from 'zustand';
 import { readStoredSchool } from '@/Services/Schools/schools.storage';
 import type { UserIdentity } from '@/Assets/Types/commonTypes.ts';
-import { persistActiveSchool, persistUserIdentity } from './useGlobalContext.utils';
+import { persistActiveSchool, persistUserIdentity, readStoredSessionOwner } from './useGlobalContext.utils';
 import { USER_STORAGE_KEY } from '../UserContext/UserContext.const';
 import { getJwtExpiry } from '@/Endpoints/auth/utils';
 
 import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
 const logger = createDebugger('useGlobalContext');
 
-export const useGlobalContext = create<GlobalState>((set) => ({
+export const useGlobalContext = create<GlobalState>((set, get) => ({
     auth: {
         user: null,
         isAuthenticated: false,
@@ -70,14 +70,11 @@ export const useGlobalContext = create<GlobalState>((set) => ({
                     },
                 };
             }),
-        logout: () =>
+        clearLocalSession: () =>
             set((state) => {
-                try {
-                    localStorage.removeItem(USER_STORAGE_KEY);
-                } catch {
-                    // ignore storage errors
+                if (!state.auth.isAuthenticated) {
+                    return state;
                 }
-
                 return {
                     auth: {
                         ...state.auth,
@@ -87,5 +84,18 @@ export const useGlobalContext = create<GlobalState>((set) => ({
                     },
                 };
             }),
+        logout: () => {
+            const auth = get().auth;
+            const owner = readStoredSessionOwner();
+            try {
+                if (auth.user && (!owner || owner === auth.user.userPublicId)) {
+                    localStorage.removeItem(USER_STORAGE_KEY);
+                }
+            } catch {
+                return;
+            } finally {
+                auth.clearLocalSession();
+            }
+        },
     },
 }));

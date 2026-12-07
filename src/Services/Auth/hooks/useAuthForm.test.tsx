@@ -1,7 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { USER_STORAGE_KEY } from '@/Storage/UserContext/UserContext.const';
+import { makeIdentity } from '../sessionRefresh.testSupport';
 import { AuthFlowProvider } from '../contexts/AuthFlowContext';
 import LoginPage from '../Pages/LoginPage/LoginPage';
 import RegisterPage from '../Pages/RegisterPage/RegisterPage';
@@ -19,8 +21,8 @@ function renderForm(mode: AuthMode) {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[`/auth/${mode}`]}>
         <Routes>
-          <Route path="/auth/login" element={<AuthFlowProvider><LoginPage /></AuthFlowProvider>} />
-          <Route path="/auth/register" element={<AuthFlowProvider><RegisterPage /></AuthFlowProvider>} />
+          <Route path="/auth/login" element={<AuthFlowProvider key="login"><LoginPage /></AuthFlowProvider>} />
+          <Route path="/auth/register" element={<AuthFlowProvider key="register"><RegisterPage /></AuthFlowProvider>} />
           <Route path="/app" element={<h1>Готово</h1>} />
         </Routes>
       </MemoryRouter>
@@ -58,9 +60,63 @@ function expectNativeValues(form: HTMLFormElement, values: AuthFormState, mode: 
 }
 
 beforeEach(() => vi.resetAllMocks());
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  localStorage.removeItem(USER_STORAGE_KEY);
+});
 
 describe('Native auth form values', () => {
+  it('blocks another form while login is pending and unlocks after rejection', async () => {
+    let rejectLogin!: (error: Error) => void;
+    mocks.login.mockImplementation(() => new Promise((_resolve, reject) => {
+      rejectLogin = reject;
+    }));
+    mocks.register.mockResolvedValue(makeIdentity());
+    const form = renderForm('login');
+    const values = { name: 'Автор', password: 'native-password1', confirmPassword: 'native-password1' };
+    setNativeValues(form, values, 'login');
+    fireEvent.submit(form);
+    await waitFor(() => expect(mocks.login).toHaveBeenCalledOnce());
+
+    fireEvent.click(screen.getByRole('link', { name: 'Зарегистрироваться' }));
+    const submit = screen.getByTestId('auth-register-submit');
+    const registerForm = submit.closest('form');
+    if (!registerForm) {
+      throw new Error('Register form is missing');
+    }
+    expect(submit.hasAttribute('disabled')).toBe(true);
+    setNativeValues(registerForm, values, 'register');
+    fireEvent.submit(registerForm);
+    expect(mocks.register).not.toHaveBeenCalled();
+
+    act(() => rejectLogin(new Error('offline')));
+    await waitFor(() => expect(submit.hasAttribute('disabled')).toBe(false));
+    setNativeValues(registerForm, values, 'register');
+    fireEvent.submit(registerForm);
+    await waitFor(() => expect(mocks.register).toHaveBeenCalledWith(values));
+    await waitFor(() => expect(mocks.setUser).toHaveBeenCalledOnce());
+  });
+
+  it('ignores a completed submission after another tab installs a different account', async () => {
+    const identity = makeIdentity();
+    let finishLogin!: (user: typeof identity) => void;
+    mocks.login.mockImplementation(() => new Promise((resolve) => {
+      finishLogin = resolve;
+    }));
+    const form = renderForm('login');
+    setNativeValues(form, { name: 'Автор', password: 'native-password1', confirmPassword: '' }, 'login');
+    fireEvent.submit(form);
+    await waitFor(() => expect(mocks.login).toHaveBeenCalledOnce());
+
+    const replacement = { ...identity, userPublicId: 'replacement-account' };
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(replacement));
+    act(() => finishLogin(identity));
+
+    await waitFor(() => expect(screen.getByTestId('auth-login-submit').hasAttribute('disabled')).toBe(false));
+    expect(mocks.setUser).not.toHaveBeenCalled();
+    expect(localStorage.getItem(USER_STORAGE_KEY)).toBe(JSON.stringify(replacement));
+  });
+
   it.each(['login', 'register'] as const)('submits %s values entered without React change events', async (mode) => {
     const values = { name: 'Автор', password: 'native-password1', confirmPassword: mode === 'register' ? 'native-password1' : '' };
     const form = renderForm(mode);

@@ -37,10 +37,10 @@ export function createApiClient({ retryCount = 0, staleTime = 0, sessionScoped =
 }
 
 function readRequestSession(): RequestSession {
+  const auth = useGlobalContext.getState().auth;
   try {
     const stored = localStorage.getItem(USER_STORAGE_KEY);
     const user: unknown = stored ? JSON.parse(stored) : null;
-    const auth = useGlobalContext.getState().auth;
     if (user && typeof user === 'object' &&
       'jwtToken' in user && typeof user.jwtToken === 'string' &&
       'refreshToken' in user && typeof user.refreshToken === 'string' && user.refreshToken.trim() &&
@@ -55,10 +55,14 @@ function readRequestSession(): RequestSession {
       };
     }
   } catch {
-    useGlobalContext.getState().auth.logout();
+    if (auth.isAuthenticated) {
+      auth.logout();
+    }
     throw createUnauthenticatedError();
   }
-  useGlobalContext.getState().auth.logout();
+  if (auth.isAuthenticated) {
+    auth.logout();
+  }
   throw createUnauthenticatedError();
 }
 
@@ -124,7 +128,11 @@ export function createQueryFnWithRefresh({ invalidateSessionOnRepeated401 = true
     const expiry = getJwtExpiry(identity.jwtToken);
     if (expiry === null || Date.now() >= expiry) {
       await refreshRequestSession(identity);
-      identity = readRequestSession();
+      const refreshed = readRequestSession();
+      if (refreshed.userPublicId !== identity.userPublicId) {
+        throw createUnauthenticatedError();
+      }
+      identity = refreshed;
     }
     requestConfig.sessionIdentity = identity;
     return requestConfig;

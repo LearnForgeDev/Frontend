@@ -10,7 +10,6 @@ export function useChatMessages(params: ChatHubParams) {
   const { type, schoolPublicId, threadId } = params;
   const { connection, status } = useChatHubConnection(params);
   const queryClient = useQueryClient();
-  const userName = useGlobalContext(state => state.auth.user?.userName);
   const userPublicId = useGlobalContext(state => state.auth.user?.userPublicId);
   const queryKey = ['chat-messages', schoolPublicId, type, threadId, userPublicId];
   const history = useQuery({
@@ -19,7 +18,7 @@ export function useChatMessages(params: ChatHubParams) {
       const messages: ApiHistoryItem[] = await (type === 'branch'
         ? chatEndpoints.getBranchHistory(schoolPublicId, threadId)
         : chatEndpoints.getDirectHistory(schoolPublicId, threadId));
-      return mapChatHistory(messages, schoolPublicId, userPublicId, userName);
+      return mapChatHistory(messages, schoolPublicId, userPublicId);
     },
     enabled: Boolean(schoolPublicId && threadId),
   });

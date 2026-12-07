@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authEndpoints } from '@/Endpoints';
 import { normalizeRestoredSession } from '@/Endpoints/auth/utils';
 import { useUser } from '@/Services/Auth/hooks/useUser';
 import { useToast } from '@/Storage/useToastStore';
+import { readStoredSessionOwner } from '@/Storage/useGlobalContext/useGlobalContext.utils';
 import { getAuthErrorMessage } from '../../contexts/AuthFlowContext.utils';
 import { AUTH_ERROR_MESSAGES } from '../../contexts/AuthFlowContext.const';
 import { getAuthPath, getRedirectPath } from '../../Pages/AuthLayout/AuthLayout.utils';
 import { AUTH_RETURN_PARAM } from '../../Pages/AuthLayout/AuthLayout.const';
 import { validateAuthForm } from '../../validation/auth.validation';
 import { storePasswordCredential } from '../../auth.credentials';
-import { INITIAL_AUTH_FORM } from './useAuthForm.const';
+import { AUTH_FORM_MUTATION_KEY, INITIAL_AUTH_FORM } from './useAuthForm.const';
 import type { AuthFormState, AuthMode } from './useAuthForm.type';
 
 function readTextField(value: FormDataEntryValue | null): string {
@@ -28,9 +29,13 @@ export function useAuthForm() {
   const { setUser } = useUser();
   const { error: showErrorToast } = useToast();
   const redirectPath = getRedirectPath({ fromLocation: searchParams.get(AUTH_RETURN_PARAM) });
+  const client = useQueryClient();
+  const mutationFilters = { mutationKey: AUTH_FORM_MUTATION_KEY, exact: true };
+  const isPending = useIsMutating(mutationFilters) > 0;
   const mutation = useMutation({
+    mutationKey: AUTH_FORM_MUTATION_KEY,
     networkMode: 'always',
-    mutationFn: async (values: AuthFormState) => {
+    mutationFn: async ({ values }: { values: AuthFormState; sessionOwner: string | null }) => {
       const result = await authEndpoints[mode](values);
       const identity = normalizeRestoredSession(result);
       if (!identity) {
@@ -38,7 +43,10 @@ export function useAuthForm() {
       }
       return identity;
     },
-    onSuccess: (identity, values) => {
+    onSuccess: (identity, { values, sessionOwner }) => {
+      if (readStoredSessionOwner() !== sessionOwner) {
+        return;
+      }
       storePasswordCredential(values);
       setUser(identity);
       navigate(redirectPath, { replace: true });
@@ -47,7 +55,7 @@ export function useAuthForm() {
   });
 
   const setField = (field: keyof AuthFormState, value: string) => {
-    if (mutation.isPending) {
+    if (isPending) {
       return;
     }
     setForm((previous) => ({ ...previous, [field]: value }));
@@ -56,7 +64,7 @@ export function useAuthForm() {
   };
 
   const submitForm = (element: HTMLFormElement) => {
-    if (mutation.isPending) {
+    if (client.isMutating(mutationFilters) > 0) {
       return;
     }
     const data = new FormData(element);
@@ -69,7 +77,7 @@ export function useAuthForm() {
     const error = validateAuthForm(mode, submittedForm);
     setValidationError(error);
     if (!error) {
-      mutation.mutate(submittedForm);
+      mutation.mutate({ values: submittedForm, sessionOwner: readStoredSessionOwner() });
     }
   };
 
@@ -83,7 +91,7 @@ export function useAuthForm() {
     setField,
     handleSubmit,
     submitForm,
-    isLoading: mutation.isPending,
+    isLoading: isPending,
     error: validationError ?? (mutation.error ? getAuthErrorMessage(mutation.error, mode) : null),
     alternatePath: getAuthPath(mode === 'login' ? 'register' : 'login', redirectPath),
   };
