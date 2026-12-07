@@ -137,6 +137,7 @@ test('INV-01 INV-07: Управление приглашениями откры�
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await login(page);
   await page.goto(`/app/schools/${SCHOOL_ID}/students`);
+  await page.getByRole('tab', { name: 'Приглашения' }).click();
   await expect(page.getByRole('heading', { name: 'Приглашения', exact: true })).toBeVisible();
   const existing = await page.request.get(invitesUrl);
   expect(existing.ok()).toBe(true);
@@ -160,7 +161,7 @@ test('INV-01 INV-07: Управление приглашениями откры�
   const created = (await updated.json() as Array<{ id: number }>).filter(invite => !existingIds.has(invite.id));
   expect(created).toHaveLength(1);
   try {
-    await expect(page.getByTestId(`invite-${created[0].id}`).getByText('Использовано 0 из 5', { exact: true })).toBeVisible();
+    await expect(page.getByTestId(`invite-${created[0].id}`).getByText('0 из 5', { exact: true })).toBeVisible();
     await test.info().attach('Управление приглашениями', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
   } finally {
     expect((await page.request.delete(`${invitesUrl}/${created[0].id}`)).ok()).toBe(true);

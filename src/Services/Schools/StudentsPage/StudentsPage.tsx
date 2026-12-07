@@ -28,7 +28,7 @@ export default function StudentsPage() {
     <Tabs value={view} onChange={(_, value: string) => setView(value)} aria-label="Ученики и приглашения">
       <Tab value="students" label="Все ученики" /><Tab value="invites" label="Приглашения" />
     </Tabs>
-    {view === 'invites' ? <InviteList schoolPublicId={schoolPublicId ?? ''} /> : <>
+    {view === 'invites' ? <InviteList key={schoolPublicId} schoolPublicId={schoolPublicId ?? ''} /> : <>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
         <TextField size="small" label="Найти ученика" type="search" inputRef={searchInput} value={search}
           onChange={event => setSearch(event.target.value)} />
