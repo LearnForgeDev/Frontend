@@ -25,7 +25,9 @@ selected groups. Saving student selections preserves other valid user assignment
 Removing the last student never implicitly opens the course to the whole school.
 
 Source lessons, schedule events and homework keep their independent access rules.
-Adding a block does not broaden source permissions. The homework picker lists
+Adding a block does not broaden source permissions. Article documents appear as
+articles in the course editor. The file picker excludes linked article documents,
+objects in lesson storage and legacy `lesson::` filenames. The homework picker lists
 accessible assignments with an active published version, including an older active
 version while a replacement is queued. Removing a block or deleting a course never
 deletes the source resource.
@@ -78,6 +80,10 @@ Unknown or malformed item types remain visible and retain their original payload
 when other parts of the course change. They are not converted into lesson blocks.
 
 ## Saving and failures
+
+Closing a changed course form opens a confirmation dialog. Continuing, pressing
+Escape or clicking the confirmation backdrop keeps the draft open. Discarding closes
+the editor, and an unchanged form closes immediately. Closing is disabled while saving.
 
 Saves span metadata, item and audience operations. New courses stay restricted to
 the author until their program is saved. Existing audience reductions happen before
