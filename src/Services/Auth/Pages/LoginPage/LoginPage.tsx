@@ -2,6 +2,7 @@ import { createElement, useCallback, useMemo, type KeyboardEvent, type MouseEven
 import { Alert, Box, Link as MuiLink, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 
+import { AlternateSignIn } from '@/Services/AccountSecurity/components/AlternateSignIn/AlternateSignIn';
 import { useAuthFlow } from '../../hooks/useAuthFlow';
 import { getLoginSteps } from '../../AuthSteps';
 import * as S from './LoginPage.styles';
@@ -33,6 +34,7 @@ export default function LoginPage() {
   const currentStep = loginSteps[0];
 
   return (
+    <>
     <Box
       component="form"
       method="post"
@@ -80,5 +82,7 @@ export default function LoginPage() {
         </MuiLink>
       </Typography>
     </Box>
+    <AlternateSignIn mode="login" disabled={isLoading} />
+    </>
   );
 }

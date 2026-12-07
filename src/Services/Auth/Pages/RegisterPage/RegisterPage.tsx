@@ -2,6 +2,7 @@ import { Alert, Box, Link as MuiLink, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { createElement, useMemo } from 'react';
 
+import { AlternateSignIn } from '@/Services/AccountSecurity/components/AlternateSignIn/AlternateSignIn';
 import * as S from './RegisterPage.styles';
 
 import { getRegisterSteps } from '../../AuthSteps';
@@ -45,6 +46,7 @@ export default function RegisterPage() {
   const visibleComponents = currentStep?.components ?? [];
 
   return (
+    <>
     <Box component="form" method="post" onSubmit={handleSubmit} noValidate sx={S.formContainer}>
       <Typography variant="h5" component="h1" align="center" sx={S.title}>
         {currentStep?.title ?? "Регистрация"}
@@ -79,5 +81,7 @@ export default function RegisterPage() {
         </MuiLink>
       </Typography>
     </Box>
+    <AlternateSignIn mode="register" disabled={isLoading} />
+    </>
   );
 }
