@@ -3,7 +3,6 @@ import type { CourseTab } from '../../Courses.type';
 
 export const MANAGER_COURSE_TABS: PillChoice<CourseTab>[] = [
   { label: 'Программа', value: 'lessons' },
-  { label: 'Ученики', value: 'students' },
   { label: 'Прогресс', value: 'progress' },
 ];
 export const STUDENT_COURSE_TABS: PillChoice<CourseTab>[] = [

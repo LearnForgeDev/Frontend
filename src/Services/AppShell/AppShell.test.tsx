@@ -1,14 +1,25 @@
 import WorkspaceFrame from './components/WorkspaceFrame/WorkspaceFrame';
 import { useHeader } from './hooks/useHeader';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
+import SchoolAccessGuard from '@/Router/SchoolAccessGuard';
+import CoursePage from '@/Services/Courses/CoursePage';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import AppShell from './AppShell';
 
-const mocks = vi.hoisted(() => ({ schools: vi.fn() }));
+const mocks = vi.hoisted(() => ({ schools: vi.fn(), course: vi.fn(), createLink: vi.fn(), resolveLink: vi.fn() }));
 vi.mock('@/Services/Schools/hooks/useMySchools', () => ({ useMySchools: mocks.schools }));
+vi.mock('@/Services/Courses/hooks/useCoursePage', () => ({ useCoursePage: mocks.course }));
+vi.mock('@/Services/Courses/components/CourseEditorModal/CourseEditorModal', () => ({ default: () => null }));
+vi.mock('@/Endpoints/SchoolLinks/schoolLinks', () => ({
+  createSchoolLink: mocks.createLink,
+  resolveSchoolLink: mocks.resolveLink,
+}));
+vi.mock('@/Services/Chat/components/ChatWidget/ChatWidget', () => ({ default: () => null }));
 
 const school: UserSchoolInfo = { schoolPublicId: 'school', schoolName: 'Тестовая школа', roles: ['Teacher'] };
 
@@ -55,6 +66,65 @@ describe('App navigation', () => {
     expect(within(header).getByRole('button', { name: 'Изменить' })).toBeTruthy();
     page.rerender(<WorkspaceFrame><p>Загрузка</p></WorkspaceFrame>);
     expect(screen.queryByRole('banner')).toBeNull();
+  });
+
+  it('keeps the sidebar and header visible while opening a course', async () => {
+    const link = { id: 'opaque', schoolPublicId: school.schoolPublicId, target: 'course/course' };
+    const client = new QueryClient();
+    let finishLink: () => void = () => undefined;
+    let finishLoading: () => void = () => undefined;
+    mocks.createLink.mockReturnValue(new Promise(resolve => {
+      finishLink = () => resolve(link);
+    }));
+    mocks.resolveLink.mockResolvedValue(link);
+    mocks.course.mockReturnValue({
+      course: { title: 'Алгебра', canManage: true, itemCount: 0, items: [] },
+      query: {},
+      tab: 'lessons',
+      audienceQuery: {},
+      progress: {},
+    });
+    const LazyCourse = lazy(() => new Promise(resolve => {
+      finishLoading = () => resolve({ default: CoursePage });
+    }));
+    useGlobalContext.getState().auth.setActiveSchoolPublicId(school.schoolPublicId);
+    function Catalogue() {
+      useHeader({ title: 'Курсы', actions: <button>Создать курс</button> });
+      return <Link to="/app/courses/course">Открыть алгебру</Link>;
+    }
+
+    const page = render(<QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/app/courses']} useTransitions={false}>
+        <CurrentPath />
+        <Suspense fallback={<p>Загрузка приложения</p>}><Routes>
+          <Route path="/app" element={<AppShell />}>
+            <Route element={<SchoolAccessGuard />}>
+              <Route path="courses" element={<Catalogue />} />
+              <Route path="courses/:coursePublicId" element={<LazyCourse />} />
+            </Route>
+          </Route>
+        </Routes></Suspense>
+      </MemoryRouter>
+    </QueryClientProvider>);
+    const sidebar = screen.getByRole('complementary');
+    const header = screen.getByRole('banner');
+    fireEvent.click(screen.getByRole('link', { name: 'Открыть алгебру' }));
+    expect(await within(screen.getByRole('main')).findByRole('status')).toBeTruthy();
+    expect(screen.getByRole('banner')).toBe(header);
+    expect(within(header).queryByRole('button', { name: 'Создать курс' })).toBeNull();
+    await act(async () => finishLink());
+    await within(screen.getByRole('main')).findByText('Загрузка раздела…');
+    await waitFor(() => expect(screen.getByTestId('current-path').textContent).toBe('/app/courses/course?share=opaque'));
+    expect(screen.getByRole('complementary')).toBe(sidebar);
+    expect(screen.getByRole('banner')).toBe(header);
+    expect(within(header).getByRole('heading', { name: 'Курсы' })).toBeTruthy();
+    await act(async () => finishLoading());
+    expect(await within(header).findByRole('heading', { name: 'Алгебра' })).toBeTruthy();
+    expect(within(header).getByRole('button', { name: 'Настройки' })).toBeTruthy();
+    const courseTabs = within(screen.getByRole('group', { name: 'Раздел курса' }));
+    expect(courseTabs.getAllByRole('button').map(button => button.textContent)).toEqual(['Программа', 'Прогресс']);
+    page.unmount();
+    client.clear();
   });
 
   it('keeps named navigation and school selection available after collapsing', async () => {

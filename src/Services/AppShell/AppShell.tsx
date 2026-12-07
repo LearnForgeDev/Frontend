@@ -26,6 +26,7 @@ export default function AppShell() {
   const activeItem = navigationItems.find((item) => (
     location.pathname === `/app/${item.path}` || location.pathname.startsWith(`/app/${item.path}/`)
   ));
+  const fallbackHeader = activeItem?.id === 'courses' ? { title: activeItem.label, padded: true } : undefined;
 
   const handleSelectNavigation = (item: AppNavigationItem) => {
     if (schoolPublicId) {
@@ -75,7 +76,7 @@ export default function AppShell() {
       </Box>
 
       <Box sx={S.mainSx}>
-        <WorkspaceFrame><Outlet /></WorkspaceFrame>
+        <WorkspaceFrame fallbackHeader={fallbackHeader}><Outlet /></WorkspaceFrame>
       </Box>
 
       <MobileNavigation

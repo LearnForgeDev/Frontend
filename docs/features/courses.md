@@ -2,7 +2,10 @@
 
 ## Status and scope
 
-The course catalogue uses the shared workspace padding for its search and course list.
+The course catalogue and detail use the shared responsive workspace padding.
+The article reader keeps its own content spacing. During in-app course navigation,
+the workspace shows the Courses heading while the screen loads or the app checks
+its shared link. The course title and actions appear when available.
 
 Courses provide a flat ordered path of article, file, scheduled-class and homework
 blocks. Teachers select existing resources, customize each block title/description,
@@ -21,8 +24,10 @@ Changing account or school clears the active course scope and rejects late respo
 
 The backend-provided `canManage` capability governs editing. The frontend does
 not infer that capability from course authorship or replace backend authorization. Course audience can be school-wide, selected students or
-selected groups. Saving student selections preserves other valid user assignments.
-Removing the last student never implicitly opens the course to the whole school.
+selected groups. Managers edit the audience in course settings and see individual
+completion and approvals in Progress. Saving student selections preserves other
+valid user assignments. Removing the last student never implicitly opens the course
+to the whole school.
 
 Source lessons, schedule events and homework keep their independent access rules.
 Adding a block does not broaden source permissions. The homework picker lists

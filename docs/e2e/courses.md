@@ -22,12 +22,12 @@ groups and published articles. Basic fixtures alone do not prove all these contr
 | --- | --- | --- | --- |
 | COURSE-05 | P0 | Edit metadata and reload catalogue/detail. | Changes persist without changing course identity. |
 | COURSE-06 | P0 | Add/remove/reorder typed items and reload. | Program order matches without duplicates; source resources remain in the school. |
-| COURSE-07 | P0 | Test school-wide, selected-student and group access independently. | Authorized learners can read; unassigned users cannot; roster explains access source. |
+| COURSE-07 | P0 | Test school-wide, selected-student and group access independently. | Authorized learners can read; unassigned users cannot; course settings retain the selected audience. |
 | COURSE-08 | P0 | Revoke user/group access after warming their state. | Subsequent confirmed denial hides protected course and progress data. |
 | COURSE-09 | P0 | Open a program article as learner and return. | Correct published content is read-only and return reaches the same course. |
 | COURSE-10 | P1 | Request absent/out-of-program articles, unavailable courses and failed content reads. | No foreign document appears; retry rereads the intended resource. |
 | COURSE-11 | P0 | Satisfy configured completion rules and reload in two learner accounts; attempt a learner manual-status bypass. | Progress persists independently with correct totals; automatic/teacher rules cannot be bypassed. |
-| COURSE-12 | P1 | Compare manager roster and learner progress; test no items/no students. | Counts match the backend, zero totals are safe and learners cannot read another learner's roster. |
+| COURSE-12 | P1 | Compare the manager's Progress and learner's My Progress; test no blocks and no learners. | Counts match the backend, zero totals are safe and learners cannot read another learner's roster. |
 | COURSE-13 | P0 | Cancel deletion, then confirm. | Cancel preserves the course; confirmed deletion returns to catalogue without deleting source resources. |
 | COURSE-14 | P1 | Fail metadata, roster, progress reads and a progress write. | Unknown progress is not confirmed zero; failed writes do not appear persisted; retry is useful. |
 | COURSE-15 | P1 | Fail a later save stage after creation; separately lose the creation response. | A known course identity is reused; an uncertain creation does not automatically create a duplicate. |
