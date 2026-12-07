@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, type ComponentProps } from 'react';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthRole } from '@/Assets/Types/commonTypes';
@@ -16,6 +16,10 @@ const invite: SchoolInvite = {
   uses: [{ userPublicId: 'student', userName: 'Вступивший ученик', joinedAt: new Date(now).toISOString() }],
 };
 const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
+function inviteTable(props: ComponentProps<typeof InviteListItem>) {
+  return createElement('table', null, createElement(InviteListItem, props));
+}
 
 function submitInvite() {
   const form = document.querySelector('form');
@@ -51,19 +55,29 @@ describe('Invitation lifecycle controls', () => {
     expect(getInviteUrl('a+/&b')).toBe(`${window.location.origin}/onboarding?invite=a%2B%2F%26b`);
   });
 
-  it('rejects a limit below consumed uses and preserves edits until a valid save', () => {
-    const onSave = vi.fn();
-    render(createElement(InviteListItem, { invite, pending: false, onSave, onDelete: vi.fn(), onRotate: vi.fn() }));
+  it('keeps invalid edits, resets canceled edits, and closes after a successful save', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(inviteTable({ invite, pending: false, onSave, onDelete: vi.fn(), onRotate: vi.fn() }));
+    expect(screen.queryByRole('spinbutton', { name: /^Лимит использований/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Вступившие: 1' }));
+    expect(screen.queryByRole('spinbutton', { name: /^Лимит использований/ })).toBeNull();
+    fireEvent.click(screen.getByTestId('invite-edit'));
     fireEvent.change(screen.getByLabelText(/^Лимит использований/), { target: { value: '1' } });
     submitInvite();
     expect(onSave).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledOnce();
     expect(screen.getByLabelText(/^Лимит использований/)).toHaveProperty('value', '1');
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    expect(screen.queryByRole('spinbutton', { name: /^Лимит использований/ })).toBeNull();
+    expect(screen.getByText('Вступивший ученик')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('invite-edit'));
+    expect(screen.getByLabelText(/^Лимит использований/)).toHaveProperty('value', '5');
     const expiry = new Date(now + 7_200_000).toISOString();
     fireEvent.change(screen.getByLabelText(/^Лимит использований/), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText(/^Действует до/), { target: { value: toLocalDateTime(expiry) } });
     submitInvite();
     expect(onSave).toHaveBeenCalledWith({ maxUses: 3, expiresAt: expiry });
+    await waitFor(() => expect(screen.queryByRole('spinbutton', { name: /^Лимит использований/ })).toBeNull());
     expect(screen.getByText('Вступивший ученик')).toBeTruthy();
     expect(screen.getByText('История доступна для новых вступлений.')).toBeTruthy();
   });
@@ -71,7 +85,8 @@ describe('Invitation lifecycle controls', () => {
   it('requires confirmation for rotation and revocation and allows canceling either', async () => {
     const onDelete = vi.fn();
     const onRotate = vi.fn();
-    render(createElement(InviteListItem, { invite, pending: false, onSave: vi.fn(), onDelete, onRotate }));
+    render(inviteTable({ invite, pending: false, onSave: vi.fn().mockResolvedValue(undefined), onDelete, onRotate }));
+    fireEvent.click(screen.getByTestId('invite-edit'));
     fireEvent.click(screen.getByTestId('invite-revoke'));
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(screen.getByTestId('invite-action-cancel'));
@@ -88,12 +103,18 @@ describe('Invitation lifecycle controls', () => {
   });
 
   it('disables pending writes and removes editors from revoked invitations', () => {
-    const props = { invite, pending: true, onSave: vi.fn(), onDelete: vi.fn(), onRotate: vi.fn() };
-    const view = render(createElement(InviteListItem, props));
-    expect(screen.getByTestId('invite-save')).toHaveProperty('disabled', true);
+    const props = { invite, pending: false, onSave: vi.fn().mockResolvedValue(undefined), onDelete: vi.fn(), onRotate: vi.fn() };
+    const view = render(inviteTable(props));
+    fireEvent.click(screen.getByTestId('invite-edit'));
+    view.rerender(inviteTable({ ...props, pending: true }));
+    expect(screen.getByTestId('invite-save').getAttribute('aria-disabled')).toBe('true');
+    submitInvite();
+    expect(props.onSave).not.toHaveBeenCalled();
     expect(screen.getByTestId('invite-revoke')).toHaveProperty('disabled', true);
-    view.rerender(createElement(InviteListItem, { ...props, invite: { ...invite, revokedAt: new Date(now).toISOString(), uses: [], usedCount: 0 } }));
+    view.rerender(inviteTable({ ...props, invite: { ...invite, revokedAt: new Date(now).toISOString(), uses: [], usedCount: 0 } }));
+    expect(screen.queryByTestId('invite-edit')).toBeNull();
     expect(screen.queryByTestId('invite-save')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Вступившие: 0' }));
     expect(screen.getByText('Пока никто не вступил')).toBeTruthy();
   });
 

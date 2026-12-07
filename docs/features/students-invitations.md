@@ -39,6 +39,13 @@ below uses already consumed and an expiration within the configured future windo
 Rotation replaces the link; revocation invalidates it. Successful writes refresh
 the school-scoped invitation list.
 
+The invitations tab compares role, status, usage, expiry and joined users in a
+table. Narrow layouts stack the same fields within each row. Joining history
+opens independently and stays available for revoked links. Edits open inline for
+non-revoked invitations. Cancelling discards the draft, a failed save keeps the
+form open with its values, and a confirmed save closes it. Rotation and
+revocation require confirmation. After rotation the new link is available to copy.
+
 ## Data and dependencies
 
 The backend owns invitation validity, role authorization and atomic consumption.
