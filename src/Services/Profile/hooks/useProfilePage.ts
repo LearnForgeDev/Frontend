@@ -4,6 +4,7 @@ import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useLogout } from '@/Services/Auth/hooks/useLogout/useLogout';
 import { useSchoolSelection } from '@/Services/Schools/hooks/useSchoolSelection';
 import { getSchoolCapabilities } from '@/Services/AppShell/utils/getSchoolCapabilities';
+import { useServiceAccess } from '@/Services/Payments/hooks/usePayments';
 import { useScheduleEvents } from '@/Services/Scheduling/hooks/useScheduleEvents/useScheduleEvents';
 import { formatEventFullDateTime } from '@/Services/Scheduling/utils/time.utils';
 import { formatSchoolRoles, getClosestEvent } from '../ProfilePage.utils';
@@ -16,8 +17,11 @@ export function useProfilePage() {
   const user = useGlobalContext((state) => state.auth.user);
   const logout = useLogout();
   const { school: activeSchool, schoolsQuery, rememberCurrentSchool } = useSchoolSelection();
-  const schedule = useScheduleEvents(activeSchool?.schoolPublicId ?? '');
-  const canCreateLesson = getSchoolCapabilities(activeSchool?.roles ?? []).canTeach;
+  const schoolPublicId = activeSchool?.schoolPublicId ?? '';
+  const hasPaid = useServiceAccess(schoolPublicId);
+  const hasSchedule = hasPaid('schedule');
+  const schedule = useScheduleEvents(hasSchedule ? schoolPublicId : '');
+  const canCreateLesson = hasSchedule && getSchoolCapabilities(activeSchool?.roles ?? []).canTeach;
   const [isCreateLessonOpen, setCreateLessonOpen] = useState(false);
   const closestEvent = activeSchool ? getClosestEvent(schedule.events) : null;
 
@@ -46,6 +50,7 @@ export function useProfilePage() {
     logout,
     schoolsQuery,
     schedule,
+    hasSchedule,
     schoolItems,
     lessonItems,
     canCreateLesson,

@@ -30,7 +30,8 @@ The route is outside a school URL. It selects the available stored active school
 otherwise the first teaching membership, otherwise the first membership. The schedule
 query and event link both use that confirmed school. Opening the event records
 that selection before navigating into the calendar. With no memberships, no schedule
-request or event-creation action is available.
+request or event-creation action is available. [Mock payment builds](payments.md)
+also require a Schedule receipt for the school.
 
 The school-card action opens onboarding. Teachers and owners in the selected school
 can open the existing scheduling form. Opening it installs that school as the active

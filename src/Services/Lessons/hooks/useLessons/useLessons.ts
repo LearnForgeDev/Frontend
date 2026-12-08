@@ -6,7 +6,7 @@ import type { UseLessonsReturn } from '@/Services/Lessons/hooks/useLessons/useLe
 import type { Lesson } from '@/Services/Lessons/components/FileManager/FileManager.type';
 import type { AppError } from '@/Endpoints';
 
-export function useLessons(): UseLessonsReturn {
+export function useLessons(enabled = true): UseLessonsReturn {
   const schoolPublicId = useSchoolId();
 
   if (!schoolPublicId) {
@@ -24,6 +24,7 @@ export function useLessons(): UseLessonsReturn {
   } = useQuery<Lesson[], AppError>({
     queryKey: ['lessons', schoolPublicId],
     queryFn: () => lessonsEndpoints.getLessons(schoolPublicId),
+    enabled,
     staleTime: 2 * 60 * 1000, // 2 minutes
   });
 

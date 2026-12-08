@@ -1,3 +1,4 @@
+import { useServiceAccess } from '@/Services/Payments/hooks/usePayments';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useTodayClock } from '../useTodayClock/useTodayClock';
 import { useNavigate } from 'react-router-dom';
@@ -19,14 +20,18 @@ export const useTodayPage = () => {
   const schoolPublicId = useSchoolId();
   const userName = useGlobalContext((state) => state.auth.user?.userName);
   const { data: schools } = useSchools();
-  const schedule = useScheduleEvents();
+  const hasPaid = useServiceAccess(schoolPublicId);
+  const hasSchedule = hasPaid('schedule');
+  const hasLessons = hasPaid('lessons');
+  const schedule = useScheduleEvents(hasSchedule ? schoolPublicId : '');
   const now = useTodayClock(schedule.events);
-  const lessonsQuery = useLessons();
+  const lessonsQuery = useLessons(hasLessons);
   const currentSchool = schools?.find(
     (school) => school.schoolPublicId === schoolPublicId,
   );
   const { canTeach, canManageSchool } = getSchoolCapabilities(currentSchool?.roles ?? []);
-  const studentsQuery = useStudents(schoolPublicId, canManageSchool);
+  const showSchoolSummary = canManageSchool && hasPaid('students');
+  const studentsQuery = useStudents(schoolPublicId, showSchoolSummary);
 
   const { handleCreateLesson, isCreating } = useCreateLessonFlow({
     onSuccess: (lessonId, title) => {
@@ -41,7 +46,9 @@ export const useTodayPage = () => {
     userName,
     dateLabel: formatTodayDate(now),
     canTeach,
-    canManageSchool,
+    hasSchedule,
+    hasLessons,
+    showSchoolSummary,
     studentCount: studentsQuery.data?.length ?? 0,
     isSchoolSummaryLoading: studentsQuery.isLoading,
     isSchoolSummaryError: studentsQuery.isError,

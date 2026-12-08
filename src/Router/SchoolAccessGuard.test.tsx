@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -32,7 +32,10 @@ function visit(path: string) {
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><Location /><Routes>
     <Route path="/app/schools/:schoolPublicId/*" element={<LegacySchoolRedirect />} />
     <Route path="/app/schools" element={<div>Школы</div>} />
-    <Route element={<SchoolAccessGuard />}><Route path="/app/lessons/:lessonId" element={<Detail />} /><Route path="/app/chats" element={<div>Диалог</div>} /></Route>
+    <Route element={<SchoolAccessGuard />}>
+      <Route path="/app/lessons/:lessonId" element={<Detail />} />
+      <Route path="/app/chats" element={<div>Диалог</div>} />
+    </Route>
   </Routes></MemoryRouter></QueryClientProvider>);
 }
 
@@ -46,6 +49,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   clients.forEach(client => client.clear());
   clients.clear();
   useGlobalContext.getState().auth.logout();
@@ -120,4 +124,59 @@ it('keeps an open detail in its school when another tab switches and the session
   expect(screen.getByText('second / 7')).toBe(detail);
   expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe('second');
   expect(localStorage.getItem(key)).toBe('first');
+});
+
+it.each(['Student', 'Teacher', 'Owner'])('keeps chat accessible without a demo receipt for %s by default', async role => {
+  mocks.schools.mockReturnValue({ data: [{ ...memberships[1], roles: [role] }] });
+  visit('/app/chats');
+  expect(await screen.findByText('Диалог')).toBeTruthy();
+  expect(screen.queryByText('Требуется оплата')).toBeNull();
+});
+
+it('unlocks only the purchased service in the verified school and remembers it after remounting', async () => {
+  vi.stubEnv('NEXT_PUBLIC_MOCK_PAYMENTS', 'true');
+  mocks.schools.mockReturnValue({ data: [{ ...memberships[1], roles: ['Owner'] }, memberships[0]] });
+  visit('/app/lessons/7?share=opaque');
+  const checkout = await screen.findByRole('button', { name: 'Тестовая оплата: Статьи' });
+  expect(screen.queryByText('second / 7')).toBeNull();
+  fireEvent.click(checkout);
+  expect(await screen.findByText('second / 7')).toBeTruthy();
+
+  cleanup();
+  visit('/app/lessons/7?share=opaque');
+  expect(await screen.findByText('second / 7')).toBeTruthy();
+
+  cleanup();
+  visit('/app/chats');
+  expect(await screen.findByText('Требуется оплата')).toBeTruthy();
+  expect(screen.queryByText('Диалог')).toBeNull();
+
+  cleanup();
+  useGlobalContext.getState().auth.setActiveSchoolPublicId('first');
+  visit('/app/lessons/7');
+  expect(await screen.findByText('Оплачивать сервисы может владелец школы.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Тестовая оплата: Статьи' })).toBeNull();
+  expect(screen.queryByText('first / 7')).toBeNull();
+  expect(mocks.issue).not.toHaveBeenCalled();
+});
+
+it('keeps the service locked if saving the mock receipt fails', async () => {
+  vi.stubEnv('NEXT_PUBLIC_MOCK_PAYMENTS', 'true');
+  mocks.schools.mockReturnValue({ data: [{ ...memberships[1], roles: ['Owner'] }] });
+  visit('/app/chats');
+  const checkout = await screen.findByRole('button', { name: 'Тестовая оплата: Чаты' });
+  const storage = localStorage;
+  vi.stubGlobal('localStorage', {
+    getItem: storage.getItem.bind(storage),
+    setItem: () => { throw new Error('Storage unavailable'); },
+  });
+  try {
+    fireEvent.click(checkout);
+    expect((await screen.findByRole('alert')).textContent).toContain('Не удалось сохранить оплату');
+    expect(screen.queryByText('Диалог')).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  fireEvent.click(checkout);
+  expect(await screen.findByText('Диалог')).toBeTruthy();
 });

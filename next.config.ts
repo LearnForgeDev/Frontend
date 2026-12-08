@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   experimental: { caseSensitiveRoutes: true },
   images: { disableStaticImages: true },
   env: {
+    NEXT_PUBLIC_MOCK_PAYMENTS: process.env.NEXT_PUBLIC_MOCK_PAYMENTS ?? 'false',
     NEXT_PUBLIC_SERVER_LINK: process.env.NEXT_PUBLIC_SERVER_LINK ?? process.env.VITE_SERVER_LINK ?? '',
     NEXT_PUBLIC_PRODUCTION_SERVER_LINK: process.env.NEXT_PUBLIC_PRODUCTION_SERVER_LINK ?? process.env.VITE_PRODUCTION_SERVER_LINK ?? '',
     NEXT_PUBLIC_DEV_SERVER_LINK: process.env.NEXT_PUBLIC_DEV_SERVER_LINK ?? process.env.VITE_DEV_SERVER_LINK ?? '',

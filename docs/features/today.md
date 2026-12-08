@@ -14,6 +14,8 @@ article catalogue. Scheduled teaching sessions still use `занятия`.
 The page combines current memberships, schedule and lessons. Teaching shortcuts
 depend on school capabilities. The owner summary requests students only when school
 management is available. The loaded count links to the current school's student roster.
+In [mock payment builds](payments.md), each widget and shortcut additionally
+requires the matching Schedule, Articles or Students receipt.
 The upcoming event's calendar action navigates to the schedule's event link.
 Creating a lesson uses the existing lesson-creation flow and opens that editor.
 
