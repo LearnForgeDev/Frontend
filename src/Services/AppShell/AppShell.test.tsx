@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import { mockPaymentKey, MOCK_PAYMENT_RECEIPT } from '@/Services/Payments/payments.storage';
 import AppShell from './AppShell';
 
 const mocks = vi.hoisted(() => ({ schools: vi.fn() }));
@@ -27,6 +28,7 @@ function renderShell(path = '/app/today') {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.schools.mockReturnValue({ data: [school] });
+  localStorage.setItem(mockPaymentKey(school.schoolPublicId, 'schedule'), MOCK_PAYMENT_RECEIPT);
   useGlobalContext.getState().auth.setUser({
     userPublicId: 'user', userName: 'Учитель', jwtToken: 'token', refreshToken: 'refresh', exp: 0, userRoles: [],
   });
@@ -109,4 +111,13 @@ describe('App navigation', () => {
     expect(within(screen.getByRole('complementary')).getByRole('button', { name: /Тестовая школа/, hidden: true })).toBeTruthy();
     expect(within(screen.getByRole('navigation', { name: 'Разделы школы' })).getByRole('button', { name: 'Расписание', hidden: true })).toBeTruthy();
   });
+});
+
+it('lists the payment catalogue and leaves unpaid sections out of navigation', () => {
+  localStorage.clear();
+  renderShell();
+  const navigation = within(screen.getByRole('complementary')).getByRole('navigation', { name: 'Разделы школы' });
+  expect(within(navigation).queryByTestId('nav-desktop-schedule')).toBeNull();
+  fireEvent.click(within(navigation).getByTestId('nav-desktop-payments'));
+  expect(screen.getByTestId('current-path').textContent).toBe('/app/payments');
 });

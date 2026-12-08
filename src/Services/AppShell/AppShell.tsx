@@ -3,6 +3,8 @@ import { Box, ButtonBase, Tooltip } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { getPaidService } from '@/Services/Payments/payments.const';
+import { useServiceAccess } from '@/Services/Payments/hooks/usePayments';
 import ProfileButton from '@/Services/Profile/components/ProfileButton/ProfileButton';
 import WorkspaceFrame from './components/WorkspaceFrame/WorkspaceFrame';
 import DesktopNavigation from './components/DesktopNavigation/DesktopNavigation';
@@ -22,7 +24,11 @@ export default function AppShell() {
   const { schoolPublicId, school, capabilities, schoolsQuery, selectSchool } = useCurrentSchool();
   const schools = schoolsQuery.data ?? [];
   const hasSchools = schools.length > 0;
-  const navigationItems = schoolPublicId ? getVisibleNavigationItems(capabilities) : [];
+  const hasPaid = useServiceAccess(schoolPublicId);
+  const navigationItems = schoolPublicId ? getVisibleNavigationItems(capabilities).filter(item => {
+    const service = getPaidService(item.path);
+    return !service || hasPaid(service.id);
+  }) : [];
   const activeItem = navigationItems.find((item) => (
     location.pathname === `/app/${item.path}` || location.pathname.startsWith(`/app/${item.path}/`)
   ));

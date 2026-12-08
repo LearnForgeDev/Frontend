@@ -35,6 +35,10 @@ Failed membership reads provide a retry. The student-management route requires
 `canTeach`. Other domain actions may use narrower backend permissions, such as
 course-specific `canManage`.
 
+[Mock payments](payments.md) hides unpaid services from navigation and gates direct
+links after membership validation. School selection, Today and the payment catalogue
+stay available.
+
 Every workspace page registers its title, optional back action and available page
 actions in the shared header. Back returns to the originating resource or section,
 including the current course step and the mobile conversation list. The header

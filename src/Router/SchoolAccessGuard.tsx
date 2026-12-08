@@ -9,12 +9,16 @@ import { getSchoolCapabilities } from '@/Services/AppShell/utils/getSchoolCapabi
 import { createSchoolLinkQueryKey, schoolLinkQueryKey, schoolLinkTarget, withSchoolLink } from '@/Services/Schools/schools.links';
 import { readStoredSchool } from '@/Services/Schools/schools.storage';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import { PaymentsPageContent } from '@/Services/Payments/PaymentsPage';
+import { getPaidService } from '@/Services/Payments/payments.const';
+import { useServiceAccess } from '@/Services/Payments/hooks/usePayments';
 import { ChatProvider } from '@/Services/Chat/components/ChatProvider/ChatProvider';
 
 const ChatWidget = lazy(() => import('@/Services/Chat/components/ChatWidget/ChatWidget'));
 
 export default function SchoolAccessGuard() {
-  const isChatsPage = useMatch('/app/chats');
+  const section = useMatch('/app/:section/*')?.params.section?.toLowerCase();
+  const paidService = getPaidService(section);
   const location = useLocation();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -27,7 +31,7 @@ export default function SchoolAccessGuard() {
   const member = schoolsQuery.data?.find(item => item.schoolPublicId === user?.activeSchoolPublicId && getSchoolCapabilities(item.roles).canAccessSchool);
   const singleSchool = schoolsQuery.data?.filter(item => getSchoolCapabilities(item.roles).canAccessSchool).length === 1;
   const active = member ?? (!target || (!user?.activeSchoolPublicId && singleSchool) ? school : undefined);
-  const requiresTeacher = target?.startsWith('homework-edit/') || target?.startsWith('review/');
+  const requiresTeacher = section === 'students' || target?.startsWith('homework-edit/') || target?.startsWith('review/');
   const deniedTeacherPage = !token && active && requiresTeacher && !getSchoolCapabilities(active.roles).canTeach;
   const incoming = useQuery({
     queryKey: schoolLinkQueryKey(user?.userPublicId, token),
@@ -41,9 +45,13 @@ export default function SchoolAccessGuard() {
     ? incoming.data.target.slice('direct/'.length) : null;
   const expected = token === null ? active : schoolsQuery.data?.find(item => item.schoolPublicId === incoming.data?.schoolPublicId &&
     (incoming.data?.target === target || counterpart !== null) && getSchoolCapabilities(item.roles).canAccessSchool);
+  const hasPaid = useServiceAccess(expected?.schoolPublicId);
+  const lockedService = paidService && !hasPaid(paidService.id) ? paidService : undefined;
+  const issueSchoolLink = token === null && !deniedTeacherPage && !lockedService
+    && Boolean(active && target && !target.startsWith('call/'));
   const issue = useQuery({
     queryKey: createSchoolLinkQueryKey(user?.userPublicId, active?.schoolPublicId, target),
-    enabled: token === null && !deniedTeacherPage && Boolean(active && target && !target.startsWith('call/')),
+    enabled: issueSchoolLink,
     queryFn: () => createSchoolLink(active!.schoolPublicId, target!),
     retry: false,
     staleTime: 0,
@@ -65,15 +73,15 @@ export default function SchoolAccessGuard() {
     }
   }, [counterpart, expected, location, navigate, user]);
   useEffect(() => {
-    if (token === null && issue.data && issue.data.schoolPublicId === active?.schoolPublicId && issue.data.target === target) {
+    if (issueSchoolLink && issue.data && issue.data.schoolPublicId === active?.schoolPublicId && issue.data.target === target) {
       client.setQueryData(schoolLinkQueryKey(user?.userPublicId, issue.data.id), issue.data);
       void navigate(withSchoolLink(location.pathname, location.search, location.hash, issue.data.id), { replace: true, state: location.state });
     }
-  }, [active, client, issue.data, location, navigate, target, token, user?.userPublicId]);
+  }, [active, client, issue.data, issueSchoolLink, location, navigate, target, user?.userPublicId]);
   if (deniedTeacherPage) {
     return <Navigate to="/app/today" replace />;
   }
-  if (token === null && issue.isError) {
+  if (issueSchoolLink && issue.isError) {
     return <Alert severity="error" action={<Button onClick={() => void issue.refetch()}>Повторить</Button>}>
       {target?.startsWith('lesson/') ? 'Не удалось открыть статью.' : 'Не удалось открыть материал.'} Проверьте доступ и повторите попытку.
     </Alert>;
@@ -85,7 +93,7 @@ export default function SchoolAccessGuard() {
     </Alert>;
   }
   if (schoolsQuery.isLoading || (expected && counterpart) || (token !== null && target && incoming.isPending) ||
-    (token === null && active && target && !target.startsWith('call/') && !issue.data) ||
+    (issueSchoolLink && !issue.data) ||
     (expected && expected.schoolPublicId !== user?.activeSchoolPublicId)) {
     return <Box role="status" sx={{ minHeight: 240, display: 'grid', placeItems: 'center' }}><ClipLoader size={32} color="var(--app-primary)" /></Box>;
   }
@@ -95,9 +103,12 @@ export default function SchoolAccessGuard() {
     }
     return <Navigate to={schoolsQuery.data?.length ? '/app/schools' : '/onboarding'} replace />;
   }
+  if (lockedService) {
+    return <PaymentsPageContent key={`${expected.schoolPublicId}/${section}`} school={expected} lockedService={lockedService} />;
+  }
   return <>
-    <Outlet key={expected.schoolPublicId} />
-    {!isChatsPage && (
+    <Outlet key={expected.schoolPublicId} context={expected} />
+    {section !== 'chats' && hasPaid('chats') && (
       <Suspense fallback={null}>
         <ChatProvider key={expected.schoolPublicId}>
           <ChatWidget schoolPublicId={expected.schoolPublicId} />

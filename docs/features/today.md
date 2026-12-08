@@ -11,9 +11,10 @@ owning another copy of their business data.
 Article shortcuts and recent-resource headings use `Статьи`, matching the
 article catalogue. Scheduled teaching sessions still use `занятия`.
 
-The page combines current memberships, schedule and lessons. Teaching shortcuts
-depend on school capabilities. The owner summary requests students only when school
-management is available. The loaded count links to the current school's student roster.
+The page combines current memberships, schedule and lessons. The schedule and
+article widgets load only for [paid services](payments.md). Teaching shortcuts
+also depend on school capabilities. The owner summary requests students only for
+owners with the Students service paid. The loaded count links to the current school's student roster.
 The upcoming event's calendar action navigates to the schedule's event link.
 Creating a lesson uses the existing lesson-creation flow and opens that editor.
 

@@ -1,3 +1,5 @@
+import { PAID_SERVICES } from '../../src/Services/Payments/payments.const';
+import { mockPaymentKey, MOCK_PAYMENT_RECEIPT } from '../../src/Services/Payments/payments.storage';
 import { schoolStorageKey } from '../../src/Services/Schools/schools.storage';
 import { OTHER_SCHOOL_ID } from './flows.const';
 import type { Page } from '@playwright/test';
@@ -24,6 +26,11 @@ export async function login(page: Page, role = 'owner', school: string | null = 
     data: { name: `ci-${role}`, password: CI_PASSWORD },
   });
   expect(response.ok(), await response.text()).toBe(true);
+  const paidSchools = [...new Set([school ?? SCHOOL_ID, SCHOOL_ID, OTHER_SCHOOL_ID])];
+  const paymentKeys = paidSchools.flatMap(id => PAID_SERVICES.map(service => mockPaymentKey(id, service.id)));
+  await page.evaluate(({ keys, receipt }) => {
+    keys.forEach(key => localStorage.setItem(key, receipt));
+  }, { keys: paymentKeys, receipt: MOCK_PAYMENT_RECEIPT });
   return storeIdentity(page, await response.json(), school);
 }
 

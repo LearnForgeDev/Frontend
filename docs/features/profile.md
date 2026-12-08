@@ -29,8 +29,8 @@ without a school. Back does not depend on external browser history.
 The route is outside a school URL. It selects the available stored active school,
 otherwise the first teaching membership, otherwise the first membership. The schedule
 query and event link both use that confirmed school. Opening the event records
-that selection before navigating into the calendar. With no memberships, no schedule
-request or event-creation action is available.
+that selection before navigating into the calendar. Schedule reads and actions
+require a confirmed school and its [schedule receipt](payments.md).
 
 The school-card action opens onboarding. Teachers and owners in the selected school
 can open the existing scheduling form. Opening it installs that school as the active

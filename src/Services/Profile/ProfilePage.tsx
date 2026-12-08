@@ -40,7 +40,7 @@ export default function ProfilePage() {
           errorText={PROFILE_PAGE_TEXT.schoolsError}
           emptyText={PROFILE_PAGE_TEXT.schoolsEmpty}
         />
-        <ProfileSectionCard
+        {profile.hasSchedule && <ProfileSectionCard
           title={PROFILE_PAGE_TEXT.upcomingLessonTitle}
           actionLabel={PROFILE_PAGE_TEXT.createLesson}
           onAction={profile.canCreateLesson ? profile.openCreateLesson : undefined}
@@ -50,7 +50,7 @@ export default function ProfilePage() {
           isError={schedule.isError}
           errorText={PROFILE_PAGE_TEXT.scheduleError}
           emptyText={PROFILE_PAGE_TEXT.upcomingLessonEmpty}
-        />
+        />}
       </Box>
       {profile.canCreateLesson && profile.isCreateLessonOpen && (
         <CreateEventModal onClose={profile.closeCreateLesson} />

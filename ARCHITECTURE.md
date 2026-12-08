@@ -32,6 +32,7 @@ modules describe backend contracts. Shared UI and themes support the product mod
 | Files | Authorized upload, listing, preview, download, and deletion for lessons and attachments |
 | Chat | Group and direct conversations, history, drafts, attachments, and call invitations |
 | Calls | Backend-authorized entry into the embedded conference service |
+| Mock payments | School service catalogue and browser-local access receipts |
 | Platform administration | School provisioning decisions through a separate administrative session |
 
 The [feature map](docs/features/README.md) describes connected workflows and gaps.
@@ -73,6 +74,9 @@ validate that selection against live memberships before mounting services. Share
 detail addresses carry an opaque resource token. The backend verifies the current
 reader's access and returns the owning school before the frontend switches scope.
 Capability guards limit teaching screens. Failed membership reads remain distinct from a confirmed empty school list.
+[Mock payments](docs/features/payments.md) gates each paid workspace after the
+school is resolved and membership is confirmed. The frontend mounts the service
+only when the selected school has the corresponding local receipt.
 Browser-only editors and external clients load when their owning feature is active.
 
 The authenticated shell owns the page header and scrollable content area. A service
@@ -93,6 +97,7 @@ Profile and school selection remain accessible from desktop and mobile navigatio
 | Homework definitions, pinned attempts, histories and working drafts | Account/school-scoped Redux domain state behind public homework hooks |
 | Unsaved lesson documents | Browser storage, scoped by account, school, and lesson |
 | Conversation drafts | In-memory chat state scoped to the conversation |
+| Mock payment receipts | Browser storage, keyed by school and service |
 | Forms, open dialogs, focus, and view selection | Local component and hook state |
 | Navigation and history | Next.js, with nested route matching through React Router |
 

@@ -4,6 +4,7 @@ import type { UseCreateChatCallInviteParams } from './useCreateChatCallInvite.ty
 import { useMutation } from '@tanstack/react-query';
 import { useToast } from '@/Storage/useToastStore';
 
+import { useServiceAccess } from '@/Services/Payments/hooks/usePayments';
 import { useCreateCall } from '@/Services/Schools/CallsPage/hooks/useCreateCall';
 import { CHAT_CALL_CREATE_ERROR_SUBTITLE, CHAT_CALL_CREATE_ERROR_TITLE } from './useCreateChatCallInvite.const';
 import { createChatCallInviteMessage, createChatCallRoomName, createChatCallTitle } from './useCreateChatCallInvite.utils';
@@ -14,9 +15,11 @@ export function useCreateChatCallInvite({ thread, sendMessage }: UseCreateChatCa
     errorSubtitle: CHAT_CALL_CREATE_ERROR_SUBTITLE,
   });
 
+  const hasPaid = useServiceAccess(thread?.schoolPublicId);
+  const canInvite = hasPaid('schedule');
   const toast = useToast();
   const invite = useMutation({ networkMode: 'always', mutationFn: async () => {
-    if (!thread) {
+    if (!thread || !canInvite) {
       return;
     }
 
@@ -30,6 +33,7 @@ export function useCreateChatCallInvite({ thread, sendMessage }: UseCreateChatCa
   }, onError: () => toast.error(CHAT_CALL_CREATE_ERROR_SUBTITLE) });
 
   return {
+    canInvite,
     createCallInvite: () => invite.mutate(),
     isPending: invite.isPending,
   };

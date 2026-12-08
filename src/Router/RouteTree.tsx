@@ -3,6 +3,7 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import AuthEntryRedirect from './AuthEntryRedirect';
 import SchoolAccessGuard from './SchoolAccessGuard';
+import PaymentsPage from '../Services/Payments/PaymentsPage';
 import SchoolCapabilityGuard from './SchoolCapabilityGuard';
 import LegacySchoolRedirect from './LegacySchoolRedirect';
 import NotFoundPage from '../Services/NotFound/NotFoundPage';
@@ -63,6 +64,7 @@ export const routes: RouteObject[] = [
             element: <SchoolAccessGuard />,
             children: [
               { path: 'today', element: <TodayPage /> },
+              { path: 'payments', element: <PaymentsPage /> },
               { path: 'lessons', element: <LessonsPage /> },
               { path: 'courses', element: <CoursesPage /> },
               { path: 'courses/:coursePublicId', element: <CoursePage /> },

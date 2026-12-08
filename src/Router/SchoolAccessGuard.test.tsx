@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -6,6 +6,8 @@ import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import SchoolAccessGuard from './SchoolAccessGuard';
 import LegacySchoolRedirect from './LegacySchoolRedirect';
+import PaymentsPage from '@/Services/Payments/PaymentsPage';
+import { mockPaymentKey, MOCK_PAYMENT_RECEIPT } from '@/Services/Payments/payments.storage';
 
 const mocks = vi.hoisted(() => ({ issue: vi.fn(), resolve: vi.fn(), schools: vi.fn() }));
 vi.mock('@/Endpoints/SchoolLinks/schoolLinks', () => ({ createSchoolLink: mocks.issue, resolveSchoolLink: mocks.resolve }));
@@ -32,7 +34,11 @@ function visit(path: string) {
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><Location /><Routes>
     <Route path="/app/schools/:schoolPublicId/*" element={<LegacySchoolRedirect />} />
     <Route path="/app/schools" element={<div>Школы</div>} />
-    <Route element={<SchoolAccessGuard />}><Route path="/app/lessons/:lessonId" element={<Detail />} /><Route path="/app/chats" element={<div>Диалог</div>} /></Route>
+    <Route element={<SchoolAccessGuard />}>
+      <Route path="/app/lessons/:lessonId" element={<Detail />} />
+      <Route path="/app/chats" element={<div>Диалог</div>} />
+      <Route path="/app/payments" element={<PaymentsPage />} />
+    </Route>
   </Routes></MemoryRouter></QueryClientProvider>);
 }
 
@@ -40,6 +46,8 @@ beforeEach(() => {
   localStorage.clear();
   useGlobalContext.getState().auth.setUser(identity);
   mocks.schools.mockReturnValue({ data: memberships });
+  localStorage.setItem(mockPaymentKey('second', 'lessons'), MOCK_PAYMENT_RECEIPT);
+  localStorage.setItem(mockPaymentKey('second', 'chats'), MOCK_PAYMENT_RECEIPT);
   mocks.resolve.mockResolvedValue(link);
   mocks.issue.mockResolvedValue(link);
 });
@@ -120,4 +128,52 @@ it('keeps an open detail in its school when another tab switches and the session
   expect(screen.getByText('second / 7')).toBe(detail);
   expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe('second');
   expect(localStorage.getItem(key)).toBe('first');
+});
+
+it('unlocks only the purchased service in the verified school and remembers it after remounting', async () => {
+  localStorage.clear();
+  mocks.schools.mockReturnValue({ data: [{ ...memberships[1], roles: ['Owner'] }, memberships[0]] });
+  visit('/app/lessons/7?share=opaque');
+  const checkout = await screen.findByRole('button', { name: 'Тестовая оплата: Статьи' });
+  expect(screen.queryByText('second / 7')).toBeNull();
+  fireEvent.click(checkout);
+  expect(await screen.findByText('second / 7')).toBeTruthy();
+
+  cleanup();
+  visit('/app/lessons/7?share=opaque');
+  expect(await screen.findByText('second / 7')).toBeTruthy();
+
+  cleanup();
+  visit('/app/chats');
+  expect(await screen.findByText('Требуется оплата')).toBeTruthy();
+  expect(screen.queryByText('Диалог')).toBeNull();
+
+  cleanup();
+  useGlobalContext.getState().auth.setActiveSchoolPublicId('first');
+  visit('/app/lessons/7');
+  expect(await screen.findByText('Оплачивать сервисы может владелец школы.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Тестовая оплата: Статьи' })).toBeNull();
+  expect(screen.queryByText('first / 7')).toBeNull();
+  expect(mocks.issue).not.toHaveBeenCalled();
+});
+
+it('keeps the service locked if saving the mock receipt fails', async () => {
+  localStorage.clear();
+  mocks.schools.mockReturnValue({ data: [{ ...memberships[1], roles: ['Owner'] }] });
+  visit('/app/chats');
+  const checkout = await screen.findByRole('button', { name: 'Тестовая оплата: Чаты' });
+  const storage = localStorage;
+  vi.stubGlobal('localStorage', {
+    getItem: storage.getItem.bind(storage),
+    setItem: () => { throw new Error('Storage unavailable'); },
+  });
+  try {
+    fireEvent.click(checkout);
+    expect((await screen.findByRole('alert')).textContent).toContain('Не удалось сохранить оплату');
+    expect(screen.queryByText('Диалог')).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  fireEvent.click(checkout);
+  expect(await screen.findByText('Диалог')).toBeTruthy();
 });
