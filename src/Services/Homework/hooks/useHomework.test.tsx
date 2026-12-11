@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import { createApplicationStore } from '@/Storage/Application/application.store';
 import { homeworkActions } from '@/Storage/Homework/homework.slice';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { homeworkDefinition, homeworkQuestion } from '../homework.testUtils';
 import { useHomework } from './useHomework';
 
@@ -13,17 +14,24 @@ vi.mock('@/Endpoints/Homework/homework', () => ({ homeworkEndpoints: mocks }));
 vi.mock('@/Endpoints/files/files.endpoints', () => ({ filesEndpoints: mocks }));
 vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { userPublicId: 'teacher' } }) }));
 
-function setup(path = '/school/homework-1', store = createApplicationStore()) {
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={[path]}><Routes><Route path="/:schoolPublicId/:homeworkPublicId?" element={children} /></Routes></MemoryRouter></Provider>;
+function setup(store = createApplicationStore()) {
+  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={['/app/homework/homework-1']}><Routes><Route path="/app/homework/:homeworkPublicId" element={children} /></Routes></MemoryRouter></Provider>;
   return { store, ...renderHook(() => useHomework({ draft: true }), { wrapper }) };
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
+  useGlobalContext.getState().auth.setUser({
+    userPublicId: 'teacher', userName: 'Учитель', activeSchoolPublicId: 'school', userRoles: [],
+    jwtToken: 'unused', refreshToken: 'unused', exp: 0,
+  });
   mocks.list.mockResolvedValue([homeworkDefinition()]);
   mocks.get.mockResolvedValue(homeworkDefinition({ canManage: true, canEditDefinition: true, draftVersion: 1 }));
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useGlobalContext.getState().auth.logout();
+});
 
 describe('Homework public authoring hook', () => {
   it('reloads a ready catalogue on revisit and focus while preserving current question drafts', async () => {
@@ -31,7 +39,7 @@ describe('Homework public authoring hook', () => {
     await waitFor(() => expect(first.result.current.homeworks).toHaveLength(1));
     first.unmount();
     mocks.list.mockResolvedValue([homeworkDefinition(), homeworkDefinition({ publicId: 'new-assignment' })]);
-    const second = setup('/school/homework-1', first.store);
+    const second = setup(first.store);
     await waitFor(() => expect(second.result.current.homeworks).toHaveLength(2));
     expect(mocks.list).toHaveBeenCalledTimes(2);
     act(() => {

@@ -16,6 +16,9 @@ depend on school capabilities. The owner summary requests students only when sch
 management is available. The loaded count links to the current school's student roster.
 The upcoming event's calendar action navigates to the schedule's event link.
 Creating a lesson uses the existing lesson-creation flow and opens that editor.
+Students see actionable deadline reminders from [homework](homework.md) above the
+daily schedule. Each reminder opens its assignment. Retry for reminders is separate
+from the schedule and lesson states.
 
 Today includes events overlapping the local day. Events that cross midnight are
 handled by interval overlap rather than matching only their start date. An event
@@ -32,8 +35,8 @@ duration relative to that range. Join, create and retry remain separate controls
 
 ## Data and dependencies
 
-[Scheduling](scheduling.md), [lessons](lessons-editor.md), [school access](schools-access.md)
-and [students](students-invitations.md) own the source data. The dashboard derives
+[Scheduling](scheduling.md), [lessons](lessons-editor.md), [homework](homework.md),
+[school access](schools-access.md) and [students](students-invitations.md) own the source data. The dashboard derives
 display values and keeps a clock; it must not introduce independent persisted copies.
 
 ## Failure handling and limitations

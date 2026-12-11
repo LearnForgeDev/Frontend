@@ -10,6 +10,7 @@ import {
   formatEventFullDateTime,
 } from '@/Services/Scheduling/utils/time.utils';
 import { useHeader } from '@/Services/AppShell/hooks/useHeader';
+import HomeworkReminders from '@/Services/Homework/components/HomeworkReminders/HomeworkReminders';
 import CalendarWidget from './components/CalendarWidget/CalendarWidget';
 import { TODAY_PAGE_TEXT } from './TodayPage.const';
 import { useTodayPage } from './hooks/useTodayPage/useTodayPage';
@@ -20,6 +21,7 @@ export default function TodayPageContent() {
     userName,
     dateLabel,
     canTeach,
+    canStudy,
     canManageSchool,
     studentCount,
     isSchoolSummaryLoading,
@@ -52,6 +54,7 @@ export default function TodayPageContent() {
   return (
     <Box sx={S.pageSx}>
       <Typography sx={S.dateSx}>{dateLabel}</Typography>
+      {canStudy && <HomeworkReminders />}
       <Paper component="section" elevation={0} sx={S.heroSx}>
         <Box sx={S.heroContentSx}>
           <Typography sx={S.eyebrowSx}>{TODAY_PAGE_TEXT.nextLesson}</Typography>

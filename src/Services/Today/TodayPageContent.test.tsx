@@ -26,7 +26,7 @@ function ScheduleLocation() {
 function renderToday(overrides: Partial<ReturnType<typeof useTodayPage>> = {}) {
   vi.mocked(useTodayPage).mockReturnValue({
     now, dateLabel: 'Суббота, 5 декабря', userName: 'Учитель',
-    canTeach: true, canManageSchool: true, studentCount: 1, upcomingEvent: null,
+    canTeach: true, canStudy: false, canManageSchool: true, studentCount: 1, upcomingEvent: null,
     isSchoolSummaryLoading: false, isSchoolSummaryError: false, isCreatingLesson: false,
     isScheduleLoading: false, isScheduleError: false, isLessonsLoading: false, isLessonsError: false,
     events: [], recentLessons: [], retrySchedule: vi.fn(),

@@ -1,5 +1,5 @@
 import { createQueryFnWithRefresh } from '@/Endpoints/factory/factory';
-import type { HomeworkAccessInput, HomeworkAnswerInput, HomeworkAttemptDto, HomeworkDto, HomeworkMetadataInput, HomeworkQuestion, HomeworkQuestionInput, HomeworkReviewInput, HomeworkUploadInput } from './homework.type';
+import type { HomeworkAccessInput, HomeworkAnswerInput, HomeworkAttemptDto, HomeworkDto, HomeworkMetadataInput, HomeworkQuestion, HomeworkQuestionInput, HomeworkReminder, HomeworkReviewInput, HomeworkReviewQueueItem, HomeworkUploadInput } from './homework.type';
 
 const client = createQueryFnWithRefresh();
 const base = (school: string) => `/api/ApiHomeworks/${encodeURIComponent(school)}`;
@@ -9,6 +9,12 @@ const attempt = (school: string, id: string) => `${base(school)}/attempts/${enco
 export const homeworkEndpoints = {
   async list(school: string) {
     return (await client.get<HomeworkDto[]>(base(school))).data;
+  },
+  async reviewQueue(school: string, signal?: AbortSignal) {
+    return (await client.get<HomeworkReviewQueueItem[]>(`${base(school)}/review-queue`, { signal })).data;
+  },
+  async reminders(school: string, signal?: AbortSignal) {
+    return (await client.get<HomeworkReminder[]>(`${base(school)}/reminders`, { signal })).data;
   },
   async get(school: string, id: string, draft = false) {
     return (await client.get<HomeworkDto>(homework(school, id), { params: draft ? { draft: true } : {} })).data;

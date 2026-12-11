@@ -1,10 +1,10 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import type { HomeworkAttemptDto } from '@/Endpoints/Homework/homework.type';
 import { createApplicationStore } from '@/Storage/Application/application.store';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { homeworkAttempt } from '../homework.testUtils';
 import { useHomeworkReview } from './useHomeworkReview';
 
@@ -14,33 +14,48 @@ vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { user
 
 function setup(attempt = homeworkAttempt({ status: 1, submissionNumber: 1 })) {
   const store = createApplicationStore();
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={['/school']}><Routes><Route path="/:schoolPublicId" element={children} /></Routes></MemoryRouter></Provider>;
+  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
   return { store, ...renderHook(({ value }) => useHomeworkReview(value), { wrapper, initialProps: { value: attempt } }) };
 }
 
-beforeEach(() => vi.resetAllMocks());
-afterEach(cleanup);
+beforeEach(() => {
+  vi.resetAllMocks();
+  useGlobalContext.getState().auth.setUser({
+    userPublicId: 'teacher', userName: 'Учитель', activeSchoolPublicId: 'school', userRoles: [],
+    jwtToken: 'unused', refreshToken: 'unused', exp: 0,
+  });
+});
+afterEach(() => {
+  cleanup();
+  useGlobalContext.getState().auth.logout();
+});
 
 describe('Private teacher review drafts', () => {
   it('saves partial credit privately with its submission/revision then releases final review', async () => {
     const attempt = homeworkAttempt({ status: 1, submissionNumber: 1 });
     const { result, rerender } = setup(attempt);
+    const feedback = {
+      questionId: 11,
+      score: 0.5,
+      teacherComment: 'Почти',
+      annotations: [{ publicId: 'region', filePublicId: 'file-1', x: 0.1, y: 0.2, width: 0.2, height: 0.1, text: 'Проверьте знак' }],
+    };
     act(() => {
-      result.current.change({ ...result.current.review, reviewComment: 'Проверяю', answers: [{ questionId: 11, score: 0.5, teacherComment: 'Почти', annotations: [] }] });
+      result.current.change({ ...result.current.review, reviewComment: 'Проверяю', answers: [feedback] });
     });
     const saved = { ...result.current.review, revision: 1 };
     mocks.review.mockResolvedValue({ ...attempt, reviewDraft: saved });
     await act(async () => {
       await result.current.save();
     });
-    expect(mocks.review).toHaveBeenLastCalledWith('school', 'attempt-1', expect.objectContaining({ submissionNumber: 1, revision: 0 }), false);
+    expect(mocks.review).toHaveBeenLastCalledWith('school', 'attempt-1', expect.objectContaining({ submissionNumber: 1, revision: 0, answers: [feedback] }), false);
     expect(result.current.hasChanges).toBe(false);
     rerender({ value: { ...attempt, reviewDraft: saved } });
     mocks.review.mockResolvedValue({ ...attempt, status: 3, score: 0.5 });
     await act(async () => {
       await result.current.save(true);
     });
-    expect(mocks.review).toHaveBeenLastCalledWith('school', 'attempt-1', expect.anything(), true);
+    expect(mocks.review).toHaveBeenLastCalledWith('school', 'attempt-1', expect.objectContaining({ revision: 1, answers: [feedback] }), true);
   });
 
   it('retains newer unsaved edits while advancing the accepted server revision', async () => {

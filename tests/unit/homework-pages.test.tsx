@@ -11,7 +11,6 @@ import type { HomeworkCountdownProps } from '@/Services/Homework/components/Home
 import { cleanup, fireEvent, render as renderPage, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { homeworkAttempt, homeworkDefinition, homeworkQuestion, HOMEWORK_TEST_TIME } from '@/Services/Homework/homework.testUtils';
-import HomeworkPage from '@/Services/Homework/HomeworkPage';
 import HomeworkDetailPage from '@/Services/Homework/HomeworkDetailPage';
 import HomeworkEditorPage from '@/Services/Homework/HomeworkEditorPage';
 import HomeworkAttemptPage from '@/Services/Homework/HomeworkAttemptPage';
@@ -75,31 +74,6 @@ beforeEach(() => {
   canTeach = true;
 });
 afterEach(cleanup);
-
-describe('Homework catalogue', () => {
-  it('opens assignments, exposes teacher creation and retries a failed read', () => {
-    const view = render(<HomeworkPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Открыть' }));
-    expect(navigate).toHaveBeenLastCalledWith('homework-1');
-    fireEvent.click(screen.getByRole('button', { name: 'Создать задание' }));
-    expect(navigate).toHaveBeenLastCalledWith('new');
-    homeworkView.error = 'Не удалось загрузить';
-    view.rerender(<HomeworkPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
-    expect(homeworkView.refresh).toHaveBeenCalled();
-  });
-  it('distinguishes loading and empty student views', () => {
-    canTeach = false;
-    homeworkView.homeworks = [];
-    homeworkView.status = 'loading';
-    const view = render(<HomeworkPage />);
-    expect(screen.getByRole('progressbar')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Создать задание' })).toBeNull();
-    homeworkView.status = 'ready';
-    view.rerender(<HomeworkPage />);
-    expect(screen.getByText('Здесь появятся домашние задания')).toBeTruthy();
-  });
-});
 
 describe('Homework details', () => {
   it('encodes the originating course and stable item while supporting a return without item context', () => {
@@ -384,6 +358,10 @@ describe('Teacher review', () => {
     expect(attemptView.refresh).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'К работам учеников' }));
     expect(navigate).toHaveBeenCalledWith('/app/homework/homework-1');
+    search = new URLSearchParams('from=review-queue');
+    view.rerender(<HomeworkReviewPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'К очереди проверки' }));
+    expect(navigate).toHaveBeenLastCalledWith('/app/homework/review-queue');
   });
   it('renders objective answer keys and locks released reviews', () => {
     const question = homeworkQuestion({ questionType: 1, options: [{ id: 9, position: 0, text: 'Правильный вариант', value: null, isCorrect: true }] });

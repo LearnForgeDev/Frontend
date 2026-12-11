@@ -11,6 +11,47 @@ attempts and teacher review. Durable definitions, versions, authorization, attem
 and feedback belong to the backend. The workflow requires the companion versioned
 homework contract; the frontend does not emulate missing backend capabilities.
 
+## Catalogue
+
+The school catalogue links each assignment to its detail page and shows its
+question count, maximum points and deadline when supplied. School teaching access
+controls creation. An assignment's manage permission controls its publication label.
+
+Search matches the title or description without regard to case or surrounding
+whitespace. The publication filter appears when the catalogue includes assignments
+the user can manage. All assignments remain available under the default option.
+Choosing a publication state shows only manageable assignments in that state.
+Teachers can combine search and publication status with a group from the current
+school. A group matches manageable assignments that explicitly name that group
+in their audience. School-wide and individually assigned work remain in the
+unfiltered catalogue. Group names refresh when the teacher returns to the tab.
+They load separately from assignments, so a failed group request offers its own
+retry. All filters reset when the school or account changes.
+
+The catalogue distinguishes initial loading, a successful empty list and filters
+with no matches. A failed refresh shows retry and retains the last loaded list in
+the current account and school. Teachers open an assignment to review its
+submissions or open the shared **На проверку** queue.
+
+## Review queue and deadline reminders
+
+Teachers and owners see submitted and in-review work for the active school, oldest
+submission first. The backend checks the same school permission as the review page.
+The queue opens in the active school without a share token. Each row opens the
+actual attempt, and the review back button returns to the queue.
+The queue refreshes on entry, focus and reconnection, and periodically while visible.
+
+The backend creates one in-app reminder per student and assignment in the final 24
+hours before the published deadline. It checks active student membership, assignment
+audience and the absence of a submission. Repeated worker runs and deadline edits
+do not create a second reminder. The reminder links to the assignment from
+[Today](today.md) and the homework catalogue. Submission, lost access or expiry
+removes it from the visible list.
+
+Queue and reminder reads have separate loading and retry states. Redux scopes both
+lists to the current account and school. A failed reminder read hides the reminder
+rows until the backend can confirm them again.
+
 ## Authoring and audiences
 
 Teachers compose ordered questions with checklist, single choice, short text,
@@ -94,8 +135,10 @@ The limit is ten images per question, each up to 10 MB. File-answer questions us
 their attempt/question-specific presign, transfer and completion operations, with
 five files up to 20 MB each. Only completed uploads count as attached work.
 
-Reviewers can select normalized rectangles on PNG/JPEG/WebP answer images and add
-comments. Keyboard controls and a textual list provide alternatives to dragging.
+Reviewers can leave a comment on each answer and drag directly on a PNG, JPEG or
+WebP answer photo to draw a numbered rectangle. A drag opens that rectangle's
+comment field. A tap can select an existing rectangle. Teachers can also focus
+the photo and press Enter or Space to add a rectangle, then adjust its coordinates.
 Each annotation has a stable UUID and answer-file UUID; backend ownership, MIME,
 bounds and nonempty-text checks remain authoritative. Other attachments support
 download and ordinary answer comments. Authorized image bytes are loaded through
@@ -116,9 +159,8 @@ never manually completes a homework item.
 Focused checks cover question/review validation, version/tab recovery, scope
 isolation, delayed saves, answer revisions, private reviews and authorized uploads.
 Browser scenarios exercise real teacher/student publication, submission, review and
-forced finish against the pinned companion backend in CI. A test's presence is not
-evidence of a passed remote run. No backend or frontend deployment is performed by
-this feature change.
+forced finish against the pinned companion backend in CI. The review journey checks
+that answer comments and photo-region feedback reach the student after release.
 
 See [application state](application.md), [files](files.md), [courses](courses.md)
 and [lesson editing](lessons-editor.md) when changing shared contracts.

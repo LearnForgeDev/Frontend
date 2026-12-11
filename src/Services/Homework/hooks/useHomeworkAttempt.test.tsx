@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import { AxiosError } from 'axios';
 import { createApplicationStore } from '@/Storage/Application/application.store';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { HOMEWORK_TEST_TIME, homeworkAttempt, homeworkDefinition, homeworkQuestion } from '../homework.testUtils';
 import { answerDraftKey, listAnswerDrafts, persistAnswerDraft } from '../homework.drafts';
 import type { HomeworkAttemptDto } from '@/Endpoints/Homework/homework.type';
@@ -25,6 +26,10 @@ function setup() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  useGlobalContext.getState().auth.setUser({
+    userPublicId: 'student-1', userName: 'Анна', activeSchoolPublicId: 'school', userRoles: [],
+    jwtToken: 'unused', refreshToken: 'unused', exp: 0,
+  });
   mocks.getAttempt.mockResolvedValue(homeworkAttempt());
   mocks.presence.mockResolvedValue(homeworkAttempt());
   mocks.leave.mockResolvedValue(homeworkAttempt());
@@ -32,6 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  useGlobalContext.getState().auth.logout();
   localStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();

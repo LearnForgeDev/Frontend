@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import { createApplicationStore } from '@/Storage/Application/application.store';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { homeworkAttempt } from '../homework.testUtils';
 import { useHomeworkAttempts } from './useHomeworkAttempts';
 
@@ -19,9 +20,16 @@ function setup() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  useGlobalContext.getState().auth.setUser({
+    userPublicId: 'student', userName: 'Анна', activeSchoolPublicId: 'school', userRoles: [],
+    jwtToken: 'unused', refreshToken: 'unused', exp: 0,
+  });
   mocks.attempts.mockResolvedValue([homeworkAttempt()]);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useGlobalContext.getState().auth.logout();
+});
 
 describe('Student attempt history and idempotent start', () => {
   it('loads own history and reuses an uncertain start key until a confirmed result', async () => {

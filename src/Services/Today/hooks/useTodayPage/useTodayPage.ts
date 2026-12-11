@@ -41,6 +41,7 @@ export const useTodayPage = () => {
     userName,
     dateLabel: formatTodayDate(now),
     canTeach,
+    canStudy: currentSchool?.roles.includes('Student') ?? false,
     canManageSchool,
     studentCount: studentsQuery.data?.length ?? 0,
     isSchoolSummaryLoading: studentsQuery.isLoading,
