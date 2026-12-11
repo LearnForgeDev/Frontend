@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { mockPaymentKey, MOCK_PAYMENT_RECEIPT } from '@/Services/Payments/payments.storage';
 import { useCreateChatCallInvite } from './useCreateChatCallInvite';
 
 const getMeetToken = vi.fn();
@@ -19,11 +20,13 @@ function createWrapper() {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   onlineManager.setOnline(true);
   vi.clearAllMocks();
 });
 
 it('ошибка оффлайн завершает создание приглашения и не отправляет его после возвращения сети', async () => {
+  localStorage.setItem(mockPaymentKey('school', 'schedule'), MOCK_PAYMENT_RECEIPT);
   onlineManager.setOnline(false);
   getMeetToken.mockRejectedValue(new Error('offline'));
   const sendMessage = vi.fn().mockResolvedValue(undefined);

@@ -14,6 +14,7 @@ School routes below start at `/app`. The workspace restores the signed-in accoun
 | [Lessons and editor](lessons-editor.md) | Lesson catalogue, rich document, publishing and drafts; `lessons/*` | Implemented; mobile editing restricted |
 | [Courses](courses.md) | Programs, audience, lesson access and progress; `courses/*` | Partial; architecture discussion deferred |
 | [Scheduling](scheduling.md) | Events, attendees, calendar and meeting entry; `schedule` | Implemented |
+| [Mock payments](payments.md) | School service catalogue, test checkout and access gates; `payments` | Browser-only mock |
 | [Today](today.md) | Current-day summary and shortcuts; `today` | Implemented |
 | [Files and materials](files.md) | Upload, listing, download, preview and delete; `files` | Implemented; preview formats limited |
 | [Chat](chat.md) | Branch/direct messages, attachments and call invitations; `chats` | Connected; local-first retention/update UX required |

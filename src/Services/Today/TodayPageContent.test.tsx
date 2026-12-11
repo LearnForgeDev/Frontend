@@ -26,7 +26,7 @@ function ScheduleLocation() {
 function renderToday(overrides: Partial<ReturnType<typeof useTodayPage>> = {}) {
   vi.mocked(useTodayPage).mockReturnValue({
     now, dateLabel: 'Суббота, 5 декабря', userName: 'Учитель',
-    canTeach: true, canManageSchool: true, studentCount: 1, upcomingEvent: null,
+    canTeach: true, hasSchedule: true, hasLessons: true, showSchoolSummary: true, studentCount: 1, upcomingEvent: null,
     isSchoolSummaryLoading: false, isSchoolSummaryError: false, isCreatingLesson: false,
     isScheduleLoading: false, isScheduleError: false, isLessonsLoading: false, isLessonsError: false,
     events: [], recentLessons: [], retrySchedule: vi.fn(),
@@ -69,4 +69,12 @@ it('keeps schedule retry separate from the preview link', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
   expect(retrySchedule).toHaveBeenCalledOnce();
   expect(screen.getByRole('link', { name: 'Расписание на сегодня' })).toBeTruthy();
+});
+
+it('offers the catalogue when no dashboard service has been paid for', () => {
+  renderToday({ hasSchedule: false, hasLessons: false, showSchoolSummary: false, upcomingEvent: event });
+  expect(screen.getByRole('link', { name: 'Оплата сервисов' }).getAttribute('href')).toBe('/app/payments');
+  expect(screen.queryByRole('link', { name: 'Расписание на сегодня' })).toBeNull();
+  expect(screen.queryByText(event.title)).toBeNull();
+  expect(screen.queryByTestId('today-lesson-create')).toBeNull();
 });

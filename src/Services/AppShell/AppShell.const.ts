@@ -6,6 +6,7 @@ import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
+import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
 import type { AppNavigationItem } from './AppShell.type';
 
 export const APP_SIDEBAR_WIDTH_PX = 272;
@@ -68,6 +69,12 @@ export const APP_NAVIGATION_ITEMS: AppNavigationItem[] = [
     path: 'students',
     icon: Groups2RoundedIcon,
     requiredCapability: 'canTeach',
+  },
+  {
+    id: 'payments',
+    label: 'Оплата сервисов',
+    path: 'payments',
+    icon: CreditCardRoundedIcon,
   },
 ];
 

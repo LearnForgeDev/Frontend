@@ -27,7 +27,7 @@ export default function ChatThreadView() {
         <Typography variant="subtitle2" noWrap>{activeThread.name}</Typography>
         <Typography variant="caption" sx={styles.subtitle}>{activeThread.type === 'branch' ? 'Групповой чат' : 'Личный чат'}</Typography>
       </Box>
-      <ChatCallInviteButton onClick={call.createCallInvite} disabled={status !== 'connected'} isPending={call.isPending} />
+      {call.canInvite && <ChatCallInviteButton onClick={call.createCallInvite} disabled={status !== 'connected'} isPending={call.isPending} />}
       <Chip size="small" label={getChatStatusLabel(status)} color={getChatStatusColor(status)} sx={styles.status} />
     </Box>
     <Box sx={widgetStyles.messagesArea}>

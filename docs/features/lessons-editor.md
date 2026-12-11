@@ -67,6 +67,9 @@ The backend backfills existing documents independently. An article without metad
 
 ## Data and dependencies
 
+The Today summary only requests the article catalogue when the active school has
+paid for the [Articles service](payments.md).
+
 The backend owns lesson metadata and published content. Local draft keys include
 user, school and lesson IDs. Changes made in the publishing editor while a save is pending retain the resulting storage key for recovery and the next save. A different draft from another tab keeps its original base and conflict checks.
 

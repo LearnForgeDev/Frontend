@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type * as Endpoints from '@/Endpoints';
 import SchoolAccessGuard from '@/Router/SchoolAccessGuard';
+import { saveMockPayment } from '@/Services/Payments/payments.storage';
 import ChatsPage from '@/Services/Schools/ChatsPage/ChatsPage';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 
@@ -61,6 +62,7 @@ function openPage(path: string) {
 }
 
 beforeEach(() => {
+  saveMockPayment('school', 'chats');
   endpoints.listMembers.mockResolvedValue([
     { userPublicId: 'self', displayName: 'Текущий пользователь' },
     { userPublicId: 'other', displayName: 'Собеседник' },
@@ -84,6 +86,7 @@ afterEach(() => {
     client.clear();
   }
   useGlobalContext.getState().auth.logout();
+  localStorage.clear();
 });
 
 it('opens existing direct history from the contact list without a saved shortcut', async () => {

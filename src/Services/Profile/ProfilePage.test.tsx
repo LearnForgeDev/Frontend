@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
+import { saveMockPayment } from '@/Services/Payments/payments.storage';
 import type { ScheduleEvent } from '@/Services/Scheduling/Scheduling.type';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { resolveSchoolSelection } from '@/Services/Schools/schools.selection';
@@ -46,6 +47,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.schools.mockReturnValue({ data: [student, teacher], isLoading: false, isError: false });
   mocks.listEvents.mockResolvedValue([event]);
+  saveMockPayment(student.schoolPublicId, 'schedule');
+  saveMockPayment(teacher.schoolPublicId, 'schedule');
   useGlobalContext.getState().auth.setUser({
     userPublicId: 'user', userName: 'Ученик', jwtToken: 'token', refreshToken: 'refresh', exp: 0, userRoles: [],
   });
@@ -87,7 +90,7 @@ describe('Profile actions and school scope', () => {
     mocks.schools.mockReturnValue({ data: [], isLoading: false, isError: false });
     renderProfile();
     expect(screen.getByText('Вы пока не состоите ни в одной школе.')).toBeTruthy();
-    expect(screen.getByText('Ближайших занятий пока нет.')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Ближайшее занятие' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Создать занятие' })).toBeNull();
     expect(mocks.listEvents).not.toHaveBeenCalled();
   });

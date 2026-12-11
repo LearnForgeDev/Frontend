@@ -22,7 +22,7 @@ export default function ActiveChatView({ activeThread, isMobile }: ActiveChatVie
         {!isMobile && <Typography variant="subtitle1" sx={pageStyles.chatHeaderTitle} noWrap>{activeThread.name}</Typography>}
         <Typography variant="caption" color="text.secondary" sx={styles.subtitle}>{activeThread.type === 'branch' ? 'Групповой чат' : 'Личный чат'}</Typography>
       </Box>
-      <ChatCallInviteButton onClick={call.createCallInvite} disabled={status !== 'connected'} isPending={call.isPending} />
+      {call.canInvite && <ChatCallInviteButton onClick={call.createCallInvite} disabled={status !== 'connected'} isPending={call.isPending} />}
       <Chip data-testid="chat-status" label={getChatStatusLabel(status)} color={getChatStatusColor(status)} size="small" sx={styles.status} />
     </Box>
     <Box sx={pageStyles.messagesArea}>

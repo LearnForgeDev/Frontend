@@ -20,7 +20,9 @@ export default function TodayPageContent() {
     userName,
     dateLabel,
     canTeach,
-    canManageSchool,
+    hasSchedule,
+    hasLessons,
+    showSchoolSummary,
     studentCount,
     isSchoolSummaryLoading,
     isSchoolSummaryError,
@@ -40,11 +42,11 @@ export default function TodayPageContent() {
   } = useTodayPage();
 
   useHeader({ title: TODAY_PAGE_TEXT.title + (userName ? ', ' + userName : ''), padded: true,
-    actions: canTeach && <Box sx={S.actionsSx}>
-      <Button variant="outlined" startIcon={<CalendarMonthIcon />} data-testid="today-schedule-create" onClick={scheduleLesson}>
+    actions: canTeach && (hasSchedule || hasLessons) && <Box sx={S.actionsSx}>
+      {hasSchedule && <Button variant="outlined" startIcon={<CalendarMonthIcon />} data-testid="today-schedule-create" onClick={scheduleLesson}>
         {TODAY_PAGE_TEXT.scheduleLesson}
-      </Button>
-      {!getIsPhoneDevice() && <Button variant="contained" startIcon={<AddIcon />} disabled={isCreatingLesson}
+      </Button>}
+      {hasLessons && !getIsPhoneDevice() && <Button variant="contained" startIcon={<AddIcon />} disabled={isCreatingLesson}
         data-testid="today-lesson-create" onClick={() => void createLesson()}>
         {isCreatingLesson ? <ClipLoader size={18} color="#ffffff" /> : TODAY_PAGE_TEXT.createLesson}
       </Button>}
@@ -52,7 +54,12 @@ export default function TodayPageContent() {
   return (
     <Box sx={S.pageSx}>
       <Typography sx={S.dateSx}>{dateLabel}</Typography>
-      <Paper component="section" elevation={0} sx={S.heroSx}>
+      {!hasSchedule && !hasLessons && !showSchoolSummary && (
+        <Button component={Link} to="/app/payments" variant="outlined" sx={{ alignSelf: 'flex-start' }}>
+          Оплата сервисов
+        </Button>
+      )}
+      {hasSchedule && <Paper component="section" elevation={0} sx={S.heroSx}>
         <Box sx={S.heroContentSx}>
           <Typography sx={S.eyebrowSx}>{TODAY_PAGE_TEXT.nextLesson}</Typography>
           {isScheduleError ? (
@@ -92,9 +99,9 @@ export default function TodayPageContent() {
             </Button>
           </Box>
         )}
-      </Paper>
+      </Paper>}
 
-      {canManageSchool && (
+      {showSchoolSummary && (
         <Paper component="section" elevation={0} sx={S.schoolSummarySx}>
           <Typography component="h2" sx={S.schoolSummaryHeadingSx}>
             {TODAY_PAGE_TEXT.schoolSummary}
@@ -115,11 +122,11 @@ export default function TodayPageContent() {
         </Paper>
       )}
 
-      <Box sx={S.contentGridSx}>
-        <CalendarWidget events={events} now={now} isLoading={isScheduleLoading} isError={isScheduleError}
-          onRetry={retrySchedule} onCreate={canTeach ? scheduleLesson : undefined} />
+      <Box sx={hasSchedule && hasLessons ? S.contentGridSx : undefined}>
+        {hasSchedule && <CalendarWidget events={events} now={now} isLoading={isScheduleLoading} isError={isScheduleError}
+          onRetry={retrySchedule} onCreate={canTeach ? scheduleLesson : undefined} />}
 
-        <Paper component="section" elevation={0} sx={S.sectionSx}>
+        {hasLessons && <Paper component="section" elevation={0} sx={S.sectionSx}>
           <Box sx={S.sectionHeaderSx}>
             <Typography component="h2" sx={S.sectionTitleSx}>
               {TODAY_PAGE_TEXT.recentLessons}
@@ -158,7 +165,7 @@ export default function TodayPageContent() {
               ))}
             </Box>
           )}
-        </Paper>
+        </Paper>}
       </Box>
     </Box>
   );
