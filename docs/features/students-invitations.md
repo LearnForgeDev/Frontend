@@ -18,13 +18,14 @@ Name/email search combines with one searchable group filter.
 Multiple group selections match any selected group. “Без группы” matches confirmed
 empty membership only. Names accompany the group colors in both the picker and
 roster. Teachers and owners set school-wide group colors from the managed palette.
-Existing groups display a stable default based on their public ID. Clients omitting
-the optional color keep the stored value.
+Existing groups display a stable default based on their public ID. Edits send
+color only when the teacher changes it. Omitting color preserves the value stored
+when the backend applies the edit.
 
 Teachers and owners can create and rename school groups and replace their member
 lists. A student's group label opens a menu to add or remove that student from
-individual groups. Each confirmed change preserves the group's other members
-and the student's other group assignments. The backend accepts active school
+individual groups. A roster change sends the group's other members as last read
+and leaves the student's other groups alone. The backend accepts active school
 members with tenant records. Changes refresh the roster group labels.
 When a saved change removes a student from the filtered roster, the menu closes
 and focus returns to student search.
@@ -62,12 +63,17 @@ Role-specific invitation rights must be verified on the backend; `canTeach` alon
 does not authorize every invitation operation.
 Group reads and edit checks attempt the request when the browser reports offline.
 If group reads fail, the panel offers retry. Failed writes keep form inputs.
-Group writes update the originating school's account-scoped cache. Before
-replacing a group, the browser checks that the name, color and membership still match
-the values shown when the editor opened. If they differ, the user must reopen
-the editor. The current API has no version check at write time, so simultaneous
-writes can still conflict between the read and the update. The roster menu reads
-the updated selection after a conflict and leaves the failed change available to retry.
+Group writes update the originating school's account-scoped cache. Before an edit
+or roster toggle, the browser cancels any older directory refresh and starts a
+new read. If the group is missing or its name, displayed color or membership has
+changed, the browser skips the write. The editor keeps the draft until closed.
+Reopen it to edit the latest group. The roster menu shows the refreshed selection
+for an explicit retry.
+
+The backend locks each group during a write. It accepts a replacement name and
+member list without checking the version the teacher saw. If two teachers finish
+their reads before either saves, both writes can succeed and the second can undo
+the first. Preventing this requires an atomic check on the backend.
 The backend rejects foreign members and deletion of groups in use. Student
 editing and removal remain separate workflows.
 
@@ -82,7 +88,8 @@ update validation. Browser invitation tests cover
 management, rotation/removal, concurrent last-use consumption, expiration and
 teacher restrictions. Additional browser journeys cover invitation lifecycle through
 the UI and role restrictions. Core checks cover student-management route access.
-Roster tests cover membership changes, retry and focus recovery after filtering.
+Roster tests cover membership changes, overlapping directory reads, preservation
+of an unchanged color, retry and focus recovery after filtering.
 Invitation link tests cover URL and QR code visibility after reopening, failed
 refreshes, overlapping writes and school changes.
 
