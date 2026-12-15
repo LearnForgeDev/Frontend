@@ -21,6 +21,11 @@ bytes to storage, then complete the upload with the backend. Only completion
 establishes the usable file record. Preserve checksum, progress and cancellation
 handling in the existing transport; do not replace it with a component-level request.
 
+The file and camera pickers copy the selected files and clear the input immediately.
+After a failure or cancellation, users can select the same file again without
+reloading. The upload queue processes each file in order, even if an earlier
+upload fails or is cancelled. An empty selection starts no upload.
+
 Lists use a school and category/bucket scope. Download obtains authorized file bytes.
 An absent school disables listing without showing an error or a confirmed empty list.
 Errors describe the HTTP outcome: denied access is not presented as a connection
@@ -65,6 +70,7 @@ content-safety validator. Access to lesson/chat files still requires their domai
 
 ## Verification
 
+- Picker tests cover same-file retries after failure and cancellation, including the rest of a multi-file selection.
 - Preview hook tests cover cancellation/races, offline retry, unsupported types, PDF validation and object-URL cleanup.
 - File helpers cover checksums/content utilities.
 - File-list checks cover disabled/idle scope, cached failure while retrying, access-denied versus transport errors, explicit retry, empty libraries and unmatched search or type filters.

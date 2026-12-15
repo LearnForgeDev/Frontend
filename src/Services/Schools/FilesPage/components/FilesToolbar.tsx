@@ -1,3 +1,4 @@
+import type { ChangeEvent } from 'react';
 import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import type { Props } from './FilesToolbar.type';
 import { Box, Button, TextField, CircularProgress, FormControl, InputLabel, Select, MenuItem, ToggleButtonGroup, ToggleButton, InputAdornment } from '@mui/material';
@@ -10,6 +11,12 @@ import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
 import { styles } from '../FilesPage.styles';
 
 export default function FilesToolbar({ fileInputRef, cameraInputRef, handleUploadFiles, isMobile, isUploading, search, setSearch, filterType, setFilterType, viewMode, setViewMode }: Props) {
+  const handleFileChange = ({ currentTarget }: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(currentTarget.files ?? []);
+    currentTarget.value = '';
+    void handleUploadFiles(files);
+  };
+
   useHeader({
     title: 'Файлы',
     padded: true,
@@ -34,10 +41,8 @@ export default function FilesToolbar({ fileInputRef, cameraInputRef, handleUploa
   });
   return (
     <>
-      <input data-testid="files-input" type="file" multiple hidden ref={fileInputRef}
-        onChange={event => { void handleUploadFiles(event.target.files); }} />
-      <input type="file" accept="image/*" data-testid="files-camera-input" capture="environment" hidden ref={cameraInputRef}
-        onChange={event => { void handleUploadFiles(event.target.files); }} />
+      <input data-testid="files-input" type="file" multiple hidden ref={fileInputRef} onChange={handleFileChange} />
+      <input type="file" accept="image/*" data-testid="files-camera-input" capture="environment" hidden ref={cameraInputRef} onChange={handleFileChange} />
       <Box sx={styles.toolbar}>
         <Box sx={styles.searchAndFilter}>
           <TextField
