@@ -14,10 +14,11 @@ import * as S from '@/Services/Schools/StudentsPage/Components/InviteWidget.styl
 
 export function InviteTokenWidget({ schoolPublicId }: InviteTokenWidgetProps) {
   const { capabilities } = useCurrentSchool();
-  const [isOpen, setIsOpen] = useState(false);
+  const [dialog, setDialog] = useState<'closed' | 'editing' | 'submitted'>('closed');
   const { fields, change, submit, createInvite, copy, inviteUrl } = useInviteCreationForm(schoolPublicId);
   const { role, maxUses, expirationHours } = fields;
-  const token = createInvite.data;
+  const token = dialog === 'submitted' ? createInvite.data : undefined;
+  const close = () => setDialog('closed');
 
   return (
     <>
@@ -25,15 +26,15 @@ export function InviteTokenWidget({ schoolPublicId }: InviteTokenWidgetProps) {
         data-testid="invite-open"
         variant="contained"
         startIcon={<AddRoundedIcon />}
-        onClick={() => setIsOpen(true)}
+        onClick={() => setDialog('editing')}
       >
         Пригласить
       </Button>
 
-      <Dialog fullScreen open={isOpen} onClose={() => setIsOpen(false)}>
+      <Dialog fullScreen open={dialog !== 'closed'} onClose={close}>
         <AppBar position="sticky" color="inherit" elevation={0} sx={S.appBarSx}>
           <Toolbar sx={S.toolbarSx}>
-            <IconButton data-testid="invite-close" edge="start" onClick={() => setIsOpen(false)} aria-label="Закрыть">
+            <IconButton data-testid="invite-close" edge="start" onClick={close} aria-label="Закрыть">
               <CloseRoundedIcon />
             </IconButton>
             <Typography component="h2" sx={S.dialogTitleSx}>Пригласить в школу</Typography>
@@ -48,7 +49,14 @@ export function InviteTokenWidget({ schoolPublicId }: InviteTokenWidgetProps) {
               </Typography>
             </Box>
 
-            <Box component="form" onSubmit={submit} sx={S.fieldsSx}>
+            <Box component="form" onSubmit={event => {
+              if (createInvite.isPending) {
+                event.preventDefault();
+                return;
+              }
+              submit(event);
+              setDialog('submitted');
+            }} sx={S.fieldsSx}>
               <TextField
                 select
                 label="Роль"
@@ -86,7 +94,7 @@ export function InviteTokenWidget({ schoolPublicId }: InviteTokenWidgetProps) {
               </Button>
             </Box>
 
-            {createInvite.isError && (
+            {dialog === 'submitted' && createInvite.isError && (
               <Alert severity="error" sx={S.errorSx}>
                 Не удалось создать приглашение. Попробуйте ещё раз.
               </Alert>
