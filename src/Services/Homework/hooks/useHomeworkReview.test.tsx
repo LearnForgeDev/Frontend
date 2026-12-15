@@ -26,6 +26,23 @@ function setup(attempt = homeworkAttempt({ status: 1, submissionNumber: 1 })) {
 beforeEach(() => vi.resetAllMocks());
 
 describe('Private teacher review drafts', () => {
+  it('clears the warning after reverting a grade and erasing a new comment', () => {
+    const { result } = setup();
+    const initial = result.current.review;
+    act(() => {
+      result.current.change({ ...initial, answers: initial.answers.map(answer => ({ ...answer, score: 0.5 })) });
+    });
+    expect(result.current.hasChanges).toBe(true);
+    act(() => {
+      result.current.change({ ...initial, reviewComment: 'Правка' });
+    });
+    expect(result.current.hasChanges).toBe(true);
+    act(() => {
+      result.current.change({ ...initial, reviewComment: '' });
+    });
+    expect(result.current.hasChanges).toBe(false);
+  });
+
   it('saves partial credit privately with its submission/revision then releases final review', async () => {
     const attempt = homeworkAttempt({ status: 1, submissionNumber: 1 });
     const { result, rerender } = setup(attempt);

@@ -65,10 +65,15 @@ Each account remembers its confirmed school in its own local storage entry. The
 first session after upgrade imports the account's previous selection. Account pages
 prefer a teaching membership if the remembered school is unavailable.
 
-Both the switcher and school list use the same selection operation. Selecting a
-different confirmed school persists its ID before full-page navigation to its Today
-page, replacing the running application's transient state. When browser storage is unavailable, the switch takes effect in memory for the current session. Reopening the current
-school uses ordinary internal navigation. Forged or roleless choices are ignored;
+Selecting the checked school in either switcher closes the menu and keeps the
+current route and edits. The school list's explicit `Продолжить работу` action
+still opens Today. Both entry points validate membership before a switch.
+If a form has unsaved changes, cancellation leaves the URL, active school and
+stored preference untouched. Confirmation allows a single switch without a
+second prompt. A switch persists the new ID before full-page navigation to Today,
+replacing the running application's transient state. When browser storage is
+unavailable, the switch takes effect in memory for the current session.
+Forged or roleless choices are ignored;
 backend authorization remains authoritative after reload. A school change in
 another tab is picked up on the next page load. Open tabs keep their current
 school and any in-progress work, including during same-account token refresh.

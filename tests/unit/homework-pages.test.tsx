@@ -308,6 +308,7 @@ describe('Student attempt', () => {
     attemptView.seconds = 0;
     attemptView.state.error = 'Не удалось сохранить';
     render(<HomeworkAttemptPage />);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
     expect(screen.getByRole('button', { name: 'Изменить ответ' }).hasAttribute('disabled')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Сдать работу' })).toBeNull();
     expect(screen.getByText(/Сервер отправляет сохранённые ответы/)).toBeTruthy();
@@ -364,6 +365,7 @@ describe('Teacher review', () => {
     reviewView.error = 'Не удалось сохранить проверку';
     reviewView.hasChanges = true;
     const view = render(<HomeworkReviewPage />);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
     fireEvent.change(screen.getByLabelText('Баллы за вопрос 1'), { target: { value: '0.5' } });
     expect(reviewView.change).toHaveBeenLastCalledWith(expect.objectContaining({ answers: [expect.objectContaining({ score: 0.5 })] }));
     fireEvent.change(screen.getByLabelText('Комментарий к ответу'), { target: { value: 'Поясните шаг' } });

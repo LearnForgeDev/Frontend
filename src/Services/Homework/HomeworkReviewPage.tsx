@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '@/Assets/Hooks/useUnsavedChanges';
 import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import { useNavigate } from 'react-router-dom';
 import dynamic from 'next/dynamic';
@@ -14,6 +15,7 @@ export default function HomeworkReviewPage() {
   const view = useHomeworkAttempt();
   const attempt = view.attempt;
   const review = useHomeworkReview(attempt);
+  useUnsavedChanges(review.hasChanges);
   const navigate = useNavigate();
   useHeader({
     title: attempt?.homework.title ?? 'Проверка работы',

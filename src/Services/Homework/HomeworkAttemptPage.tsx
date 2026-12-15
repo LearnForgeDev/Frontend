@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '@/Assets/Hooks/useUnsavedChanges';
 import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -9,6 +10,7 @@ import HomeworkStudentAnswer from './components/HomeworkStudentAnswer/HomeworkSt
 
 export default function HomeworkAttemptPage() {
   const view = useHomeworkAttempt();
+  useUnsavedChanges(view.dirty);
   const attempt = view.attempt;
   const navigate = useNavigate();
   const [search] = useSearchParams();

@@ -3,10 +3,12 @@ import { Router } from 'next/router';
 import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
+import { useUnsavedChanges } from '@/Assets/Hooks/useUnsavedChanges';
 import NextRouterBridge from './NextRouterBridge';
 
 function Destination() {
   const location = useLocation();
+  useUnsavedChanges(location.pathname.endsWith('/schedule'));
   const navigate = useNavigate();
   return <>
     <output data-testid="location">{JSON.stringify(location)}</output>
@@ -56,11 +58,23 @@ it('navigates between cached app routes through the real Next router without pag
     expect(router.asPath).toBe('/app/schools/school/schedule?event=one#details');
     expect(view.getByTestId('location').textContent).toContain('"lessonId":"lesson"');
     expect(view.getByTestId('location').textContent).toContain('"hash":"#details"');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await act(async () => {
+      const restored = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+      window.history.back();
+      await restored;
+    });
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/app/schools/school/schedule?event=one#details');
+    expect(router.asPath).toBe('/app/schools/school/schedule?event=one#details');
+    expect(view.getByTestId('location').textContent).toContain('"lessonId":"lesson"');
+    confirm.mockReturnValue(true);
     await act(async () => {
       fireEvent.click(view.getByRole('button', { name: 'register' }));
       await replace.mock.results.at(-1)?.value;
     });
     expect(router.asPath).toBe('/auth/register?returnTo=%2Fapp#form');
+    expect(confirm).toHaveBeenCalledTimes(2);
     expect(view.getByTestId('location').textContent).toContain('"pathname":"/auth/register"');
     expect(view.getByTestId('location').textContent).toContain('"search":"?returnTo=%2Fapp"');
     expect(fetch).not.toHaveBeenCalled();

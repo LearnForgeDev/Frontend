@@ -1,5 +1,6 @@
+import { useUnsavedChanges } from '@/Assets/Hooks/useUnsavedChanges';
 import { useHeader } from '@/Services/AppShell/hooks/useHeader';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress, Divider, Paper, Stack, Typography } from '@mui/material';
 import { useHomework } from './hooks/useHomework';
@@ -13,15 +14,26 @@ import type { HomeworkQuestion } from '@/Endpoints/Homework/homework.type';
 import { nextHomeworkPosition } from './homework.order';
 
 export default function HomeworkEditorPage() {
-  const view = useHomework({ draft: true });
   const { homeworkPublicId } = useParams<{ homeworkPublicId: string }>();
+  return <HomeworkEditor key={homeworkPublicId} homeworkPublicId={homeworkPublicId} />;
+}
+
+function HomeworkEditor({ homeworkPublicId }: { homeworkPublicId?: string }) {
+  const view = useHomework({ draft: true });
   const navigate = useNavigate();
+  const [createdId, setCreatedId] = useState<string>();
   const [editing, setEditing] = useState<HomeworkQuestion | 'new' | null>(null);
   const [metadataDirty, setMetadataDirty] = useState(false);
   const [audienceDirty, setAudienceDirty] = useState(false);
+  useUnsavedChanges(metadataDirty || audienceDirty);
   const definition = view.definition;
   useHomeworkRealtime(view.schoolPublicId, homeworkPublicId ?? '', view.load);
   const listPath = '/app/homework';
+  useEffect(() => {
+    if (createdId && !metadataDirty) {
+      navigate(`${listPath}/${createdId}/edit`);
+    }
+  }, [createdId, metadataDirty, navigate]);
   const disabled = view.busy || !definition?.canEditDefinition;
   const publish = async () => {
     if (await view.publish()) {
@@ -39,11 +51,12 @@ export default function HomeworkEditorPage() {
   if (!homeworkPublicId) {
     return <Stack spacing={3} sx={{ maxWidth: 900, width: '100%', mx: 'auto' }}>
       {view.error && <Alert severity="error">{view.error}</Alert>}
-      <HomeworkMetadata busy={view.busy} onSave={async metadata => {
+      <HomeworkMetadata busy={view.busy} onDirtyChange={setMetadataDirty} onSave={async metadata => {
         const created = await view.create({ ...metadata, allowedUserPublicIds: [], allowedGroupIds: [] });
         if (created) {
-          navigate(`${listPath}/${created.publicId}/edit`);
+          setCreatedId(created.publicId);
         }
+        return created;
       }} />
     </Stack>;
   }

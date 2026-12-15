@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useUnsavedChanges } from '@/Assets/Hooks/useUnsavedChanges';
 import type { UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { resolveSchoolSelection } from '../schools.selection';
@@ -12,9 +13,12 @@ vi.mock('./useMySchools', () => ({ useMySchools: mocks.schools }));
 const teacher: UserSchoolInfo = { schoolPublicId: 'teacher-school', schoolName: 'Школа преподавателя', roles: ['Teacher'] };
 const student: UserSchoolInfo = { schoolPublicId: 'student-school', schoolName: 'Школа ученика', roles: ['Student'] };
 
-function renderSelection(path: string) {
+function renderSelection(path: string, dirty = false) {
   const wrapper = ({ children }: PropsWithChildren) => <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter>;
-  return renderHook(() => ({ selection: useSchoolSelection(), location: useLocation() }), { wrapper });
+  return renderHook(() => {
+    useUnsavedChanges(dirty);
+    return { selection: useSchoolSelection(), location: useLocation() };
+  }, { wrapper });
 }
 
 beforeEach(() => {
@@ -44,18 +48,27 @@ describe('Confirmed school selection and document navigation', () => {
     expect(JSON.parse(localStorage.getItem('user_identity')!)).not.toHaveProperty('activeSchoolPublicId');
   });
 
-  it('persists a different confirmed school before assigning a full-document URL', () => {
+  it('confirms once before persisting a different school and assigning a full-document URL', () => {
     useGlobalContext.getState().auth.setActiveSchoolPublicId(teacher.schoolPublicId);
-    const { result } = renderSelection('/app/lessons');
+    const { result } = renderSelection('/app/homework/new', true);
     const browserWindow = window;
-    const assign = vi.fn(() => expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe(student.schoolPublicId));
+    const confirm = vi.fn(() => {
+      expect(localStorage.getItem('learnforge.school.user')).toBe(teacher.schoolPublicId);
+      return true;
+    });
+    const assign = vi.fn(() => {
+      expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe(student.schoolPublicId);
+      expect(localStorage.getItem('learnforge.school.user')).toBe(student.schoolPublicId);
+      expect(browserWindow.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    });
     act(() => {
-      vi.stubGlobal('window', { location: { assign } });
+      vi.stubGlobal('window', { location: { assign }, confirm, removeEventListener: browserWindow.removeEventListener.bind(browserWindow) });
       result.current.selection.selectSchool(student);
       vi.stubGlobal('window', browserWindow);
     });
+    expect(confirm).toHaveBeenCalledOnce();
     expect(assign).toHaveBeenCalledWith('/app/today');
-    expect(result.current.location.pathname).toBe('/app/lessons');
+    expect(result.current.location.pathname).toBe('/app/homework/new');
   });
 
   it('switches in memory when the browser refuses to persist the selection', () => {
@@ -73,13 +86,14 @@ describe('Confirmed school selection and document navigation', () => {
     }
   });
 
-  it('keeps same-school entry inside the app and rejects forged or roleless membership', () => {
+  it('preserves the current editor when reselecting a school and rejects forged or roleless membership', () => {
     useGlobalContext.getState().auth.setActiveSchoolPublicId(teacher.schoolPublicId);
-    const { result } = renderSelection('/app/lessons');
+    const { result } = renderSelection('/app/homework/assignment/edit?share=link#question');
+    const location = result.current.location;
     act(() => result.current.selection.selectSchool({ ...teacher, schoolPublicId: 'forged' }));
-    expect(result.current.location.pathname).toBe('/app/lessons');
+    expect(result.current.location).toBe(location);
     act(() => result.current.selection.selectSchool(teacher));
-    expect(result.current.location.pathname).toBe('/app/today');
+    expect(result.current.location).toBe(location);
     const roleless = { ...teacher, roles: [] };
     mocks.schools.mockReturnValue({ data: [roleless] });
     const denied = renderSelection('/app/profile');

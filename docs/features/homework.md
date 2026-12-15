@@ -13,6 +13,18 @@ homework contract; the frontend does not emulate missing backend capabilities.
 
 ## Authoring and audiences
 
+New and existing assignments warn before leaving with unsaved settings, audience
+changes or question edits. Opening a question alone is safe. Settings and access
+are compared with the last saved values. Reverting them clears their warning.
+A failed write keeps the form protected. Successful creation opens the saved
+draft directly. Saving one section leaves any other edited section protected.
+
+The same navigation warning applies to pending student answers and private
+review edits. Canceling keeps the editor and school in place. Confirming allows
+navigation without saving or submitting. Refresh and tab close rely on the
+browser's own warning, which browsers may suppress. This adds no persistent
+backup for assignment settings, audiences, questions or teacher reviews.
+
 Teachers compose ordered questions with checklist, single choice, short text,
 rich-text response or file upload answers. Each question starts with one maximum
 point; fractional points and partial credit are supported. New assignments default

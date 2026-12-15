@@ -14,6 +14,15 @@ vi.mock('next/dynamic', () => ({ default: () => function Editor({ label, onChang
 afterEach(cleanup);
 
 describe('Teacher question authoring', () => {
+  it('clears the navigation warning after erasing an unsaved new prompt', () => {
+    render(<Provider store={createApplicationStore()}><MemoryRouter><HomeworkQuestionEditor homeworkId="homework" version={1} question={null} position={0} busy={false} onSave={vi.fn()} onCancel={vi.fn()} /></MemoryRouter></Provider>);
+    const prompt = screen.getByRole('textbox', { name: 'Текст вопроса' });
+    fireEvent.change(prompt, { target: { value: 'Вопрос' } });
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    fireEvent.change(prompt, { target: { value: '' } });
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+  });
+
   it('starts with one point, emits a rich prompt and clears the saved draft', async () => {
     const store = createApplicationStore();
     const save = vi.fn(async () => true);
