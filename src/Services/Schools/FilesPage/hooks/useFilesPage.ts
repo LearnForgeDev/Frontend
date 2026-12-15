@@ -241,7 +241,8 @@ export function useFilesPage(schoolPublicId: string) {
   };
 
   return {
-    files: filteredFiles, isLoading, isError, isSuccess, errorMessage, retryFiles, search, setSearch, filterType, setFilterType, viewMode, setViewMode,
+    files: filteredFiles, isLibraryEmpty: isSuccess && files.length === 0,
+    isLoading, isError, isSuccess, errorMessage, retryFiles, search, setSearch, filterType, setFilterType, viewMode, setViewMode,
     deleteConfirmFile, setDeleteConfirmFile, previewFile, dragActive, uploadItems, fileInputRef, cameraInputRef,
     isMobile, isUploading, handleUploadFiles, handleCancelUpload, handleDeleteConfirm,
     handleOpenPreview, handleClosePreview, handleDownloadFile, handleDrag, handleDrop,

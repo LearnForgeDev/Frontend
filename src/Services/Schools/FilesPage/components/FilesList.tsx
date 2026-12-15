@@ -10,7 +10,23 @@ import { formatFileSize, formatFileDate } from '../FilesPage.utils';
 import FileIcon from './FileIcon';
 import { styles } from '../FilesPage.styles';
 
-export default function FilesList({ files: filteredFiles, isLoading, isError, isSuccess, errorMessage, retryFiles, search, viewMode, handleOpenPreview, handleDownloadFile, setDeleteConfirmFile }: Props) {
+function getEmptyHint({ isLibraryEmpty, filterType, search }: Props) {
+  if (isLibraryEmpty) {
+    return 'В школе пока нет файлов. Нажмите «Загрузить файл», чтобы добавить первый.';
+  }
+  if (filterType === 'all') {
+    return 'Попробуйте изменить поисковый запрос.';
+  }
+  return search
+    ? 'Измените поисковый запрос или выберите «Все форматы».'
+    : 'Выберите другой тип файла или «Все форматы».';
+}
+
+export default function FilesList(props: Props) {
+  const {
+    files: filteredFiles, isLoading, isError, isSuccess, errorMessage, retryFiles,
+    viewMode, handleOpenPreview, handleDownloadFile, setDeleteConfirmFile,
+  } = props;
   return (
     <>
       {isLoading && (
@@ -32,7 +48,7 @@ export default function FilesList({ files: filteredFiles, isLoading, isError, is
             Файлы не найдены
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {search ? 'Попробуйте изменить поисковый запрос' : 'Загрузите файлы для этой школы с помощью панели выше'}
+            {getEmptyHint(props)}
           </Typography>
         </Paper>
       )}

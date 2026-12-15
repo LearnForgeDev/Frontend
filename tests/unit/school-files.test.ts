@@ -27,7 +27,8 @@ function makeScope() {
 
 function renderList(state: Pick<ReturnType<typeof useFiles>, 'files' | 'isLoading' | 'isError' | 'isSuccess' | 'errorMessage' | 'retryFiles'>) {
   return render(createElement(FilesList, {
-    ...state, search: '', viewMode: 'grid', handleOpenPreview: vi.fn(),
+    ...state, isLibraryEmpty: state.isSuccess && state.files.length === 0, search: '', filterType: 'all',
+    viewMode: 'grid', handleOpenPreview: vi.fn(),
     handleDownloadFile: vi.fn(), setDeleteConfirmFile: vi.fn(),
   }));
 }
@@ -67,6 +68,41 @@ it('reports denied access separately from connection failure and retries the sam
   renderList(result.current);
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.getByText('Файлы не найдены')).toBeTruthy();
+});
+
+it('suggests uploading when the school has no files, even with an active search', async () => {
+  mocks.listFiles.mockResolvedValueOnce([]);
+  const { wrapper } = makeScope();
+  render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
+  await screen.findByText('Файлы не найдены');
+  fireEvent.change(screen.getByPlaceholderText('Поиск файлов...'), { target: { value: 'урок' } });
+  expect(screen.getByText('В школе пока нет файлов. Нажмите «Загрузить файл», чтобы добавить первый.')).toBeTruthy();
+});
+
+it('suggests changing the active filters when they hide existing files', async () => {
+  const file: ApiFile = {
+    publicId: 'file-1', fileName: 'Урок.pdf', sizeBytes: 12, uploadedAt: '2026-12-05T12:00:00Z', storageKey: 'lesson',
+  };
+  mocks.listFiles.mockResolvedValueOnce([file]);
+  const { wrapper } = makeScope();
+  render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
+  await screen.findByText(file.fileName);
+  const search = screen.getByPlaceholderText('Поиск файлов...');
+  const type = screen.getByRole('combobox', { name: 'Тип файла' });
+
+  fireEvent.mouseDown(type);
+  fireEvent.click(screen.getByRole('option', { name: 'Изображения' }));
+  expect(screen.getByText('Выберите другой тип файла или «Все форматы».')).toBeTruthy();
+  expect(screen.queryByText(/Загрузите файлы|Загрузить файл/)).toBeNull();
+
+  fireEvent.change(search, { target: { value: 'урок' } });
+  expect(screen.getByText('Измените поисковый запрос или выберите «Все форматы».')).toBeTruthy();
+  fireEvent.mouseDown(type);
+  fireEvent.click(screen.getByRole('option', { name: 'Все форматы' }));
+  expect(screen.getByText(file.fileName)).toBeTruthy();
+
+  fireEvent.change(search, { target: { value: 'задача' } });
+  expect(screen.getByText('Попробуйте изменить поисковый запрос.')).toBeTruthy();
 });
 
 it('reports an actual transport failure only after the request fails', async () => {
