@@ -5,9 +5,9 @@ import Groups2RoundedIcon from '@mui/icons-material/Groups2Rounded';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import type { AppNavigationItem } from './AppShell.type';
 
 export const APP_SIDEBAR_WIDTH_PX = 272;

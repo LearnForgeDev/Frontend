@@ -33,7 +33,8 @@ export default function AppShell() {
     return !service || hasPaid(service.id);
   }) : [];
   const activeItem = navigationItems.find((item) => (
-    location.pathname === `/app/${item.path}` || location.pathname.startsWith(`/app/${item.path}/`)
+    location.pathname === `/app/${item.path}` || location.pathname.startsWith(`/app/${item.path}/`) ||
+    (item.id === 'subscription' && location.pathname === '/app/settings')
   ));
   const fallbackHeader = activeItem?.id === 'courses' ? { title: activeItem.label, padded: true } : undefined;
 

@@ -183,8 +183,15 @@ offline history is not implemented.
 
 Schedule and chat links carry room references to the calls module. The backend
 returns meeting access before the browser creates an embedded conference client.
-A room reference or invitation alone does not grant access. The conference service
-handles media; the frontend owns the embedded client's lifecycle and navigation.
+A room reference or invitation alone does not grant access. Call-Manager configures
+the native Jitsi toolbar, moderator menu and prejoin behavior. Jitsi handles media
+and GIF delivery. The frontend manages the embedded client's lifecycle, applies
+the school GIF policy and coordinates navigation and meeting closure.
+Teacher join and leave events update backend presence. New student credentials
+require an active teacher or owner. Call-Manager checks for a connected moderator
+in the same room on each new student join. The backend signs screen-sharing permission
+into each token and stores the school GIF policy. Only owners can change it. See
+[calls](docs/features/calls.md) for session expiry and media-service limits.
 
 ## Deployment boundaries
 

@@ -1,7 +1,7 @@
 # Scheduling and call acceptance
 
 See [scheduling](../features/scheduling.md) and [calls](../features/calls.md).
-The call architecture discussion is deferred; this catalogue does not select a redesign.
+A scheduled join window permits opening the waiting page. Admission also requires teacher presence.
 Use distinct roles, controlled dates/timezones and real backend authorization.
 
 ## Scheduling
@@ -37,6 +37,9 @@ management is not a connected workflow.
 | CALL-06 | P0 | Invite selected participants and inspect their direct messages. | Only selected valid recipients get the matching school/room link, excluding the sender. |
 | CALL-07 | P1 | Send no recipients, induce partial/full delivery failure and client-load failure. | Delivery claims match actual success and recovery remains usable. |
 | CALL-08 | P0 | In an approved media environment, join with two users and test devices/leave. | Both receive media and leaving frees resources; a token test does not satisfy this criterion. |
+| CALL-09 | P0 | Send an invite without joining, enter as a student, then join as teacher. | Student sees a cancellable waiting screen with no iframe until the teacher connects. Entry then starts muted. |
+| CALL-10 | P0 | Request sharing, reject it, request again, approve and reconnect. | Only the current request changes. The native button stays disabled until the student reconnects with a new token granting screen sharing. No share begins automatically. A new call requires fresh approval. |
+| CALL-11 | P1 | With GIPHY configured, toggle GIFs as owner and check Jitsi Reactions with another participant and school. | The native picker follows the school policy within 30 seconds and the other school keeps its setting. Non-owners cannot edit it. |
 
 A local media/backend deployment requires owner approval. Refer to executable
 configuration for current environment settings; do not infer media support from them.

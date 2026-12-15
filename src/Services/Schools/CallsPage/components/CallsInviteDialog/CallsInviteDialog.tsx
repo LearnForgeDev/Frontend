@@ -32,7 +32,7 @@ export default function CallsInviteDialog({
   };
 
   return (
-    <Dialog open={open} onClose={isPending ? undefined : onClose} maxWidth="xs" fullWidth>
+    <Dialog container={() => document.fullscreenElement ?? document.body} open={open} onClose={isPending ? undefined : onClose} maxWidth="xs" fullWidth>
       <DialogTitle>{CALLS_INVITE_DIALOG_TITLE}</DialogTitle>
       <DialogContent sx={styles.content}>
         {recipients.length === 0 ? (
