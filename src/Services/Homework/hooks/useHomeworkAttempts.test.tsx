@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import { createApplicationStore } from '@/Storage/Application/application.store';
-import { homeworkAttempt } from '../homework.testUtils';
+import { homeworkAttempt, resetHomeworkTestSchool, selectHomeworkTestSchool } from '../homework.testUtils';
 import { useHomeworkAttempts } from './useHomeworkAttempts';
 
 const mocks = vi.hoisted(() => ({ attempts: vi.fn(), start: vi.fn() }));
@@ -13,15 +13,25 @@ vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { user
 
 function setup() {
   const store = createApplicationStore();
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={['/school/homework']}><Routes><Route path="/:schoolPublicId/:homeworkPublicId" element={children} /></Routes></MemoryRouter></Provider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/app/homework/homework']}>
+        <Routes><Route path="/app/homework/:homeworkPublicId" element={children} /></Routes>
+      </MemoryRouter>
+    </Provider>
+  );
   return renderHook(() => useHomeworkAttempts(true), { wrapper });
 }
 
 beforeEach(() => {
+  selectHomeworkTestSchool('student');
   vi.resetAllMocks();
   mocks.attempts.mockResolvedValue([homeworkAttempt()]);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetHomeworkTestSchool();
+});
 
 describe('Student attempt history and idempotent start', () => {
   it('loads own history and reuses an uncertain start key until a confirmed result', async () => {

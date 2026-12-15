@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import { AxiosError } from 'axios';
 import { createApplicationStore } from '@/Storage/Application/application.store';
-import { HOMEWORK_TEST_TIME, homeworkAttempt, homeworkDefinition, homeworkQuestion } from '../homework.testUtils';
+import { HOMEWORK_TEST_TIME, homeworkAttempt, homeworkDefinition, homeworkQuestion, resetHomeworkTestSchool, selectHomeworkTestSchool } from '../homework.testUtils';
 import { answerDraftKey, listAnswerDrafts, persistAnswerDraft } from '../homework.drafts';
 import type { HomeworkAttemptDto } from '@/Endpoints/Homework/homework.type';
 import { useHomeworkAttempt } from './useHomeworkAttempt';
@@ -19,11 +19,18 @@ vi.mock('./useHomeworkRealtime', () => ({ useHomeworkRealtime: () => undefined }
 
 function setup() {
   const store = createApplicationStore();
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={['/school/homework-1/attempt-1']}><Routes><Route path="/:schoolPublicId/:homeworkPublicId/:attemptPublicId" element={children} /></Routes></MemoryRouter></Provider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/app/homework/homework-1/attempts/attempt-1']}>
+        <Routes><Route path="/app/homework/:homeworkPublicId/attempts/:attemptPublicId" element={children} /></Routes>
+      </MemoryRouter>
+    </Provider>
+  );
   return { store, ...renderHook(useHomeworkAttempt, { wrapper }) };
 }
 
 beforeEach(() => {
+  selectHomeworkTestSchool('student-1');
   vi.resetAllMocks();
   mocks.getAttempt.mockResolvedValue(homeworkAttempt());
   mocks.presence.mockResolvedValue(homeworkAttempt());
@@ -32,6 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetHomeworkTestSchool();
   localStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();

@@ -1,5 +1,6 @@
 import { createElement, Fragment } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import SchoolAccessGuard from '@/Router/SchoolAccessGuard';
@@ -16,13 +17,16 @@ function CurrentPath() {
 }
 
 it.each([
-  { Page: SchoolAccessGuard, error: 'Не удалось проверить доступ к школе.', target: '/app/schools' },
-  { Page: AppEntryPage, error: 'Не удалось загрузить список школ.', target: '/onboarding' },
-])('keeps access failures retryable before deciding where to navigate: $target', async ({ Page, error, target }) => {
+  { name: 'school guard', Page: SchoolAccessGuard, error: 'Не удалось проверить доступ к школе.' },
+  { name: 'app entry', Page: AppEntryPage, error: 'Не удалось загрузить список школ.' },
+])('$name keeps access failures retryable before opening onboarding', async ({ Page, error }) => {
+  const client = new QueryClient();
   const refetch = vi.fn().mockResolvedValue({ data: [] });
   schools.mockReturnValue({ isLoading: false, isError: true, refetch });
-  const view = () => createElement(MemoryRouter, { initialEntries: ['/app'] },
-    createElement(Fragment, null, createElement(Page), createElement(CurrentPath)));
+  const view = () => createElement(QueryClientProvider, { client, children:
+    createElement(MemoryRouter, { initialEntries: ['/app'] },
+      createElement(Fragment, null, createElement(Page), createElement(CurrentPath))),
+  });
   const { rerender } = render(view());
   expect(screen.getByText(error)).toBeTruthy();
   expect(screen.getByTestId('current-path').textContent).toBe('/app');
@@ -30,7 +34,7 @@ it.each([
   await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
   schools.mockReturnValue({ isLoading: false, isError: false, data: [], refetch });
   rerender(view());
-  await waitFor(() => expect(screen.getByTestId('current-path').textContent).toBe(target));
+  await waitFor(() => expect(screen.getByTestId('current-path').textContent).toBe('/onboarding'));
 });
 
 it('preserves an input-slot callback adornment when password visibility changes', () => {

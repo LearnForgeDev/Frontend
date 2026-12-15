@@ -1,4 +1,19 @@
 import type { HomeworkAttemptDto, HomeworkDto, HomeworkQuestion } from '@/Endpoints/Homework/homework.type';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+
+export function selectHomeworkTestSchool(userPublicId: string) {
+  useGlobalContext.setState(({ auth }) => ({
+    auth: {
+      ...auth,
+      user: { userPublicId, userName: userPublicId, roles: [], activeSchoolPublicId: 'school' },
+      isAuthenticated: true,
+    },
+  }));
+}
+
+export function resetHomeworkTestSchool() {
+  useGlobalContext.setState(useGlobalContext.getInitialState());
+}
 
 export const HOMEWORK_TEST_TIME = '2026-11-17T12:00:00.000Z';
 

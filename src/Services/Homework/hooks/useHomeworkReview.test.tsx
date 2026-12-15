@@ -1,11 +1,10 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import type { HomeworkAttemptDto } from '@/Endpoints/Homework/homework.type';
 import { createApplicationStore } from '@/Storage/Application/application.store';
-import { homeworkAttempt } from '../homework.testUtils';
+import { homeworkAttempt, resetHomeworkTestSchool, selectHomeworkTestSchool } from '../homework.testUtils';
 import { useHomeworkReview } from './useHomeworkReview';
 
 const mocks = vi.hoisted(() => ({ review: vi.fn() }));
@@ -14,12 +13,18 @@ vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { user
 
 function setup(attempt = homeworkAttempt({ status: 1, submissionNumber: 1 })) {
   const store = createApplicationStore();
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={['/school']}><Routes><Route path="/:schoolPublicId" element={children} /></Routes></MemoryRouter></Provider>;
+  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
   return { store, ...renderHook(({ value }) => useHomeworkReview(value), { wrapper, initialProps: { value: attempt } }) };
 }
 
-beforeEach(() => vi.resetAllMocks());
-afterEach(cleanup);
+beforeEach(() => {
+  selectHomeworkTestSchool('teacher');
+  vi.resetAllMocks();
+});
+afterEach(() => {
+  cleanup();
+  resetHomeworkTestSchool();
+});
 
 describe('Private teacher review drafts', () => {
   it('saves partial credit privately with its submission/revision then releases final review', async () => {
