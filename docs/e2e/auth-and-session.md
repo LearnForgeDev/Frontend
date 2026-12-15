@@ -17,6 +17,7 @@ All quoted user-facing messages must remain Russian in the product.
 | AUTH-07 | P0 | Register a unique account, then sign in again. | A real account exists and onboarding is reachable without a restoration loop. |
 | AUTH-08 | P1 | Use mismatching passwords, then correct them; try an existing username. | Invalid input or duplicate identity produces an appropriate error without signing in as another user. |
 | AUTH-09 | P1 | Open auth forms while signed in; separately lose network during submission. | Authenticated users reach the app; failed submission settles and can be retried. |
+| AUTH-10 | P0 | Open `/` and `/auth` with a saved session and delay refresh. | The session check stays visible without a login form or protected data. Successful refresh opens the app or validated return path directly. |
 
 ## Session lifecycle
 

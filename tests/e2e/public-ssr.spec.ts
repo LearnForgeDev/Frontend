@@ -40,12 +40,16 @@ test.describe('Public server rendering without JavaScript', { tag: '@public' }, 
   }
 
   for (const route of ['/', '/auth']) {
-    test(`SSR-02: ${route} redirects on the server and preserves the return query`, async ({ request }) => {
-      const response = await request.get(`${route}?${search}`, { maxRedirects: 0 });
-      expect(response.status()).toBe(307);
-      const location = new URL(response.headers().location, response.url());
-      expect(location.pathname).toBe('/auth/login');
-      expect(location.searchParams.get('returnTo')).toBe(returnTo);
+    test(`SSR-02: ${route} checks the session and falls back to login without JavaScript`, async ({ page, request }) => {
+      const entry = `${route}?${search}`;
+      const response = await request.get(entry, { maxRedirects: 0 });
+      expect(response.status()).toBe(200);
+      const html = await response.text();
+      expect(html).toContain('Проверяем вход');
+      expect(html).not.toContain('auth-login-submit');
+      await page.goto(entry);
+      await expect(page).toHaveURL(url => url.pathname === '/auth/login' && url.searchParams.get('returnTo') === returnTo);
+      await expect(page.getByTestId('auth-login-submit')).toBeVisible();
     });
   }
 

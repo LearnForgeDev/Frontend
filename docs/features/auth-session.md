@@ -39,11 +39,17 @@ malformed school IDs are rejected rather than treated as legacy alternatives.
 5. Treat missing/malformed credentials and rejected authentication as signed out.
    Retain a useful retry path for temporary network failures.
 
-Public routes remain available while restoration is pending or failed. Restoration
-starts only after browser mount; rendering a public page on the server neither reads
-credentials nor starts authentication. Protected routes wait for confirmation and
-offer an immediate way to discard the saved session and open login, including during
-a slow request. Failed restoration also offers retry without granting access.
+The server renders a session check at `/` and `/auth`. Only the browser can read the
+saved session in local storage. Once restoration finishes, the router replaces the
+entry URL with the validated internal `returnTo` or `/app` for a confirmed session.
+Guests and users with rejected credentials reach login with the query and fragment
+intact. With JavaScript disabled, the entry page forwards to login with the query.
+
+Entry and protected routes offer an immediate way to discard a slow restore and
+sign in with another account. Switching accounts at entry preserves a valid return
+destination. Temporary failures keep the saved credentials and offer retry.
+Direct login and registration remain available during restoration or failure.
+The server never reads browser credentials or starts authentication.
 
 Login and registration redirect an already confirmed user only while the current
 JWT has a valid decoded lifetime. Auth records that expiry in memory when installing
@@ -109,8 +115,8 @@ so a failed section import does not remove the session escape.
 ## Existing implementation gap
 
 The existing `UserProvider` runs restoration and exposes user/set/clear and recovery
-status through a context. Protected routes own its loading and recovery gate; the
-provider always renders public child routes.
+status through a context. Entry and protected routes handle loading and recovery.
+The provider always renders its child routes.
 It was already in the application; it is not a newly introduced business feature.
 Identity currently also appears in query/global state. A separate account-keyed
 local storage entry persists the school selection through a session refresh.

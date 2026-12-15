@@ -185,11 +185,15 @@ describe('Session recovery', () => {
     expect(useGlobalContext.getState().auth.isAuthenticated).toBe(false);
   });
 
-  it('clears session before a full-page login navigation and retains account-scoped drafts', async () => {
+  it.each([
+    [undefined, '/auth/login'],
+    ['/onboarding?invite=abc#join', '/auth/login?returnTo=%2Fonboarding%3Finvite%3Dabc%23join'],
+    ['//example.com', '/auth/login'],
+  ])('clears session before a full-page login navigation and retains drafts for return path %s', async (fromLocation, login) => {
     mocks.refreshToken.mockImplementation(() => new Promise(() => {}));
     localStorage.setItem('lesson-draft:recovery-user:school:lesson', 'unsaved');
     const Wrapper = makeWrapper();
-    const { result } = renderHook(() => useLogout(), {
+    const { result } = renderHook(() => useLogout(fromLocation), {
       wrapper: ({ children }) => <Wrapper><UserProvider>{children}</UserProvider></Wrapper>,
     });
     const assign = vi.fn(() => expect(localStorage.getItem(USER_STORAGE_KEY)).toBeNull());
@@ -199,7 +203,7 @@ describe('Session recovery', () => {
     act(() => result.current());
     vi.stubGlobal('window', browserWindow);
 
-    expect(assign).toHaveBeenCalledWith('/auth/login');
+    expect(assign).toHaveBeenCalledWith(login);
     expect(useGlobalContext.getState().auth.isAuthenticated).toBe(false);
     expect(localStorage.getItem('lesson-draft:recovery-user:school:lesson')).toBe('unsaved');
   });

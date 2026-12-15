@@ -1,9 +1,18 @@
 import { chooseScheduleView } from './schedule-view.utils';
 import { test, expect } from './fixtures';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
+import type { Actor } from './flows.type';
 import { createEvent, openEvent, readEvent, uniqueName } from './flows.utils';
 import { EVENT_DURATION_MS, HOUR_MS, MINUTE_MS, ERROR_RESPONSE } from './flows.const';
 import { STUDENT_JOIN_WINDOW_MINUTES } from '../../src/Services/Scheduling/hooks/useJoinWindow/useJoinWindow.const';
+
+async function createEditableEvent(actor: Actor) {
+  const start = await actor.page.evaluate(() => new Date().setHours(12, 0, 0, 0));
+  return createEvent(actor, {
+    startUtc: new Date(start).toISOString(),
+    endUtc: new Date(start + EVENT_DURATION_MS).toISOString(),
+  });
+}
 
 test('SCHEDULE-02: виды календаря и переход к сегодняшней дате сохраняют события', async ({ actors }) => {
   const actor = await actors('teacher');
@@ -39,7 +48,7 @@ test('SCHEDULE-05: неверный интервал и пустое назва�
 
 test('SCHEDULE-06 COMMON-06: изменение занятия сохраняет комнату и участников', async ({ actors }) => {
   const actor = await actors('teacher');
-  const event = await createEvent(actor);
+  const event = await createEditableEvent(actor);
   const title = uniqueName('Изменённое занятие');
   const dialog = await openEvent(actor.page, event.id);
   await dialog.getByTestId('schedule-event-edit').click();
@@ -124,7 +133,7 @@ test('SCHEDULE-11: ученик видит событие без управле�
 
 test('SCHEDULE-12: ошибка изменения оставляет введённые значения', { tag: '@ui-errors' }, async ({ actors }) => {
   const actor = await actors('teacher');
-  const event = await createEvent(actor);
+  const event = await createEditableEvent(actor);
   const dialog = await openEvent(actor.page, event.id);
   await dialog.getByTestId('schedule-event-edit').click();
   const form = actor.page.getByRole('dialog').filter({ hasText: 'Редактировать занятие' });
@@ -139,7 +148,7 @@ test('SCHEDULE-12: ошибка изменения оставляет введё
 
 test('SCHEDULE-14: offline save retains input, unlocks Cancel and does not replay on reconnect', { tag: '@ui-errors' }, async ({ actors }) => {
   const actor = await actors('teacher');
-  const event = await createEvent(actor);
+  const event = await createEditableEvent(actor);
   const dialog = await openEvent(actor.page, event.id);
   await dialog.getByTestId('schedule-event-edit').click();
   const form = actor.page.getByRole('dialog').filter({ hasText: 'Редактировать занятие' });

@@ -42,9 +42,10 @@ permissions and lifecycle. Deleting a course preserves its source resources.
 
 ## Rendering and navigation
 
-Next.js renders public login, registration, and error pages as HTML. Protected
-routes initially render a session-check screen with an account-exit action. Private
-school records load in the browser after session confirmation.
+Next.js renders public login, registration, and error pages as HTML. The entry
+routes `/` and `/auth` share the session-check screen with protected routes.
+After restoration the browser chooses the app or login, preserving valid return
+links. Private school records load only after session confirmation.
 
 The server starts with no browser identity. It neither reads browser storage nor
 restores credentials during rendering. Each render has its own query client and
@@ -57,7 +58,7 @@ within that page are shallow and retain client state without fetching server pro
 Choosing a different school is an explicit exception: the school-selection hook
 persists the confirmed membership and starts full-page navigation, replacing the
 running browser application's transient scope.
-Full document requests still receive server redirects and HTTP status. Route state,
+Full document requests receive the HTTP status for the matched route. Route state,
 query parameters, fragments, and relative navigation pass through the routing bridge.
 
 Forms register unsaved changes with the current routing bridge. The bridge asks
