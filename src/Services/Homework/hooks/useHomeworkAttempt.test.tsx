@@ -4,8 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import { AxiosError } from 'axios';
+import { UserContext } from '@/Services/Auth/UserContext.context';
 import { createApplicationStore } from '@/Storage/Application/application.store';
-import { HOMEWORK_TEST_TIME, homeworkAttempt, homeworkDefinition, homeworkQuestion } from '../homework.testUtils';
+import { HOMEWORK_TEST_TIME, homeworkAttempt, homeworkDefinition, homeworkQuestion, homeworkSession } from '../homework.testUtils';
 import { answerDraftKey, listAnswerDrafts, persistAnswerDraft } from '../homework.drafts';
 import type { HomeworkAttemptDto } from '@/Endpoints/Homework/homework.type';
 import { useHomeworkAttempt } from './useHomeworkAttempt';
@@ -14,12 +15,19 @@ const mocks = vi.hoisted(() => ({ getAttempt: vi.fn(), saveAnswer: vi.fn(), pres
 vi.mock('@/Endpoints/Homework/homework', () => ({ homeworkEndpoints: mocks }));
 vi.mock('@/Endpoints/files/files.endpoints', () => ({ filesEndpoints: mocks }));
 vi.mock('@/Endpoints/files/md5.utils', () => ({ calculateContentMd5Base64: async () => 'checksum' }));
-vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { userPublicId: 'student-1' } }) }));
 vi.mock('./useHomeworkRealtime', () => ({ useHomeworkRealtime: () => undefined }));
+
+const session = homeworkSession('student-1');
 
 function setup() {
   const store = createApplicationStore();
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={['/school/homework-1/attempt-1']}><Routes><Route path="/:schoolPublicId/:homeworkPublicId/:attemptPublicId" element={children} /></Routes></MemoryRouter></Provider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Provider store={store}><UserContext.Provider value={session}>
+      <MemoryRouter initialEntries={['/app/homework/homework-1/attempts/attempt-1']}><Routes>
+        <Route path="/app/homework/:homeworkPublicId/attempts/:attemptPublicId" element={children} />
+      </Routes></MemoryRouter>
+    </UserContext.Provider></Provider>
+  );
   return { store, ...renderHook(useHomeworkAttempt, { wrapper }) };
 }
 
@@ -31,8 +39,6 @@ beforeEach(() => {
   mocks.submit.mockResolvedValue(homeworkAttempt({ status: 1 }));
 });
 afterEach(() => {
-  cleanup();
-  localStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });

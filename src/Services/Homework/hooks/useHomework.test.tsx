@@ -1,20 +1,28 @@
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
+import { UserContext } from '@/Services/Auth/UserContext.context';
 import { createApplicationStore } from '@/Storage/Application/application.store';
 import { homeworkActions } from '@/Storage/Homework/homework.slice';
-import { homeworkDefinition, homeworkQuestion } from '../homework.testUtils';
+import { homeworkDefinition, homeworkQuestion, homeworkSession } from '../homework.testUtils';
 import { useHomework } from './useHomework';
 
 const mocks = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), access: vi.fn(), draft: vi.fn(), publish: vi.fn(), cancelQueue: vi.fn(), saveQuestion: vi.fn(), removeQuestion: vi.fn(), order: vi.fn(), forceFinish: vi.fn(), attachQuestionFile: vi.fn(), removeQuestionFile: vi.fn(), uploadFileDirectPipeline: vi.fn() }));
 vi.mock('@/Endpoints/Homework/homework', () => ({ homeworkEndpoints: mocks }));
 vi.mock('@/Endpoints/files/files.endpoints', () => ({ filesEndpoints: mocks }));
-vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { userPublicId: 'teacher' } }) }));
 
-function setup(path = '/school/homework-1', store = createApplicationStore()) {
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={[path]}><Routes><Route path="/:schoolPublicId/:homeworkPublicId?" element={children} /></Routes></MemoryRouter></Provider>;
+const session = homeworkSession('teacher');
+
+function setup(store = createApplicationStore()) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Provider store={store}><UserContext.Provider value={session}>
+      <MemoryRouter initialEntries={['/app/homework/homework-1/edit']}><Routes>
+        <Route path="/app/homework/:homeworkPublicId/edit" element={children} />
+      </Routes></MemoryRouter>
+    </UserContext.Provider></Provider>
+  );
   return { store, ...renderHook(() => useHomework({ draft: true }), { wrapper }) };
 }
 
@@ -23,7 +31,6 @@ beforeEach(() => {
   mocks.list.mockResolvedValue([homeworkDefinition()]);
   mocks.get.mockResolvedValue(homeworkDefinition({ canManage: true, canEditDefinition: true, draftVersion: 1 }));
 });
-afterEach(cleanup);
 
 describe('Homework public authoring hook', () => {
   it('reloads a ready catalogue on revisit and focus while preserving current question drafts', async () => {
@@ -31,7 +38,7 @@ describe('Homework public authoring hook', () => {
     await waitFor(() => expect(first.result.current.homeworks).toHaveLength(1));
     first.unmount();
     mocks.list.mockResolvedValue([homeworkDefinition(), homeworkDefinition({ publicId: 'new-assignment' })]);
-    const second = setup('/school/homework-1', first.store);
+    const second = setup(first.store);
     await waitFor(() => expect(second.result.current.homeworks).toHaveLength(2));
     expect(mocks.list).toHaveBeenCalledTimes(2);
     act(() => {

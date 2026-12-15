@@ -1,19 +1,27 @@
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
+import { UserContext } from '@/Services/Auth/UserContext.context';
 import { createApplicationStore } from '@/Storage/Application/application.store';
-import { homeworkAttempt } from '../homework.testUtils';
+import { homeworkAttempt, homeworkSession } from '../homework.testUtils';
 import { useHomeworkAttempts } from './useHomeworkAttempts';
 
 const mocks = vi.hoisted(() => ({ attempts: vi.fn(), start: vi.fn() }));
 vi.mock('@/Endpoints/Homework/homework', () => ({ homeworkEndpoints: mocks }));
-vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { userPublicId: 'student' } }) }));
+
+const session = homeworkSession('student');
 
 function setup() {
   const store = createApplicationStore();
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={['/school/homework']}><Routes><Route path="/:schoolPublicId/:homeworkPublicId" element={children} /></Routes></MemoryRouter></Provider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Provider store={store}><UserContext.Provider value={session}>
+      <MemoryRouter initialEntries={['/app/homework/homework']}><Routes>
+        <Route path="/app/homework/:homeworkPublicId" element={children} />
+      </Routes></MemoryRouter>
+    </UserContext.Provider></Provider>
+  );
   return renderHook(() => useHomeworkAttempts(true), { wrapper });
 }
 
@@ -21,7 +29,6 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.attempts.mockResolvedValue([homeworkAttempt()]);
 });
-afterEach(cleanup);
 
 describe('Student attempt history and idempotent start', () => {
   it('loads own history and reuses an uncertain start key until a confirmed result', async () => {

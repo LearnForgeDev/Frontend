@@ -113,6 +113,10 @@ never manually completes a homework item.
 
 ## Verification and limits
 
+Homework hooks use the signed-in account's active school. Tests set that school
+on the account and use the same identity in the user context. The assignment
+URL identifies the homework and attempt without a school parameter.
+
 Focused checks cover question/review validation, version/tab recovery, scope
 isolation, delayed saves, answer revisions, private reviews and authorized uploads.
 Browser scenarios exercise real teacher/student publication, submission, review and
