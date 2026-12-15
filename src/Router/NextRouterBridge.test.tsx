@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useUnsavedChanges } from '@/Assets/Hooks/useUnsavedChanges';
 import NextRouterBridge from './NextRouterBridge';
 
 const router = vi.hoisted(() => {
@@ -24,7 +25,8 @@ const router = vi.hoisted(() => {
 
 vi.mock('next/router', () => ({ useRouter: () => router }));
 
-function CurrentRoute() {
+function CurrentRoute({ dirty }: { dirty: boolean }) {
+  useUnsavedChanges(dirty);
   const location = useLocation();
   const navigate = useNavigate();
   return <>
@@ -39,9 +41,9 @@ function CurrentRoute() {
   </>;
 }
 
-function TestApplication({ initialPath = router.asPath }: { initialPath?: string }) {
+function TestApplication({ initialPath = router.asPath, dirty = false }: { initialPath?: string; dirty?: boolean }) {
   return <NextRouterBridge initialPath={initialPath}>
-    <Routes><Route path="*" element={<CurrentRoute />} /></Routes>
+    <Routes><Route path="*" element={<CurrentRoute dirty={dirty} />} /></Routes>
   </NextRouterBridge>;
 }
 
@@ -68,14 +70,63 @@ describe('NextRouterBridge', () => {
     fireEvent.click(screen.getByRole('button', { name: 'schedule' }));
     expect(router.push).toHaveBeenCalledWith('/app/schools/school/schedule?event=one#details', undefined, {
       learnForgeState: { lessonId: 'lesson' },
+      learnForgeIndex: 1,
       scroll: false,
       shallow: true,
     });
     fireEvent.click(screen.getByRole('button', { name: 'register' }));
-    expect(router.replace).toHaveBeenCalledWith('/auth/register', undefined, { learnForgeState: undefined, scroll: false, shallow: true });
+    expect(router.replace).toHaveBeenCalledWith('/auth/register', undefined, { learnForgeState: undefined, learnForgeIndex: 0, scroll: false, shallow: true });
     const go = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
     fireEvent.click(screen.getByRole('button', { name: 'back' }));
     expect(go).toHaveBeenCalledWith(-1);
+  });
+
+  it('protects push, replace and document unload until the page is clean', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const view = render(<TestApplication dirty />);
+    fireEvent.click(screen.getByRole('button', { name: 'schedule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'register' }));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'register' }));
+    expect(router.replace).toHaveBeenCalledOnce();
+    expect(confirm).toHaveBeenCalledTimes(3);
+    view.rerender(<TestApplication />);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'schedule' }));
+    expect(router.push).toHaveBeenCalledOnce();
+    expect(confirm).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([0, 3])('restores a canceled traversal from index 2 to %i without a second prompt', destination => {
+    const initial = { key: 'current', options: { learnForgeIndex: 2 } };
+    window.history.replaceState(initial, '', router.asPath);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const go = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
+    render(<TestApplication dirty />);
+    const target = { key: 'other', options: { learnForgeIndex: destination } };
+    act(() => {
+      window.history.replaceState(target, '', '/app/schedule');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: target }));
+    });
+    expect(go).toHaveBeenCalledWith(2 - destination);
+    expect(screen.getByTestId('location').textContent).toContain('"key":"current"');
+    act(() => {
+      window.history.replaceState(initial, '', router.asPath);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: initial }));
+    });
+    expect(confirm).toHaveBeenCalledOnce();
+    confirm.mockReturnValue(true);
+    act(() => {
+      router.asPath = '/app/schedule';
+      window.history.replaceState(target, '', router.asPath);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: target }));
+    });
+    expect(screen.getByTestId('location').textContent).toContain('"key":"other"');
+    expect(go).toHaveBeenCalledOnce();
+    expect(confirm).toHaveBeenCalledTimes(2);
   });
 
   it('restores the Next history entry state on back, forward and fragment navigation', () => {

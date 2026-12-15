@@ -1,6 +1,26 @@
+import { cleanup } from '@testing-library/react';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { AuthRole } from '@/Assets/Types/commonTypes';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import type { HomeworkAttemptDto, HomeworkDto, HomeworkQuestion } from '@/Endpoints/Homework/homework.type';
 
 export const HOMEWORK_TEST_TIME = '2026-11-17T12:00:00.000Z';
+
+export function homeworkSession(userPublicId: string) {
+  const role = userPublicId === 'teacher' ? AuthRole.TEACHER : AuthRole.STUDENT;
+  const user = {
+    userPublicId, userName: userPublicId, jwtToken: 'unused', refreshToken: 'unused', exp: 4_000_000_000,
+    activeSchoolPublicId: 'school', userRoles: [{ role, schoolId: 'school', userId: 1 }],
+  };
+  const { setUser, logout } = useGlobalContext.getState().auth;
+  beforeEach(() => setUser(user));
+  afterEach(() => {
+    cleanup();
+    logout();
+    localStorage.clear();
+  });
+  return { user, setUser, clearUser: logout, isRestoring: false, isRestoreError: false, retryRestore: vi.fn() };
+}
 
 export function homeworkQuestion(overrides: Partial<HomeworkQuestion> = {}): HomeworkQuestion {
   return { id: 11, position: 0, text: 'Объясните решение', richText: null, questionType: 3, isRequired: true, points: 1, studentHint: 'Проверьте вычисления', teacherHint: 'Обратите внимание на единицы', validationJson: null, options: [], files: [], ...overrides };

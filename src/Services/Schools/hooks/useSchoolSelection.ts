@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { NavigationGuardContext } from '@/Assets/Hooks/useUnsavedChanges';
 import type { UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
 import { getSchoolCapabilities } from '@/Services/AppShell/utils/getSchoolCapabilities';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
@@ -11,6 +13,7 @@ export function useSchoolSelection() {
   const setActiveSchoolPublicId = useGlobalContext(state => state.auth.setActiveSchoolPublicId);
   const schoolsQuery = useMySchools();
   const navigate = useNavigate();
+  const guard = useContext(NavigationGuardContext);
   const school = resolveSchoolSelection({ schools: schoolsQuery.data ?? [], activeSchoolPublicId: user?.activeSchoolPublicId });
 
   const rememberCurrentSchool = () => {
@@ -19,14 +22,21 @@ export function useSchoolSelection() {
     }
   };
 
-  const selectSchool = (selectedSchool: UserSchoolInfo) => {
+  const selectSchool = (selectedSchool: UserSchoolInfo, { openCurrent = false } = {}) => {
     const confirmedSchool = schoolsQuery.data?.find(item => item.schoolPublicId === selectedSchool.schoolPublicId);
     if (!confirmedSchool || !getSchoolCapabilities(confirmedSchool.roles).canAccessSchool) {
       return;
     }
+    const switching = confirmedSchool.schoolPublicId !== school?.schoolPublicId;
+    if (!switching && !openCurrent) {
+      return;
+    }
+    if (switching && !guard.confirmAndRelease()) {
+      return;
+    }
     setActiveSchoolPublicId(confirmedSchool.schoolPublicId);
     const path = '/app/today';
-    if (user && confirmedSchool.schoolPublicId !== school?.schoolPublicId && readStoredSchool(user.userPublicId) === confirmedSchool.schoolPublicId) {
+    if (user && switching && readStoredSchool(user.userPublicId) === confirmedSchool.schoolPublicId) {
       window.location.assign(path);
       return;
     }

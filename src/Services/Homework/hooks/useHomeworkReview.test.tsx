@@ -1,27 +1,48 @@
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 import type { HomeworkAttemptDto } from '@/Endpoints/Homework/homework.type';
+import { UserContext } from '@/Services/Auth/UserContext.context';
 import { createApplicationStore } from '@/Storage/Application/application.store';
-import { homeworkAttempt } from '../homework.testUtils';
+import { homeworkAttempt, homeworkSession } from '../homework.testUtils';
 import { useHomeworkReview } from './useHomeworkReview';
 
 const mocks = vi.hoisted(() => ({ review: vi.fn() }));
 vi.mock('@/Endpoints/Homework/homework', () => ({ homeworkEndpoints: mocks }));
-vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ user: { userPublicId: 'teacher' } }) }));
+
+const session = homeworkSession('teacher');
 
 function setup(attempt = homeworkAttempt({ status: 1, submissionNumber: 1 })) {
   const store = createApplicationStore();
-  const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}><MemoryRouter initialEntries={['/school']}><Routes><Route path="/:schoolPublicId" element={children} /></Routes></MemoryRouter></Provider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Provider store={store}><UserContext.Provider value={session}>
+      {children}
+    </UserContext.Provider></Provider>
+  );
   return { store, ...renderHook(({ value }) => useHomeworkReview(value), { wrapper, initialProps: { value: attempt } }) };
 }
 
 beforeEach(() => vi.resetAllMocks());
-afterEach(cleanup);
 
 describe('Private teacher review drafts', () => {
+  it('clears the warning after reverting a grade and erasing a new comment', () => {
+    const { result } = setup();
+    const initial = result.current.review;
+    act(() => {
+      result.current.change({ ...initial, answers: initial.answers.map(answer => ({ ...answer, score: 0.5 })) });
+    });
+    expect(result.current.hasChanges).toBe(true);
+    act(() => {
+      result.current.change({ ...initial, reviewComment: 'Правка' });
+    });
+    expect(result.current.hasChanges).toBe(true);
+    act(() => {
+      result.current.change({ ...initial, reviewComment: '' });
+    });
+    expect(result.current.hasChanges).toBe(false);
+  });
+
   it('saves partial credit privately with its submission/revision then releases final review', async () => {
     const attempt = homeworkAttempt({ status: 1, submissionNumber: 1 });
     const { result, rerender } = setup(attempt);

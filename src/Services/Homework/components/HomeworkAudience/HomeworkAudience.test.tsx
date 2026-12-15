@@ -27,6 +27,11 @@ describe('Homework explicit audience selection', () => {
     expect(dirty).toHaveBeenLastCalledWith(true);
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить доступ' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ allowedUserPublicIds: ['student'], allowedGroupIds: [3] }));
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false));
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Группы' }), { key: 'Backspace' });
+    expect(dirty).toHaveBeenLastCalledWith(true);
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Группы' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Группа 3' }));
     expect(dirty).toHaveBeenLastCalledWith(false);
   });
 });

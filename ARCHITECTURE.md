@@ -60,6 +60,13 @@ running browser application's transient scope.
 Full document requests still receive server redirects and HTTP status. Route state,
 query parameters, fragments, and relative navigation pass through the routing bridge.
 
+Forms register unsaved changes with the current routing bridge. The bridge asks
+once before changing paths or query parameters and tracks the position of each
+app history entry so a canceled Back or Forward restores the original entry.
+Fragment changes alone keep the editor mounted. School selection confirms before
+changing scope and releases the guards for the approved transition. Only dirty
+forms request the browser's native warning on document unload.
+
 The bridge uses the declarative React Router contract: navigation dispatch returns
 `void`; Next.js completion remains owned by the bridge. Tests use the same contract
 through `MemoryRouter` or static rendering. The erased navigation overload follows

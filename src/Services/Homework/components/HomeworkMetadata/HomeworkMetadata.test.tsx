@@ -17,20 +17,43 @@ describe('Homework version settings', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Проходной балл' }), { target: { value: '1.5' } });
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Максимум попыток' }), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Срок сдачи'), { target: { value: '2026-11-18T18:00' } });
+    expect(dirty).toHaveBeenLastCalledWith(true);
     fireEvent.click(screen.getByRole('button', { name: 'Создать домашнее задание' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ title: 'Практика', description: 'Условия', passingScore: 1.5, useTotalPassingScore: false, maxAttempts: 3, deadlineUtc: new Date('2026-11-18T18:00').toISOString() }));
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false));
+    const title = screen.getByRole('textbox', { name: 'Название' });
+    fireEvent.change(title, { target: { value: 'Другая работа' } });
+    expect(dirty).toHaveBeenLastCalledWith(true);
+    fireEvent.change(title, { target: { value: 'Практика' } });
     expect(dirty).toHaveBeenLastCalledWith(false);
   });
 
   it('retains settings after a failed save and rejects a fractional attempt limit', async () => {
     const dirty = vi.fn();
-    render(<HomeworkMetadata definition={homeworkDefinition({ deadlineUtc: '2026-11-18T18:00:00Z' })} busy={false} onSave={async () => null} onDirtyChange={dirty} />);
+    const save = vi.fn(async () => null);
+    render(<HomeworkMetadata definition={homeworkDefinition({ deadlineUtc: '2026-11-18T18:00:00Z' })} busy={false} onSave={save} onDirtyChange={dirty} />);
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Максимум попыток' }), { target: { value: '1.5' } });
     expect(screen.getByRole('button', { name: 'Сохранить настройки' })).toHaveProperty('disabled', true);
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Максимум попыток' }), { target: { value: '' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Максимум попыток' }), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить настройки' }));
-    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(true));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ maxAttempts: 2 })));
+    expect(dirty).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole('spinbutton', { name: 'Максимум попыток' })).toHaveProperty('value', '2');
     expect(screen.getByRole('textbox', { name: 'Название' })).toHaveProperty('value', 'Домашняя работа');
+  });
+
+  it('clears reverted changes and ignores automatic score updates', () => {
+    const dirty = vi.fn();
+    const definition = homeworkDefinition({ useTotalPassingScore: true });
+    const props = { busy: false, onSave: vi.fn(), onDirtyChange: dirty };
+    const view = render(<HomeworkMetadata {...props} definition={definition} />);
+    const automatic = screen.getByRole('checkbox', { name: 'Проходной балл равен сумме баллов' });
+    fireEvent.click(automatic);
+    expect(dirty).toHaveBeenLastCalledWith(true);
+    fireEvent.click(automatic);
+    expect(dirty).toHaveBeenLastCalledWith(false);
+    view.rerender(<HomeworkMetadata {...props} definition={{ ...definition, questions: [homeworkQuestion({ points: 3 })] }} />);
+    expect(dirty).toHaveBeenLastCalledWith(false);
   });
 
   it('defaults new assignments to total points and keeps the displayed threshold live after question edits', async () => {

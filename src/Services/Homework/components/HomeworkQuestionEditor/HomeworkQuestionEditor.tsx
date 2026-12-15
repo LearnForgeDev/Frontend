@@ -2,6 +2,7 @@ import dynamic from 'next/dynamic';
 import { Alert, Box, Button, Checkbox, FormControlLabel, IconButton, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import { richTextFromText } from '@/Assets/Components/RichTextEditor/RichTextEditor.utils';
+import { useUnsavedChanges } from '@/Assets/Hooks/useUnsavedChanges';
 import { HOMEWORK_QUESTION_TYPES } from '../../homework.const';
 import { validateQuestion } from '../../homework.validation';
 import { useHomeworkQuestion } from '../../hooks/useHomeworkQuestion';
@@ -13,6 +14,7 @@ const RichTextEditor = dynamic(() => import('@/Assets/Components/RichTextEditor/
 export default function HomeworkQuestionEditor(props: HomeworkQuestionEditorProps) {
   const { question: source, homeworkId, version, position, onSave, onCancel, busy } = props;
   const draft = useHomeworkQuestion(homeworkId, version, source, position);
+  useUnsavedChanges(draft.dirty);
   const question = draft.question;
   const error = validateQuestion(question);
   const choice = question.questionType === 0 || question.questionType === 1;

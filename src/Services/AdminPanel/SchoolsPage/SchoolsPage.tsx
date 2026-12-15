@@ -30,7 +30,7 @@ export default function SchoolsPage() {
         schools={schoolsQuery.data ?? []}
         isLoading={schoolsQuery.isLoading}
         activeSchoolPublicId={school?.schoolPublicId}
-        onNavigateToSchool={selectSchool}
+        onNavigateToSchool={selected => selectSchool(selected, { openCurrent: true })}
       />
     </Box>
   );

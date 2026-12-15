@@ -6,6 +6,11 @@ import { homeworkActions } from '@/Storage/Homework/homework.slice';
 import { validateReview } from '../homework.validation';
 import { useHomeworkScope } from './useHomeworkScope';
 
+function reviewSnapshot(review: HomeworkReviewInput) {
+  return JSON.stringify(review, (key, value: unknown) =>
+    (key === 'reviewComment' || key === 'teacherComment') && value === '' ? null : value);
+}
+
 export function useHomeworkReview(attempt: HomeworkAttemptDto | undefined) {
   const { state, run, dispatch, scope, schoolPublicId } = useHomeworkScope();
   const store = useApplicationStore();
@@ -23,6 +28,7 @@ export function useHomeworkReview(attempt: HomeworkAttemptDto | undefined) {
     }) ?? [],
   }, [attempt]);
   const review = state.reviewDrafts[key] ?? initial;
+  const hasChanges = review !== initial && reviewSnapshot(review) !== reviewSnapshot(initial);
   const change = (value: HomeworkReviewInput) => dispatch(homeworkActions.reviewDraftChanged({ scope, key, review: value }));
   const save = async (finish = false) => {
     if (!attempt || pending.current) {
@@ -48,5 +54,5 @@ export function useHomeworkReview(attempt: HomeworkAttemptDto | undefined) {
     pending.current = false;
     return result;
   };
-  return { review, change, busy, save, error: state.error, hasChanges: Boolean(state.reviewDrafts[key]), discard: () => dispatch(homeworkActions.reviewDraftChanged({ scope, key, review: null })) };
+  return { review, change, busy, save, error: state.error, hasChanges, discard: () => dispatch(homeworkActions.reviewDraftChanged({ scope, key, review: null })) };
 }

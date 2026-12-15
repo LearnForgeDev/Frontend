@@ -30,7 +30,7 @@ test('a copied course URL opens the originating school in another account', asyn
 
   const outsider = await actors('outsider');
   await outsider.page.goto(link);
-  await expect(outsider.page.getByRole('alert')).toContainText('Ссылка недоступна');
+  await expect(outsider.page.getByRole('alert').filter({ hasText: 'Ссылка недоступна' })).toBeVisible();
   await expect(outsider.page.getByRole('heading', { name: course.title })).toHaveCount(0);
 });
 

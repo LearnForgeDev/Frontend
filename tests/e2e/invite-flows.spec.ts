@@ -19,8 +19,9 @@ test('INV-03 INV-08 JOURNEY-02: вступление по ссылке появ�
   const card = owner.page.getByTestId(`invite-${invite.id}`);
   await card.locator('summary').click();
   await expect(card.getByText(member.identity.userName, { exact: true })).toBeVisible();
+  await owner.page.getByRole('tab', { name: 'Все ученики' }).click();
   const row = owner.page.getByRole('row').filter({ has: owner.page.getByText(member.identity.userName, { exact: true }) });
-  await row.getByRole('button', { name: 'Написать', exact: true }).click();
+  await row.getByRole('button', { name: `Написать: ${member.identity.userName}`, exact: true }).click();
   await expect(owner.page.getByTestId('chat-message-input')).toBeEnabled();
 });
 

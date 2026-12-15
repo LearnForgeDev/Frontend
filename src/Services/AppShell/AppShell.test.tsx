@@ -75,8 +75,8 @@ describe('App navigation', () => {
     fireEvent.click(within(sidebar).getByRole('button', { name: school.schoolName, hidden: true }));
     await waitFor(() => expect(screen.getByRole('menuitem', { name: /Тестовая школа/ })).toBeTruthy());
     fireEvent.click(screen.getByRole('menuitem', { name: /Тестовая школа/ }));
-    expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe(school.schoolPublicId);
-    expect(screen.getByTestId('current-path').textContent).toBe('/app/today');
+    expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBeUndefined();
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/schedule');
     fireEvent.click(screen.getByRole('button', { name: 'Развернуть меню', hidden: true }));
     expect(within(navigation).getByText('Расписание')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Свернуть меню', hidden: true }).getAttribute('aria-expanded')).toBe('true');

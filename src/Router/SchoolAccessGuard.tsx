@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent } from 'react';
 import { Alert, Box, Button } from '@mui/material';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
@@ -49,14 +49,19 @@ export default function SchoolAccessGuard() {
     staleTime: 0,
     gcTime: 0,
   });
-  useEffect(() => {
-    if (user && expected && user.activeSchoolPublicId !== expected.schoolPublicId) {
-      remember(expected.schoolPublicId);
-      if (user.activeSchoolPublicId && readStoredSchool(user.userPublicId) === expected.schoolPublicId) {
+  const activateSchool = useEffectEvent((schoolPublicId: string) => {
+    if (user && user.activeSchoolPublicId !== schoolPublicId) {
+      remember(schoolPublicId);
+      if (user.activeSchoolPublicId && readStoredSchool(user.userPublicId) === schoolPublicId) {
         window.location.replace(location.pathname + location.search + location.hash);
       }
     }
-  }, [expected, location, remember, user]);
+  });
+  useEffect(() => {
+    if (expected?.schoolPublicId) {
+      activateSchool(expected.schoolPublicId);
+    }
+  }, [expected?.schoolPublicId, location.pathname, location.search, user?.userPublicId]);
   useEffect(() => {
     if (counterpart && user && expected?.schoolPublicId === user.activeSchoolPublicId) {
       const next = new URLSearchParams(location.search);
