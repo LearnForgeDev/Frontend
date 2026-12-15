@@ -6,6 +6,10 @@ export function getInviteUrl(token: string) {
 }
 
 export function getInviteStatus(invite: SchoolInvite) {
+  return getInactiveInviteReason(invite) ?? 'Активна';
+}
+
+export function getInactiveInviteReason(invite: SchoolInvite) {
   if (invite.revokedAt) {
     return 'Удалена';
   }
@@ -15,7 +19,7 @@ export function getInviteStatus(invite: SchoolInvite) {
   if (invite.usedCount >= invite.maxUses) {
     return 'Лимит исчерпан';
   }
-  return 'Активна';
+  return null;
 }
 
 export function getInviteRole(role: AuthRole) {

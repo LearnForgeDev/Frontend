@@ -36,8 +36,13 @@ An invitation carries a role, expiration and use limit. Generated links point to
 `/onboarding?invite=...` with an encoded token. The UI distinguishes revoked,
 expired, exhausted and active invitations. Editing requires an integer limit not
 below uses already consumed and an expiration within the configured future window.
-Rotation replaces the link; revocation invalidates it. Successful writes refresh
-the school-scoped invitation list.
+Rotation replaces the link and revocation invalidates it. Successful writes refresh
+the school-scoped invitation list. The creation dialog shows links and QR codes
+only for submissions made since it opened. Reopening keeps creation disabled
+until an earlier write and refresh finish.
+The list offers only the latest replacement for an active invitation
+in the current school. Switching schools clears that result. Rotations and
+revocations run in order within each school, even across list remounts.
 
 ## Data and dependencies
 
@@ -48,6 +53,10 @@ Student and invitation records are school-scoped. Joining updates identity/membe
 ## Failure handling and limitations
 
 Expired links, exhausted limits and disallowed role changes must remain failures.
+Confirming revocation discards the matching replacement immediately. A failed
+request or stale refresh cannot restore it. If the invitation is still active,
+the user can rotate again. The list carries no token version, so it cannot detect
+a rotation from another session.
 The final available use must not be granted to multiple concurrent requests.
 Role-specific invitation rights must be verified on the backend; `canTeach` alone
 does not authorize every invitation operation.
@@ -74,6 +83,8 @@ management, rotation/removal, concurrent last-use consumption, expiration and
 teacher restrictions. Additional browser journeys cover invitation lifecycle through
 the UI and role restrictions. Core checks cover student-management route access.
 Roster tests cover membership changes, retry and focus recovery after filtering.
+Invitation link tests cover URL and QR code visibility after reopening, failed
+refreshes, overlapping writes and school changes.
 
 ## When changing this feature
 
