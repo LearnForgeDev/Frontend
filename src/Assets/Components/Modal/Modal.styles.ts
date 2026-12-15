@@ -28,7 +28,6 @@ export const styles = {
     right: '0.75rem',
     zIndex: 10,
     color: 'var(--muted-text, #666)',
-    borderRadius: '4px',
     '&:hover': {
       background: 'rgba(0, 0, 0, 0.05)',
     },
