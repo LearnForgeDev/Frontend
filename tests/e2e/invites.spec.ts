@@ -1,6 +1,7 @@
 import { request, type APIRequestContext } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { login } from './auth.utils';
+import { confirmInvite } from './invite-flows.utils';
 import { CI_PASSWORD, SCHOOL_ID } from './core.const';
 
 const baseURL = 'http://127.0.0.1:4173';
@@ -103,9 +104,7 @@ test('INV-04: Приглашение сохраняется при перехо�
   await page.getByLabel(/^Подтвердите пароль/).fill(CI_PASSWORD);
   await page.getByTestId('auth-register-submit').click();
   await expect(page).toHaveURL(`/onboarding?invite=${token}`);
-  await expect(page.getByRole('heading', { name: 'CI School', exact: true })).toBeVisible();
-  await page.getByTestId('onboarding-join-submit').click();
-  await expect(page).toHaveURL(`/app/schools/${SCHOOL_ID}/today`);
+  await confirmInvite(page);
 });
 
 test('INV-05 INV-09 INV-12: Истёкшее приглашение можно продлить, преподаватель не управляет приглашением преподавателя', async () => {
@@ -137,7 +136,6 @@ test('INV-01 INV-07: Управление приглашениями откры�
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await login(page);
   await page.goto(`/app/schools/${SCHOOL_ID}/students`);
-  await expect(page.getByRole('heading', { name: 'Приглашения', exact: true })).toBeVisible();
   const existing = await page.request.get(invitesUrl);
   expect(existing.ok()).toBe(true);
   const existingIds = new Set((await existing.json() as Array<{ id: number }>).map(invite => invite.id));
@@ -155,6 +153,7 @@ test('INV-01 INV-07: Управление приглашениями откры�
   await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await page.getByRole('tab', { name: 'Приглашения' }).click();
+  await expect(page.getByRole('heading', { name: 'Приглашения', exact: true })).toBeVisible();
   const updated = await page.request.get(invitesUrl);
   expect(updated.ok()).toBe(true);
   const created = (await updated.json() as Array<{ id: number }>).filter(invite => !existingIds.has(invite.id));
@@ -188,7 +187,5 @@ test('Вступление по вставленной ссылке провер
   await page.getByTestId('onboarding-invite-link').fill(`${baseURL}/onboarding?invite=${token}`);
   await expect(page.getByText('Вставьте полную ссылку-приглашение в LearnForge.')).not.toBeVisible();
   await page.getByTestId('onboarding-invite-submit').click();
-  await expect(page.getByRole('heading', { name: 'CI School', exact: true })).toBeVisible();
-  await page.getByTestId('onboarding-join-submit').click();
-  await expect(page).toHaveURL(`/app/schools/${SCHOOL_ID}/today`);
+  await confirmInvite(page);
 });

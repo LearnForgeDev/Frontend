@@ -199,7 +199,7 @@ test('SCHEDULE-03: создание занятия из профиля сохр�
   await confirmation.getByRole('button', { name: 'Отмена', exact: true }).click();
   const afterCancel = await page.request.get(`/api/ApiSchedule/${SCHOOL_ID}/events`);
   expect((await afterCancel.json()).some((item: { id: string }) => item.id === saved.id)).toBe(true);
-  await page.reload();
+  await page.goto(`${SCHOOL_PATH}/schedule?eventId=${saved.id}`);
   await page.getByRole('dialog', { name: 'Детали занятия' }).getByRole('button', { name: 'Удалить', exact: true }).click();
   const deleted = page.waitForResponse(response => response.request().method() === 'DELETE' && response.url().endsWith(`/events/${saved.id}`));
   await confirmation.getByRole('button', { name: 'Удалить', exact: true }).click();

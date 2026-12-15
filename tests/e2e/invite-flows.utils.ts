@@ -1,6 +1,7 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { SchoolInvite } from '../../src/Endpoints/invites/invites.contract.type';
-import { SCHOOL_ID } from './core.const';
+import { storedSchool } from './auth.utils';
+import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import type { Actor } from './flows.type';
 import { readJson } from './flows.utils';
 
@@ -32,6 +33,16 @@ export async function createInvite(actor: Actor, maxUses = 5, role = 0) {
 
 export async function acceptInvite(actor: Actor, token: string) {
   await actor.page.goto(`/onboarding?invite=${encodeURIComponent(token)}`);
-  await actor.page.getByTestId('onboarding-join-submit').click();
-  await expect(actor.page).toHaveURL(`/app/schools/${SCHOOL_ID}/today`);
+  await confirmInvite(actor.page);
+}
+
+export async function confirmInvite(page: Page) {
+  await expect(page.getByRole('heading', { name: 'CI School', exact: true })).toBeVisible();
+  const joined = page.waitForResponse(response => response.url().endsWith('/api/ApiAuth/join-school') && response.request().method() === 'POST');
+  await page.getByTestId('onboarding-join-submit').click();
+  const response = await joined;
+  expect(response.ok()).toBe(true);
+  const identity = await response.json() as { userPublicId: string };
+  await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
+  expect(await storedSchool(page, identity.userPublicId)).toBe(SCHOOL_ID);
 }

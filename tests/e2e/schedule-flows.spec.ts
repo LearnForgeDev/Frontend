@@ -102,6 +102,11 @@ test('SCHEDULE-09 SCHEDULE-10: прямая ссылка открывает со
   await dialog.getByTestId('schedule-event-close').click();
   await expect(dialog).not.toBeVisible();
   await actor.page.goto(`${SCHOOL_PATH}/schedule?eventId=missing`);
+  const error = actor.page.getByRole('alert').filter({ hasText: 'Не удалось открыть материал' });
+  await expect(error.getByRole('button', { name: 'Повторить' })).toBeVisible();
+  await expect(actor.page.getByRole('dialog')).toHaveCount(0);
+  await actor.page.getByTestId('nav-desktop-schedule').click();
+  await expect(actor.page).toHaveURL(`${SCHOOL_PATH}/schedule`);
   await expect(actor.page.getByTestId('schedule-create')).toBeVisible();
   await expect(actor.page.getByRole('dialog')).toHaveCount(0);
 });
