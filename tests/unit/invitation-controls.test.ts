@@ -1,13 +1,18 @@
 import { createElement } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthRole } from '@/Assets/Types/commonTypes';
 import type { SchoolInvite } from '@/Endpoints/invites/invites.contract.type';
+import { InviteTokenWidget } from '@/Services/Schools/SchoolOverview/Components/InviteTokenWidget';
 import InviteListItem from '@/Services/Schools/StudentsPage/Components/InviteListItem';
 import { getInviteRole, getInviteStatus, getInviteUrl, toLocalDateTime } from '@/Services/Schools/StudentsPage/Components/InviteWidget.utils';
 import { useCopyInvite } from '@/Services/Schools/StudentsPage/hooks/useCopyInvite';
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const createInvite = vi.hoisted(() => vi.fn());
+vi.mock('@/Endpoints', () => ({ authEndpoints: { invite: createInvite } }));
+vi.mock('@/Services/AppShell/hooks/useCurrentSchool', () => ({ useCurrentSchool: () => ({ capabilities: { canManageSchool: true } }) }));
 vi.mock('@/Storage/useToastStore', () => ({ useToast: () => toast }));
 const now = new Date(2026, 10, 14, 12).getTime();
 const invite: SchoolInvite = {
@@ -16,6 +21,24 @@ const invite: SchoolInvite = {
   uses: [{ userPublicId: 'student', userName: 'Вступивший ученик', joinedAt: new Date(now).toISOString() }],
 };
 const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
+function openCreationForm() {
+  const client = new QueryClient({ defaultOptions: { mutations: { gcTime: 0 } } });
+  render(createElement(QueryClientProvider, { client }, createElement(InviteTokenWidget, { schoolPublicId: 'school' })));
+  fireEvent.click(screen.getByRole('button', { name: 'Пригласить' }));
+}
+
+function chooseRole(name: string) {
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Роль' }));
+  fireEvent.click(screen.getByRole('option', { name }));
+}
+
+function expectNoResult() {
+  expect(screen.queryByText('Приглашение готово')).toBeNull();
+  expect(screen.queryByText(/\/onboarding\?invite=/)).toBeNull();
+  expect(screen.queryByTestId('invite-qr')).toBeNull();
+  expect(screen.queryByTestId('invite-copy')).toBeNull();
+}
 
 function submitInvite() {
   const form = document.querySelector('form');
@@ -40,6 +63,62 @@ afterEach(() => {
 });
 
 describe('Invitation lifecycle controls', () => {
+  it('removes the teacher invitation on a role change and copies only the new student link', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    createInvite.mockResolvedValueOnce({ inviteToken: 'teacher' }).mockResolvedValueOnce({ inviteToken: 'student' });
+    openCreationForm();
+    chooseRole('Преподаватель');
+    submitInvite();
+    expect(await screen.findByText(getInviteUrl('teacher'))).toBeTruthy();
+    expect(createInvite).toHaveBeenCalledWith(expect.objectContaining({ role: AuthRole.TEACHER }));
+    expect(screen.getByTestId('invite-qr')).toBeTruthy();
+    chooseRole('Ученик');
+    expectNoResult();
+    expect(createInvite).toHaveBeenCalledOnce();
+    submitInvite();
+    expect(await screen.findByText(getInviteUrl('student'))).toBeTruthy();
+    expect(createInvite).toHaveBeenLastCalledWith(expect.objectContaining({ role: AuthRole.STUDENT }));
+    fireEvent.click(screen.getByTestId('invite-copy'));
+    expect(writeText).toHaveBeenCalledWith(getInviteUrl('student'));
+  });
+
+  it.each([/^Лимит использований/, /^Срок, часов/])('clears the generated invitation when editing %s', async label => {
+    createInvite.mockResolvedValueOnce({ inviteToken: 'previous' });
+    openCreationForm();
+    submitInvite();
+    expect(await screen.findByText(getInviteUrl('previous'))).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(label), { target: { value: '3' } });
+    expectNoResult();
+  });
+
+  it('locks settings during a replacement request and leaves no stale result on failure', async () => {
+    let reject!: (error: Error) => void;
+    createInvite.mockResolvedValueOnce({ inviteToken: 'first' }).mockReturnValueOnce(new Promise((_, fail) => {
+      reject = fail;
+    }));
+    openCreationForm();
+    submitInvite();
+    expect(await screen.findByText(getInviteUrl('first'))).toBeTruthy();
+    submitInvite();
+    expect(await screen.findByText('Создаём приглашение…')).toHaveProperty('disabled', true);
+    expect(screen.getByRole('combobox')).toHaveProperty('ariaDisabled', 'true');
+    expect(screen.getByLabelText(/^Лимит использований/)).toHaveProperty('disabled', true);
+    const expiry = screen.getByLabelText(/^Срок, часов/);
+    expect(expiry).toHaveProperty('disabled', true);
+    fireEvent.change(expiry, { target: { value: '3' } });
+    expect(expiry).toHaveProperty('value', '24');
+    expectNoResult();
+    submitInvite();
+    reject(new Error('offline'));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(createInvite).toHaveBeenCalledTimes(2);
+    expectNoResult();
+    fireEvent.change(expiry, { target: { value: '3' } });
+    expect(expiry).toHaveProperty('value', '3');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('keeps revocation, expiration and exhausted usage distinct at their boundaries', () => {
     expect(getInviteStatus(invite)).toBe('Активна');
     expect(getInviteStatus({ ...invite, usedCount: invite.maxUses })).toBe('Лимит исчерпан');

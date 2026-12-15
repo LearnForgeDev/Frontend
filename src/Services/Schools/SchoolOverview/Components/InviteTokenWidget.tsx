@@ -60,6 +60,7 @@ export function InviteTokenWidget({ schoolPublicId }: InviteTokenWidgetProps) {
               <TextField
                 select
                 label="Роль"
+                disabled={createInvite.isPending}
                 value={role}
                 onChange={(event) => change({ role: Number(event.target.value) })}
               >
@@ -70,6 +71,7 @@ export function InviteTokenWidget({ schoolPublicId }: InviteTokenWidgetProps) {
                 type="number"
                 required
                 label="Лимит использований"
+                disabled={createInvite.isPending}
                 value={maxUses}
                 onChange={(event) => change({ maxUses: Number(event.target.value) })}
                 slotProps={{ htmlInput: { min: MIN_INVITE_USES, max: MAX_INVITE_USES } }}
@@ -78,6 +80,7 @@ export function InviteTokenWidget({ schoolPublicId }: InviteTokenWidgetProps) {
                 type="number"
                 required
                 label="Срок, часов"
+                disabled={createInvite.isPending}
                 value={expirationHours}
                 onChange={(event) => change({ expirationHours: Number(event.target.value) })}
                 slotProps={{ htmlInput: { min: MIN_INVITE_EXPIRATION_HOURS, max: MAX_INVITE_EXPIRATION_HOURS } }}
