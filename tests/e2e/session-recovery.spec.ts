@@ -2,6 +2,34 @@ import { openProfile, showProfileAction } from './navigation.utils';
 import { test, expect } from './fixtures';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import { expireStoredJwt } from './auth.utils';
+import { SESSION_REFRESH_PATH } from './session-refresh.const';
+
+for (const entry of ['/', '/auth']) {
+  test(`AUTH-10: ${entry} opens a saved session without showing login`, async ({ actors }) => {
+    const { page } = await actors();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await page.route(`**${SESSION_REFRESH_PATH}`, async route => {
+      await gate;
+      await route.continue();
+    });
+    const refresh = page.waitForRequest(`**${SESSION_REFRESH_PATH}`);
+    try {
+      await page.goto(entry);
+      await refresh;
+      await expect(page).toHaveURL(entry);
+      await expect(page.getByTestId('session-restore-login')).toBeVisible();
+      await expect(page.getByTestId('auth-login-submit')).toHaveCount(0);
+      await expect(page.getByRole('navigation', { name: 'Разделы школы' })).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
+    await expect(page.getByRole('heading', { name: /^Сегодня,/ })).toBeVisible();
+  });
+}
 
 test('SESSION-05 SESSION-09: истёкший JWT запускает один refresh перед параллельными чтениями', async ({ actors }) => {
   const { page } = await actors();

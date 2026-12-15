@@ -2,21 +2,26 @@ import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter, StaticRouter, useLocation } from 'react-router-dom';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { theme } from '@/Assets/theme';
 import AppRoutes from '@/AppRoutes';
-import QuerySession from '@/Storage/QueryContext/QuerySession';
+import SessionQueryProvider from '@/Storage/QueryContext/SessionQueryProvider';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import { USER_STORAGE_KEY } from '@/Storage/UserContext/UserContext.const';
+import { makeIdentity } from '@/Services/Auth/sessionRefresh.testSupport';
 import { UserProvider } from '@/Storage/UserContext/UserContext';
 import { authEndpoints } from '@/Endpoints/auth/auth.endpoints';
 import { getServerSideProps } from '@/pages/[[...path]]';
 import ServerErrorPage from '@/pages/_error';
 
+vi.mock('@/Services/AppShell/AppShell', () => ({ default: () => null }));
+
 function renderRequest(path: string) {
   return renderToString(<ThemeProvider theme={theme}>
     <StaticRouter location={path}>
-      <QuerySession><UserProvider><AppRoutes /></UserProvider></QuerySession>
+      <SessionQueryProvider><UserProvider><AppRoutes /></UserProvider></SessionQueryProvider>
     </StaticRouter>
   </ThemeProvider>);
 }
@@ -26,9 +31,18 @@ function CurrentPath() {
   return <output data-testid="current-auth-path">{location.pathname}{location.search}{location.hash}</output>;
 }
 
+function openEntry(path: string) {
+  render(<ThemeProvider theme={theme}>
+    <MemoryRouter initialEntries={[path]}>
+      <SessionQueryProvider><UserProvider><AppRoutes /><CurrentPath /></UserProvider></SessionQueryProvider>
+    </MemoryRouter>
+  </ThemeProvider>);
+}
+
 describe('server route rendering', () => {
   afterEach(() => {
     cleanup();
+    useGlobalContext.getState().auth.logout();
     localStorage.clear();
     vi.restoreAllMocks();
   });
@@ -50,13 +64,45 @@ describe('server route rendering', () => {
   });
 
   it.each(['/', '/auth'])('preserves query and fragment on a cached client auth alias %s', async path => {
-    render(<ThemeProvider theme={theme}>
-      <MemoryRouter initialEntries={[`${path}?returnTo=%2Fapp%2Fschools#details`]}>
-        <QuerySession><UserProvider><AppRoutes /><CurrentPath /></UserProvider></QuerySession>
-      </MemoryRouter>
-    </ThemeProvider>);
+    openEntry(`${path}?returnTo=%2Fapp%2Fschools#details`);
     await waitFor(() => expect(screen.getByTestId('current-auth-path').textContent).toBe('/auth/login?returnTo=%2Fapp%2Fschools#details'));
     expect(screen.getByTestId('auth-login-submit')).toBeTruthy();
+  });
+
+  it.each([
+    ['/', '/app'],
+    ['/auth?returnTo=%2Fapp%2Fschools%3Fview%3Dday%23details', '/app/schools?view=day#details'],
+    ['/?returnTo=%2F%2Fexample.com', '/app'],
+  ])('skips login while restoring a saved session from %s', async (entry, destination) => {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(makeIdentity('saved', Date.now() - 1)));
+    const request = vi.spyOn(authEndpoints, 'refreshToken').mockResolvedValue(makeIdentity());
+
+    openEntry(entry);
+
+    expect(screen.getByTestId('current-auth-path').textContent).toBe(entry);
+    expect(screen.getByTestId('session-restore-login')).toBeTruthy();
+    expect(screen.queryByTestId('auth-login-submit')).toBeNull();
+    expect(request).toHaveBeenCalledWith({ refreshToken: 'saved' });
+    await waitFor(() => expect(screen.getByTestId('current-auth-path').textContent).toBe(destination));
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it('retains the saved session on a temporary failure and opens login only after rejection', async () => {
+    const stored = JSON.stringify({ refreshToken: 'saved' });
+    localStorage.setItem(USER_STORAGE_KEY, stored);
+    vi.spyOn(authEndpoints, 'refreshToken')
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 401 } });
+
+    openEntry('/?returnTo=%2Fapp%2Fprofile');
+
+    const retry = await screen.findByRole('button', { name: 'Повторить' });
+    expect(localStorage.getItem(USER_STORAGE_KEY)).toBe(stored);
+    expect(screen.queryByTestId('auth-login-submit')).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByTestId('auth-login-submit')).toBeTruthy();
+    expect(screen.getByTestId('current-auth-path').textContent).toBe('/auth/login?returnTo=%2Fapp%2Fprofile');
+    expect(localStorage.getItem(USER_STORAGE_KEY)).toBeNull();
   });
 
   it('keeps a protected route behind the restoration gate', () => {
@@ -80,11 +126,17 @@ describe('server route rendering', () => {
     expect(renderRequest(path)).toContain(heading);
   });
 
-  it.each(['/', '/auth', '/AUTH'])('redirects %s on the server while preserving the auth return query', async (path) => {
+  it.each(['/', '/auth', '/AUTH'])('serves a session check at %s with a no-script login fallback', async (path) => {
     const req = Object.assign(new IncomingMessage(new Socket()), { cookies: {} });
     const res = new ServerResponse(req);
-    const result = await getServerSideProps({ req, res, query: {}, resolvedUrl: `${path}?returnTo=%2Fapp` });
-    expect(result).toEqual({ redirect: { destination: '/auth/login?returnTo=%2Fapp', permanent: false } });
+    const resolvedUrl = `${path}?returnTo=%2Fapp`;
+    const result = await getServerSideProps({ req, res, query: {}, resolvedUrl });
+    expect(result).toEqual({ props: { initialPath: resolvedUrl } });
+    const html = renderRequest(resolvedUrl);
+    expect(html).toContain('Проверяем вход');
+    expect(html).not.toContain('auth-login-submit');
+    expect(html).not.toContain('Рабочее пространство преподавателя');
+    expect(html).toContain('<noscript><meta http-equiv="refresh" content="0;url=/auth/login?returnTo=%2Fapp"');
     expect(res.getHeader('Cache-Control')).toBe('private, no-store');
   });
 

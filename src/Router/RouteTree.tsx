@@ -36,17 +36,13 @@ const HomeworkAttemptPage = lazy(() => import('../Services/Homework/HomeworkAtte
 const HomeworkReviewPage = lazy(() => import('../Services/Homework/HomeworkReviewPage'));
 
 export const routes: RouteObject[] = [
+  { path: '/', element: <AuthEntryRedirect /> },
+  { path: '/auth', element: <AuthEntryRedirect /> },
   {
-    path: '/',
-    element: <AuthEntryRedirect />,
-  },
-  {
-    path: '/auth',
     element: <AuthLayout />,
     children: [
-      { index: true, element: <AuthEntryRedirect /> },
-      { path: 'login', element: <LoginPage /> },
-      { path: 'register', element: <RegisterPage /> },
+      { path: '/auth/login', element: <LoginPage /> },
+      { path: '/auth/register', element: <RegisterPage /> },
     ],
   },
   {
