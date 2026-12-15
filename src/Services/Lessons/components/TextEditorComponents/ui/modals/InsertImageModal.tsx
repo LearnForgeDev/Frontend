@@ -1,3 +1,4 @@
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import type { DragEvent, ChangeEvent } from 'react';
 import { Modal } from '@/Assets/Components/Modal/Modal';
@@ -75,7 +76,7 @@ export default function InsertImageModal({onClose}: {onClose: () => void}) {
         await handleInsert(url, file.name);
       } catch (error) {
         logger.logEventForDebug(DebugSeverity.DANGER, 'Failed to upload image', error);
-        setImageUrlError('Ошибка при загрузке изображения');
+        setImageUrlError(schoolQuotaMessage(error) ?? 'Ошибка при загрузке изображения');
       } finally {
         setIsUploading(false);
       }

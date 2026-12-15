@@ -66,6 +66,8 @@ revocation require confirmation.
 The backend owns invitation validity, role authorization and atomic consumption.
 Client-side status is a presentation of known data, not permission to join.
 Student and invitation records are school-scoped. Joining updates identity/membership through [onboarding](onboarding.md).
+The server also checks student or teacher capacity on confirmation. When the school
+has no available seats, the user can ask the owner to increase the relevant quota.
 
 ## Failure handling and limitations
 

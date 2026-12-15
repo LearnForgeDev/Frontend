@@ -1,3 +1,5 @@
+import { useNotification } from '@/Assets/Hooks/useNotification/useNotification';
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import type { FileManagerProps } from './FileManager.type';
 export type { FileManagerProps } from './FileManager.type';
@@ -46,6 +48,7 @@ export default function FileManager({ onOpenLesson }: FileManagerProps) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const schoolPublicId = useSchoolId();
+  const { createNotification } = useNotification();
 
   const combinedItems = [
     ...(folders || []).map((f) => ({ ...f, type: 'folder' as const })),
@@ -111,13 +114,10 @@ export default function FileManager({ onOpenLesson }: FileManagerProps) {
     if (!schoolPublicId) {
       return;
     }
-
     const validFiles = getSupportedLessonFiles(e.dataTransfer.files);
-
     if (validFiles.length === 0) {
       return;
     }
-
     setIsUploading(true);
     try {
       for (const file of validFiles) {
@@ -126,11 +126,11 @@ export default function FileManager({ onOpenLesson }: FileManagerProps) {
       refetch();
     } catch (err) {
       logger.logEventForDebug(DebugSeverity.DANGER, 'Upload failed', err);
+      createNotification('Ошибка загрузки файла', schoolQuotaMessage(err), 'error');
     } finally {
       setIsUploading(false);
     }
   };
-
   // Keyboard navigation & accessibility handlers
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {

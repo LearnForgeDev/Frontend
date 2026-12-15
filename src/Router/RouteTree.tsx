@@ -22,6 +22,7 @@ const FilesPage = lazy(() => import('../Services/Schools/FilesPage/FilesPage'));
 const ChatsPage = lazy(() => import('../Services/Schools/ChatsPage/ChatsPage'));
 const SchedulePage = lazy(() => import('../Services/Scheduling/SchedulePage'));
 const StudentsPage = lazy(() => import('../Services/Schools/StudentsPage/StudentsPage'));
+const SubscriptionPage = lazy(() => import('../Services/Schools/SubscriptionPage/SubscriptionPage'));
 const SchoolsPage = lazy(() => import('../Services/AdminPanel/SchoolsPage/SchoolsPage'));
 const TodayPage = lazy(() => import('../Services/Today/TodayPage'));
 const ProfilePage = lazy(() => import('../Services/Profile/ProfilePage'));
@@ -74,6 +75,10 @@ export const routes: RouteObject[] = [
               { path: 'calls', element: <CallsPage /> },
               { path: 'files', element: <FilesPage /> },
               { path: 'chats', element: <ChatsPage /> },
+              {
+                element: <SchoolCapabilityGuard capability="canManageSchool" />,
+                children: [{ path: 'subscription', element: <SubscriptionPage /> }],
+              },
               {
                 element: <SchoolCapabilityGuard capability="canTeach" />,
                 children: [

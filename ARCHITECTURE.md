@@ -13,6 +13,7 @@ browser interaction. The backend owns durable records and authorization.
 | Frontend server | Initial HTML, route redirects and HTTP status, browser assets, and configured backend forwarding |
 | Application backend | Accounts, memberships, school resources, accepted writes, provisioning, and meeting access |
 | Object storage | Uploaded file bytes, separate from backend metadata and access rules |
+| Subscription payments | The backend owns order recovery, provider verification, isolated mock confirmation and the schedule of paid limits |
 | Chat hubs | Realtime message delivery and change notifications |
 | Conference service | Conference rooms and media through an embedded browser client |
 
@@ -105,6 +106,7 @@ Profile and school selection remain accessible from desktop and mobile navigatio
 | Loaded lessons, events, files, and conversations | Query caches observed through feature hooks |
 | Courses, program items, audiences, progress and authorized reader content | Account/school-scoped Redux domain state behind public course hooks |
 | Homework definitions, pinned attempts, histories and working drafts | Account/school-scoped Redux domain state behind public homework hooks |
+| [Subscription](docs/features/subscriptions.md), usage, quotes and orders | School-scoped RTK Query entries in the account store behind subscription hooks |
 | Unsaved lesson documents | Browser storage, scoped by account, school, and lesson |
 | Conversation drafts | In-memory chat state scoped to the conversation |
 | Mock payment receipts | Demo builds only, browser storage keyed by school and service |

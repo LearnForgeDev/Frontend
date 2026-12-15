@@ -1,3 +1,4 @@
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useJoinSchool } from './useJoinSchool';
@@ -20,7 +21,7 @@ export function useAcceptInvite(inviteToken: string, schoolPublicId: string) {
         }
         navigate(school ? '/app/today' : '/app/schools', { replace: true });
       },
-      onError: () => toast.error('Не удалось вступить. Ссылка могла истечь или исчерпать лимит.'),
+      onError: error => toast.error(schoolQuotaMessage(error) ?? 'Не удалось вступить. Ссылка могла истечь или исчерпать лимит.'),
     });
   };
   return { ...joinSchool, submit };

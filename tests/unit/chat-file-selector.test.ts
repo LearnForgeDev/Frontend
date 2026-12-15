@@ -121,6 +121,19 @@ it('cancels the actual upload request without publishing or selecting a failed a
   expect(callbacks.onSelectFiles).not.toHaveBeenCalled();
 });
 
+it('keeps existing attachments available after the school runs out of storage', async () => {
+  endpoints.listFiles.mockResolvedValue([file('existing.pdf')]);
+  const data = { code: 'school_quota_exceeded', quota: 'storageBytes' };
+  endpoints.uploadFileDirectPipeline.mockRejectedValue({ isAxiosError: true, response: { status: 409, data } });
+  const callbacks = renderSelector();
+  await screen.findByText('existing.pdf');
+  fireEvent.change(uploadInput(), { target: { files: [new File(['data'], 'failed.txt')] } });
+  await screen.findByText(/диске школы.*увеличить лимит/);
+  fireEvent.click(screen.getByText('existing.pdf'));
+  fireEvent.click(screen.getByRole('button', { name: 'Прикрепить (1)' }));
+  expect(callbacks.onSelectFiles).toHaveBeenCalledWith([{ publicId: 'existing.pdf', fileName: 'existing.pdf' }]);
+});
+
 it('keeps a failed upload visible and lets the user close without attaching it', async () => {
   endpoints.uploadFileDirectPipeline.mockRejectedValue(new Error('Storage unavailable'));
   const callbacks = renderSelector();

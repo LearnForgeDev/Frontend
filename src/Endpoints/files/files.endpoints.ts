@@ -6,6 +6,7 @@ import type {
   CompleteDirectUploadRequest,
   UpdateFileAccessRequest
 } from './files.contract.type';
+import { uploadWithReservation } from '@/Assets/schoolQuota.errors';
 import config from '../../config';
 import { calculateContentMd5Base64 } from './md5.utils';
 
@@ -26,20 +27,12 @@ export const filesEndpoints = {
   },
 
   async getPresignedUpload(schoolPublicId: string, dto: RequestDirectUploadUrlRequest): Promise<PresignResponseDto> {
-    const queryKey = [`/api/ApiFiles/${schoolPublicId}/direct-upload/presign`];
-    const response = await apiClient.fetchQuery({
-      queryKey: [...queryKey, dto],
-      queryFn: () => queryFn.post<PresignResponseDto>(queryKey[0], dto),
-    });
+    const response = await queryFn.post<PresignResponseDto>(`/api/ApiFiles/${schoolPublicId}/direct-upload/presign`, dto);
     return response.data;
   },
 
   async completeUpload(schoolPublicId: string, dto: CompleteDirectUploadRequest): Promise<ApiFile> {
-    const queryKey = [`/api/ApiFiles/${schoolPublicId}/direct-upload/complete`];
-    const response = await apiClient.fetchQuery({
-      queryKey: [...queryKey, dto],
-      queryFn: () => queryFn.post<ApiFile>(queryKey[0], dto),
-    });
+    const response = await queryFn.post<ApiFile>(`/api/ApiFiles/${schoolPublicId}/direct-upload/complete`, dto);
     return response.data;
   },
 
@@ -144,34 +137,23 @@ export const filesEndpoints = {
     const mimeType = file.type || 'application/octet-stream';
     const contentMd5 = await calculateContentMd5Base64(file);
 
-    const presignResponse = await this.getPresignedUpload(schoolPublicId, {
-      fileName: effectiveFileName,
-      sizeBytes: file.size,
-      mimeType,
-      contentMd5,
-      bucketType,
-    });
-
-    signal?.throwIfAborted();
-
-    await this.uploadFileDirect(
-      presignResponse.uploadUrl,
-      file,
-      mimeType,
-      contentMd5,
-      onProgress,
-      signal,
-    );
-
-    signal?.throwIfAborted();
-
-    return await this.completeUpload(schoolPublicId, {
-      storageKey: presignResponse.storageKey,
-      fileName: effectiveFileName,
-      sizeBytes: file.size,
-      mimeType,
-      allowedUserPublicIds,
-      allowedGroupIds,
+    const metadata = { fileName: effectiveFileName, sizeBytes: file.size, mimeType };
+    return uploadWithReservation(async () => {
+      signal?.throwIfAborted();
+      const { uploadUrl, storageKey } = await this.getPresignedUpload(schoolPublicId, {
+        ...metadata,
+        contentMd5,
+        bucketType,
+      });
+      signal?.throwIfAborted();
+      await this.uploadFileDirect(uploadUrl, file, mimeType, contentMd5, onProgress, signal);
+      signal?.throwIfAborted();
+      return this.completeUpload(schoolPublicId, {
+        ...metadata,
+        storageKey,
+        allowedUserPublicIds,
+        allowedGroupIds,
+      });
     });
   },
 

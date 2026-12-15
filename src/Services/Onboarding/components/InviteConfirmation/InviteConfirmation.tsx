@@ -1,3 +1,4 @@
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { useAcceptInvite } from '../../hooks/useAcceptInvite';
@@ -29,7 +30,11 @@ export default function InviteConfirmation({ inviteToken }: { inviteToken: strin
           {preview.isSuccess && (
             <Stack component="form" spacing={2} onSubmit={join.submit}>
               <Typography color="text.secondary">Подтвердите вступление в эту школу.</Typography>
-              {join.isError && <Alert severity="error">Не удалось вступить. Проверьте, действует ли приглашение, или выберите другую ссылку.</Alert>}
+              {join.isError && (
+                <Alert severity="error">
+                  {schoolQuotaMessage(join.error) ?? 'Не удалось вступить. Проверьте, действует ли приглашение, или выберите другую ссылку.'}
+                </Alert>
+              )}
               <Button data-testid="onboarding-join-submit" type="submit" variant="contained" disabled={join.isPending}>
                 {join.isPending ? 'Присоединяем…' : 'Вступить в школу'}
               </Button>

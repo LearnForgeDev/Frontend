@@ -147,6 +147,20 @@ describe('Joining and requesting schools', () => {
     expect(screen.getByRole('button', { name: 'Вступить' })).toBeTruthy();
   });
 
+  it.each([['students', 'учеников'], ['moderators', 'учителей']])('identifies a full %s quota without replacing the session', async (quota, role) => {
+    mocks.previewInvite.mockResolvedValue({ schoolPublicId: 'new', schoolName: 'Новая школа' });
+    const data = { code: 'school_quota_exceeded', quota };
+    mocks.joinSchool.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data } });
+    render(createElement(InvitationRoute), context('/onboarding?invite=selected'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Вступить в школу' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(role);
+    expect(alert.textContent).toContain('увеличить лимит');
+    expect(mocks.error).toHaveBeenCalledWith(alert.textContent);
+    expect(mocks.setUser).not.toHaveBeenCalled();
+    expect(screen.getByTestId('current-path').textContent).toBe('/onboarding');
+  });
+
   it('validates the pasted link and shows the school before submitting the invitation', async () => {
     mocks.previewInvite.mockResolvedValue({ schoolPublicId: 'new', schoolName: 'Школа из приглашения' });
     render(createElement(InvitationRoute), context());

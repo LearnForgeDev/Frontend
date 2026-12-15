@@ -53,6 +53,8 @@ agreed outbox policy.
 Drafts belong to their conversation. A completed send clears only the submitted
 snapshot, preserving edits made while sending. Attachment access follows the
 [file domain](files.md). A call invitation is a room reference, not authorization.
+A storage quota refusal explains how to free space in the upload progress panel.
+Existing attachments remain selectable.
 The [calls architecture discussion](calls.md) is deferred.
 
 ## Existing behavior and gaps

@@ -1,3 +1,4 @@
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import type { FileSelectorModalProps } from './FileSelectorModal.type';
 import { useState, useRef, useMemo, type ChangeEvent } from 'react';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Checkbox, CircularProgress, Typography, Box, TextField, InputAdornment, FormControl, InputLabel, Select, MenuItem, type SelectChangeEvent } from '@mui/material';
@@ -200,7 +201,7 @@ export default function FileSelectorModal({
           setUploadItems((prev) =>
             prev.map((item) =>
               item.id === uploadId
-                ? { ...item, status: 'error', errorMessage: 'Ошибка загрузки файла' }
+                ? { ...item, status: 'error', errorMessage: schoolQuotaMessage(fileErr) ?? 'Ошибка загрузки файла' }
                 : item
             )
           );

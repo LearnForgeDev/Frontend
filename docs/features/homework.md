@@ -105,6 +105,10 @@ Question images use the authorized homework upload bucket and attachment endpoin
 The limit is ten images per question, each up to 10 MB. File-answer questions use
 their attempt/question-specific presign, transfer and completion operations, with
 five files up to 20 MB each. Only completed uploads count as attached work.
+Each answer presign includes the actual byte count, question ID and checksum.
+Expired or undersized reservations follow the single [file upload retry](files.md)
+and retain the same attempt, question and tab. A storage quota refusal leaves
+the attempt intact and shows how to free space or request more capacity.
 
 Reviewers can select normalized rectangles on PNG/JPEG/WebP answer images and add
 comments. Keyboard controls and a textual list provide alternatives to dragging.

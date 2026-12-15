@@ -27,6 +27,8 @@ single-line input and block equations use a textarea. Forwarded object/callback
 refs attach to the chosen field; inspecting the ref container is not a DOM-type test.
 Image uploads remain pending through URL validation and insertion, and failures use
 the existing insertion error message before the upload action finishes.
+For article creation, attachments and drops, a [file storage quota](files.md)
+refusal offers actions to free space or request a higher limit.
 
 Lesson metadata and its referenced JSON file are loaded before mounting the editor.
 Missing metadata/content must not become a successful empty editable document.

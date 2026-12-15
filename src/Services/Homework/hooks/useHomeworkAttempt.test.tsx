@@ -278,6 +278,39 @@ describe('Homework attempt operations', () => {
     expect(result.current.editable).toBe(true);
   });
 
+  it('reserves the answer size again and uploads to a new URL after expiry', async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.editable).toBe(true));
+    const file = new File(['image'], 'work.png', { type: 'image/png' });
+    mocks.presign.mockResolvedValueOnce({ uploadUrl: 'first', storageKey: 'old' })
+      .mockResolvedValueOnce({ uploadUrl: 'second', storageKey: 'new' });
+    mocks.completeUpload.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: { code: 'upload_reservation_expired' } } })
+      .mockResolvedValueOnce(homeworkAttempt());
+    await act(async () => {
+      await result.current.upload(11, file);
+    });
+    expect(mocks.presign).toHaveBeenCalledTimes(2);
+    expect(mocks.presign).toHaveBeenLastCalledWith('school', 'attempt-1', { questionId: 11, fileName: file.name, sizeBytes: file.size, contentMd5: 'checksum' });
+    expect(mocks.uploadFileDirect.mock.calls).toEqual([['first', file, file.type, 'checksum'], ['second', file, file.type, 'checksum']]);
+    expect(mocks.completeUpload).toHaveBeenLastCalledWith('school', 'attempt-1', expect.objectContaining({ storageKey: 'new', sizeBytes: file.size }));
+    expect(result.current.state.error).toBeFalsy();
+  });
+
+  it('keeps the existing answer editable on school storage refusal', async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.editable).toBe(true));
+    const data = { code: 'school_quota_exceeded', quota: 'storageBytes' };
+    mocks.presign.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data } });
+    await act(async () => {
+      await result.current.upload(11, new File(['image'], 'work.png'));
+    });
+    expect(result.current.state.error).toMatch(/диске школы.*увеличить лимит/);
+    expect(mocks.presign).toHaveBeenCalledOnce();
+    expect(mocks.uploadFileDirect).not.toHaveBeenCalled();
+    expect(result.current.editable).toBe(true);
+    expect(result.current.busy).toBe(false);
+  });
+
   it('completes authorized file upload only after byte transfer and refreshes after removal', async () => {
     const definition = homeworkDefinition({ questions: [homeworkQuestion({ questionType: 4 })] });
     mocks.getAttempt.mockResolvedValue(homeworkAttempt({ homework: definition }));
@@ -291,7 +324,7 @@ describe('Homework attempt operations', () => {
     await act(async () => {
       await result.current.upload(11, file);
     });
-    expect(mocks.presign).toHaveBeenCalledWith('school', 'attempt-1', 11, 'work.png', 'checksum');
+    expect(mocks.presign).toHaveBeenCalledWith('school', 'attempt-1', { questionId: 11, fileName: 'work.png', sizeBytes: file.size, contentMd5: 'checksum' });
     expect(mocks.uploadFileDirect).toHaveBeenCalledBefore(mocks.completeUpload);
     expect(mocks.completeUpload).toHaveBeenCalledWith('school', 'attempt-1', expect.objectContaining({ questionId: 11, storageKey: 'owned', tabId: expect.any(String) }));
     await act(async () => {

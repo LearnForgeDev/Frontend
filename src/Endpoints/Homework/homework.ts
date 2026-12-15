@@ -1,5 +1,5 @@
 import { createQueryFnWithRefresh } from '@/Endpoints/factory/factory';
-import type { HomeworkAccessInput, HomeworkAnswerInput, HomeworkAttemptDto, HomeworkDto, HomeworkMetadataInput, HomeworkQuestion, HomeworkQuestionInput, HomeworkReviewInput, HomeworkUploadInput } from './homework.type';
+import type { HomeworkAccessInput, HomeworkAnswerInput, HomeworkAttemptDto, HomeworkDto, HomeworkMetadataInput, HomeworkPresignInput, HomeworkQuestion, HomeworkQuestionInput, HomeworkReviewInput, HomeworkUploadInput } from './homework.type';
 
 const client = createQueryFnWithRefresh();
 const base = (school: string) => `/api/ApiHomeworks/${encodeURIComponent(school)}`;
@@ -74,8 +74,8 @@ export const homeworkEndpoints = {
     const path = `${attempt(school, id)}/${finish ? 'review' : 'review-draft'}`;
     return (await client[finish ? 'post' : 'put']<HomeworkAttemptDto>(path, input)).data;
   },
-  async presign(school: string, id: string, questionId: number, fileName: string, contentMd5: string) {
-    return (await client.post<{ uploadUrl: string; storageKey: string }>(`${attempt(school, id)}/answer-files/presign`, { questionId, fileName, contentMd5 })).data;
+  async presign(school: string, id: string, input: HomeworkPresignInput) {
+    return (await client.post<{ uploadUrl: string; storageKey: string }>(`${attempt(school, id)}/answer-files/presign`, input)).data;
   },
   async completeUpload(school: string, id: string, input: HomeworkUploadInput) {
     return (await client.post<HomeworkAttemptDto>(`${attempt(school, id)}/answer-files/complete`, input)).data;

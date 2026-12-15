@@ -31,6 +31,12 @@ pending. Unknown accepted-write outcomes still require the owning feature's reco
 
 Multiple roles combine capabilities. The school guard checks the selected school
 against confirmed memberships. Unknown legacy IDs redirect to the school list.
+Only `canManageSchool` exposes school settings in the sidebar and mobile menu
+and opens [subscription management](subscriptions.md). Owner access in a different
+school grants no access here. The floating chat widget stays off the payment screen
+so it cannot cover the payment controls. The chat route remains available.
+Returning from checkout never switches the active school. A mismatched
+school ID blocks order lookup and shows a dismissible warning.
 Failed membership reads provide a retry. The student-management route requires
 `canTeach`. Other domain actions may use narrower backend permissions, such as
 course-specific `canManage`.
