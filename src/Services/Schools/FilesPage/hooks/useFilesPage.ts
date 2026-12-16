@@ -62,11 +62,7 @@ export function useFilesPage(schoolPublicId: string) {
       return matchesSearch && matchesFilter;
     });
 
-  const handleUploadFiles = async (selectedFiles: FileList | null) => {
-    if (!selectedFiles || selectedFiles.length === 0) {
-      return;
-    }
-
+  const handleUploadFiles = async (selectedFiles: File[]) => {
     let successCount = 0;
     let failCount = 0;
 
@@ -235,9 +231,7 @@ export function useFilesPage(schoolPublicId: string) {
     e.stopPropagation();
     setDragActive(false);
 
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      void handleUploadFiles(e.dataTransfer.files);
-    }
+    void handleUploadFiles(Array.from(e.dataTransfer.files));
   };
 
   return {

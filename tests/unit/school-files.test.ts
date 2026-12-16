@@ -10,7 +10,7 @@ import { useFiles } from '@/Services/Schools/FilesPage/hooks/useFiles';
 import FilesList from '@/Services/Schools/FilesPage/components/FilesList';
 import FilesWorkspace from '@/Services/Schools/FilesPage/components/FilesWorkspace';
 
-const mocks = vi.hoisted(() => ({ listFiles: vi.fn(), deleteFile: vi.fn() }));
+const mocks = vi.hoisted(() => ({ listFiles: vi.fn(), deleteFile: vi.fn(), uploadFileDirectPipeline: vi.fn() }));
 vi.mock('@/Endpoints', () => ({ filesEndpoints: mocks }));
 
 function denied() {
@@ -37,6 +37,49 @@ beforeEach(() => {
   mocks.listFiles.mockReset();
 });
 afterEach(() => cleanup());
+
+function renderUploads(firstError: Error) {
+  mocks.listFiles.mockResolvedValue([]);
+  mocks.uploadFileDirectPipeline.mockRejectedValueOnce(firstError).mockResolvedValue({});
+  const { wrapper } = makeScope();
+  render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
+}
+
+it.each([
+  { id: 'files-input', error: new Error('offline'), status: 'Не удалось загрузить файл.' },
+  { id: 'files-camera-input', error: new DOMException('Cancelled', 'AbortError'), status: 'Загрузка отменена' },
+])('allows retrying the same file on $id without reloading', async ({ id, error, status }) => {
+  renderUploads(error);
+  const input = screen.getByTestId<HTMLInputElement>(id);
+  const photo = new File(['image'], 'photo.png', { type: 'image/png' });
+  for (const outcome of [status, 'Загружено']) {
+    Object.defineProperty(input, 'value', { value: photo.name, writable: true });
+    fireEvent.change(input, { target: { files: [photo] } });
+    expect(input.value).toBe('');
+    await screen.findByText(outcome);
+  }
+  expect(mocks.uploadFileDirectPipeline).toHaveBeenCalledTimes(2);
+  expect(mocks.uploadFileDirectPipeline.mock.calls[1][1]).toBe(photo);
+});
+
+it.each(['picker', 'drop'])('keeps the remaining %s files after the first upload is cancelled', async source => {
+  renderUploads(new DOMException('Cancelled', 'AbortError'));
+  const first = new File(['a'], 'first.txt');
+  const second = new File(['b'], 'second.txt');
+  const selection = [first, second];
+  if (source === 'picker') {
+    const input = screen.getByTestId<HTMLInputElement>('files-input');
+    expect(input.multiple).toBe(true);
+    fireEvent.change(input, { target: { files: selection } });
+  } else {
+    fireEvent.drop(screen.getByTestId('files-dropzone'), { dataTransfer: { files: selection } });
+  }
+  selection.length = 0;
+  await screen.findByText('Загрузка отменена');
+  await screen.findByText('Загружено');
+  expect(mocks.uploadFileDirectPipeline.mock.calls[0][1]).toBe(first);
+  expect(mocks.uploadFileDirectPipeline.mock.calls[1][1]).toBe(second);
+});
 
 it('does not show a disabled cached failure or report an idle list as empty', async () => {
   const { client, wrapper } = makeScope();
