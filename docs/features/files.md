@@ -27,6 +27,13 @@ Errors describe the HTTP outcome: denied access is not presented as a connection
 failure. Explicit retry keeps the same school/category; cached failures are replaced
 by a loading state while that retry is actually in flight. Empty results appear only
 after successful loading.
+
+The files page checks the full school list before applying the name and type
+filters. Only an empty library suggests uploading a file, even if a filter is
+active. When filters hide existing files, the hint suggests changing the search,
+selecting another type or returning to all formats. With both filters active,
+the hint offers both ways to broaden the results.
+
 Membership visibility does not replace backend authorization: file access also
 requires the member's tenant identity. A denial stays a denial until a real retry
 succeeds; the frontend does not refresh credentials or invent access after HTTP 403.
@@ -60,7 +67,7 @@ content-safety validator. Access to lesson/chat files still requires their domai
 
 - Preview hook tests cover cancellation/races, offline retry, unsupported types, PDF validation and object-URL cleanup.
 - File helpers cover checksums/content utilities.
-- File-list checks cover disabled/idle scope, cached failure while retrying, access-denied versus transport errors, explicit retry and confirmed empty results.
+- File-list checks cover disabled/idle scope, cached failure while retrying, access-denied versus transport errors, explicit retry, empty libraries and unmatched search or type filters.
 - Core browser tests cover real object-storage upload/content/deletion.
 - Browser flows also cover valid image/text preview, UI download/delete, cancellation, multiple/drop uploads and access refusal. Deliberately invalid PNG/PDF cases establish error/retry; they do not prove valid PDF rendering.
 
