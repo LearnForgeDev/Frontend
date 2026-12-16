@@ -62,8 +62,10 @@ test('COURSE-03 COURSE-06 COURSE-09 COURSE-11: mixed steps unlock in order and t
     data: { kind: 0, sessionId: randomUUID(), elapsedSeconds: 0 },
   })).status()).toBe(409);
   expect((await student.page.request.put(`${itemPath}/${firstLesson.publicId}/progress`, { data: { status: 2 } })).status()).toBe(409);
+  await expect(student.page.getByRole('main')).toHaveCSS('padding-left', '32px');
   await student.page.screenshot({ path: testInfo.outputPath('course-mixed-path-desktop.png'), fullPage: true });
   await student.page.setViewportSize({ width: 390, height: 844 });
+  await expect(student.page.getByRole('main')).toHaveCSS('padding-left', '16px');
   expect(await student.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await student.page.screenshot({ path: testInfo.outputPath('course-mixed-path-mobile.png'), fullPage: true });
   await student.page.setViewportSize({ width: 1280, height: 720 });

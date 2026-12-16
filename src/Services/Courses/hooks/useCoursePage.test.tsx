@@ -77,7 +77,9 @@ it('opens lesson occurrences, public schedule events and homework with stable co
   await act(async () => result.current.openItem(query.data.items[2]));
   expect(result.current.openError).toContain('Задание недоступно');
   expect(refreshHomework).toHaveBeenCalled();
-  act(() => result.current.setTab('students'));
+  act(() => result.current.setTab('progress'));
+  expect(result.current.tab).toBe('progress');
+  act(() => result.current.setTab('lessons'));
   expect(result.current.tab).toBe('lessons');
   act(() => result.current.goBack());
   expect(navigate).toHaveBeenLastCalledWith('/app/courses');

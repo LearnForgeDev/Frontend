@@ -120,8 +120,7 @@ export function useCoursePage(schoolPublicId: string, coursePublicId: string) {
   return {
     query, course, focusItemPublicId: search.get('item') ?? undefined,
     audienceQuery: course?.canManage ? query.rosterQuery : query.progressQuery,
-    tab: tab === 'students' && !course?.canManage ? 'lessons' as const : tab,
-    setTab, dialog, setDialog,
+    tab, setTab, dialog, setDialog,
     progress: { isError: progressError },
     remove: { isError: deleteError, isPending: feature.state.operations[`delete:${coursePublicId}`] ?? false },
     deleteCourse: () => { void deleteCourse(); },

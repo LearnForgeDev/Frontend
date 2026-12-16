@@ -6,8 +6,9 @@ import { HeaderContext } from '../../hooks/useHeader';
 import type { PageHeader } from '../../hooks/useHeader.type';
 import * as S from '../../AppShell.styles';
 
-export default function WorkspaceFrame({ children }: PropsWithChildren) {
-  const [header, setHeader] = useState<PageHeader | null>(null);
+export default function WorkspaceFrame({ children, fallbackHeader }: PropsWithChildren<{ fallbackHeader?: PageHeader }>) {
+  const [registeredHeader, setHeader] = useState<PageHeader | null>(null);
+  const header = registeredHeader ?? fallbackHeader;
 
   return <HeaderContext.Provider value={setHeader}>
     {header && <Box component="header" sx={S.headerSx}>

@@ -59,8 +59,6 @@ export interface CourseStudent extends CourseStudentOption {
   completedCount: number;
   totalCount: number;
   percentage: number;
-  isDirectlyAssigned: boolean;
-  accessLabel: string;
   items: { itemPublicId: string; isCompleted: boolean; isUnlocked: boolean }[];
 }
 
@@ -90,7 +88,7 @@ export interface CourseResourceOption {
   reference: CourseItemUpdateInput;
 }
 
-export type CourseTab = 'lessons' | 'students' | 'progress';
+export type CourseTab = 'lessons' | 'progress';
 
 export interface CourseFormState extends CourseInput {
   error: string | null;
