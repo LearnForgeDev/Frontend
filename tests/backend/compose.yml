@@ -32,7 +32,7 @@ x-backend-environment: &backend-environment
 
 services:
   db:
-    image: postgres:16-alpine
+    image: public.ecr.aws/docker/library/postgres:16-alpine
     environment:
       POSTGRES_DB: LearnForge_CI
       POSTGRES_USER: postgres
