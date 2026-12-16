@@ -10,10 +10,15 @@ function event(id: string, start: string, end: string): ScheduleEvent {
 }
 
 describe('Calendar timeline layout', () => {
-  it('positions the full day without restricting events to working hours', () => {
-    const events = [0, 6, 22, 23].map(hour => event(String(hour), `2026-11-18T${String(hour).padStart(2, '0')}:00:00`, `2026-11-${hour === 23 ? '19T00' : `18T${String(hour + 1).padStart(2, '0')}`}:00:00`));
+  it('starts the timeline at 08:00 and excludes events ending by then', () => {
+    const events = [
+      event('early', '2026-11-18T06:00:00', '2026-11-18T08:00:00'),
+      event('crossing', '2026-11-18T07:30:00', '2026-11-18T09:00:00'),
+      event('evening', '2026-11-18T22:00:00', '2026-11-18T23:00:00'),
+      event('last', '2026-11-18T23:00:00', '2026-11-19T00:00:00'),
+    ];
     const result = getPositionedDayEvents(events, date);
-    expect(result.map(item => item.top)).toEqual([0, 384, 1408, 1472]);
+    expect(result.map(item => [item.event.id, item.top])).toEqual([['crossing', 0], ['evening', 896], ['last', 960]]);
     expect(result.every(item => item.height === 56 && item.column === 0 && item.columnCount === 1)).toBe(true);
   });
 
@@ -31,9 +36,9 @@ describe('Calendar timeline layout', () => {
   });
 
   it('clips overnight events to this day and excludes exact adjacent-day boundaries', () => {
-    const events = [event('before', '2026-11-17T23:00:00', '2026-11-18T01:00:00'), event('after', '2026-11-18T23:00:00', '2026-11-19T02:00:00'), event('ended', '2026-11-17T23:00:00', '2026-11-18T00:00:00'), event('next', '2026-11-19T00:00:00', '2026-11-19T01:00:00')];
+    const events = [event('before', '2026-11-17T23:00:00', '2026-11-18T09:00:00'), event('after', '2026-11-18T23:00:00', '2026-11-19T02:00:00'), event('ended', '2026-11-17T23:00:00', '2026-11-18T00:00:00'), event('next', '2026-11-19T00:00:00', '2026-11-19T01:00:00')];
     const result = getPositionedDayEvents(events, date);
-    expect(result.map(item => [item.event.id, item.top, item.height])).toEqual([['before', 0, 56], ['after', 1472, 56]]);
+    expect(result.map(item => [item.event.id, item.top, item.height])).toEqual([['before', 0, 56], ['after', 960, 56]]);
   });
 
   it('orders equal-time events deterministically and leaves the input untouched', () => {

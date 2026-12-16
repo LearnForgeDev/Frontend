@@ -15,20 +15,18 @@ export function SchedulePageContent() {
     <Box sx={styles.root} data-testid="schedule-workspace">
       <ScheduleHeader canManage={page.canManage} onCreate={page.openCreate} />
       <Box sx={styles.body}>
-      {page.isLinkUnavailable && <Alert severity="info" onClose={page.dismissLink}>{UNAVAILABLE_EVENT_TEXT}</Alert>}
-      {page.isError ? (
-        <Alert severity="error" action={<Button color="inherit" onClick={() => { void page.refetch(); }}>{RETRY_BUTTON_TEXT}</Button>}>{ERROR_ALERT_TEXT}</Alert>
-      ) : page.isLoading ? (
-        <Skeleton variant="rectangular" sx={styles.loading} aria-label="Загрузка расписания" />
-      ) : (
-        <Box sx={styles.calendarFrame}>
+        {page.isLinkUnavailable && <Alert severity="info" onClose={page.dismissLink}>{UNAVAILABLE_EVENT_TEXT}</Alert>}
+        {page.isError ? (
+          <Alert severity="error" action={<Button color="inherit" onClick={() => { void page.refetch(); }}>{RETRY_BUTTON_TEXT}</Button>}>{ERROR_ALERT_TEXT}</Alert>
+        ) : page.isLoading ? (
+          <Skeleton variant="rectangular" sx={styles.loading} aria-label="Загрузка расписания" />
+        ) : (
           <Box component="section" sx={styles.calendar} aria-label="Календарь занятий" data-testid="schedule-calendar">
             {page.view === 'week' ? <WeekGrid {...page.gridProps} /> : page.view === 'day' ? (
               <Box sx={styles.list}><ScheduleEventList events={page.agendaEvents} dateLabel={page.agendaDateLabel} onSelectEvent={page.gridProps.onSelectEvent} /></Box>
             ) : <Box sx={styles.list}><ScheduleEventList events={page.weekAgendaEvents} dateLabel="Занятия на неделю" emptyText="На эту неделю занятий нет." onSelectEvent={page.gridProps.onSelectEvent} /></Box>}
           </Box>
-        </Box>
-      )}
+        )}
       </Box>
       <EventDetailModal event={page.selectedEvent} canManage={page.canManage} isDeleting={page.isDeleting} onClose={page.closeDetails} onEdit={page.openEdit} onDelete={page.requestDelete} onRetryLink={page.retryDetailsLink} />
       {page.dialog?.type === 'create' && <CreateEventModal initialDate={page.dialog.date} initialStartTime={page.dialog.startTime} initialEndTime={page.dialog.endTime} onClose={page.closeDialog} />}

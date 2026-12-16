@@ -16,8 +16,8 @@ async function createEditableEvent(actor: Actor) {
 
 test('SCHEDULE-02: виды календаря и переход к сегодняшней дате сохраняют события', async ({ actors }) => {
   const actor = await actors('teacher');
-  const event = await createEvent(actor);
-  await actor.page.clock.setFixedTime(new Date(event.startUtc));
+  await actor.page.clock.setFixedTime(new Date());
+  const event = await createEditableEvent(actor);
   await actor.page.goto(`${SCHOOL_PATH}/schedule`);
   const todayButton = actor.page.getByTestId('schedule-today');
   for (const view of ['День', 'Неделя', 'События']) {

@@ -1,5 +1,5 @@
-export const WIDGET_VISIBLE_START_HOUR = 0;
-export const WIDGET_VISIBLE_END_HOUR = 23;
+export const WEEK_GRID_START_HOUR = 8;
+export const WEEK_GRID_END_HOUR = 23;
 export const SLOT_HEIGHT_PX = 64;
 export const MAX_VISIBLE_ATTENDEES = 4;
 export const MONTH_NAMES_NOMINATIVE = [
