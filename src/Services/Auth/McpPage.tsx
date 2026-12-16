@@ -10,6 +10,10 @@ import type { McpPageProps } from './McpPage.type';
 
 function focusNext(event: KeyboardEvent<HTMLDivElement>) {
   const field = event.target;
+  if (event.key === 'Enter' && event.repeat) {
+    event.preventDefault();
+    return;
+  }
   if (event.key !== 'Enter' || event.nativeEvent.isComposing || !(field instanceof HTMLInputElement)) {
     return;
   }

@@ -45,6 +45,8 @@ describe('MCP consent', () => {
     expect(password).toHaveProperty('type', 'text');
     expect(fireEvent.keyDown(password, { key: 'Enter' })).toBe(false);
     expect(document.activeElement).toBe(approve);
+    expect(fireEvent.keyDown(approve, { key: 'Enter', repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(approve, { key: 'Enter' })).toBe(true);
     fireEvent.click(write);
     expect(Object.fromEntries(new FormData(form, approve))).toEqual({
       __RequestVerificationToken: 'csrf', username: 'Анна', password: ' пароль ', write: 'true', decision: 'approve',

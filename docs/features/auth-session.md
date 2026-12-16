@@ -107,7 +107,8 @@ starting the app router, restoring browser credentials or changing the web sessi
 JavaScript is required for this consent screen. If the bundle cannot load, restart
 the connection from the requesting application after restoring access.
 
-The isolated OAuth cookie identifies a returning user; it never replaces consent.
+The server recognizes an existing website JWT cookie but still requires consent.
+Signing in for MCP alone does not create or replace a website session.
 Otherwise the form asks for credentials. On failure it shows the backend error
 and restores the username, never the password. Enter in a credential field moves
 focus rather than approving the request. The screen identifies the client and
