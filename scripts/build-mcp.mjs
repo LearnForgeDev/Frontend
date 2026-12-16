@@ -8,7 +8,7 @@ await build({
   esbuild: { jsx: 'automatic' },
   define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   build: {
-    outDir: 'dist/public',
+    outDir: 'public',
     emptyOutDir: false,
     lib: {
       entry: 'src/Services/Auth/McpPage.tsx',
