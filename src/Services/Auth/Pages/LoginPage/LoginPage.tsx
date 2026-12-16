@@ -1,36 +1,20 @@
-import { createElement, useCallback, useMemo, type KeyboardEvent, type MouseEvent } from 'react';
-import { Alert, Box, Link as MuiLink, Typography } from '@mui/material';
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { Box, Button, Link as MuiLink, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 
 import { useAuthFlow } from '../../hooks/useAuthFlow';
-import { getLoginSteps } from '../../AuthSteps';
+import LoginPanel from '../../components/LoginPanel/LoginPanel';
 import * as S from './LoginPage.styles';
-
 
 export default function LoginPage() {
   const { name, password, error, isLoading, setField, handleSubmit, submitForm, alternatePath } =
     useAuthFlow();
-  const submitLogin = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+  function submitLogin(event: MouseEvent<HTMLButtonElement>) {
     const form = event.currentTarget.form;
     if (form) {
       submitForm(form);
     }
-  }, [submitForm]);
-
-  const loginSteps = useMemo(
-    () =>
-      getLoginSteps({
-        name,
-        password,
-        isLoading,
-        onNameChange: (value) => setField("name", value),
-        onPasswordChange: (value) => setField("password", value),
-        onSubmit: submitLogin,
-      }),
-    [submitLogin, isLoading, name, password, setField],
-  );
-
-  const currentStep = loginSteps[0];
+  }
 
   return (
     <Box
@@ -50,28 +34,18 @@ export default function LoginPage() {
       noValidate
       sx={S.form}
     >
-      <Box sx={S.headingSx}>
-        <Typography component="h1" sx={S.title}>С возвращением</Typography>
-        <Typography sx={S.subtitle}>Войдите, чтобы продолжить работу.</Typography>
-      </Box>
-      {error && <Alert severity="error">{error}</Alert>}
-
-      {currentStep?.components.map((componentConfig) => {
-        const componentProps = {
-          ...(componentConfig.props ?? {}),
-          ...(componentConfig.value !== undefined
-            ? { value: componentConfig.value }
-            : {}),
-          ...(componentConfig.onChangeOnValue
-            ? { onChange: componentConfig.onChangeOnValue }
-            : {}),
-        };
-
-        return createElement(componentConfig.component, {
-          key: componentConfig.componentKey,
-          ...componentProps,
-        });
-      })}
+      <LoginPanel error={error} credentials={{ name, password, setField }} />
+      <Button
+        type="button"
+        onClick={submitLogin}
+        data-testid="auth-login-submit"
+        variant="contained"
+        size="large"
+        fullWidth
+        disabled={isLoading}
+      >
+        {isLoading ? 'Вход...' : 'Войти'}
+      </Button>
 
       <Typography variant="body2" align="center" sx={S.linkText}>
         Нет аккаунта?{' '}

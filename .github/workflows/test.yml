@@ -164,6 +164,7 @@ jobs:
           path: |
             .next
             !.next/cache
+            public/mcp-auth.js
           include-hidden-files: true
           retention-days: 7
 
@@ -186,7 +187,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: production-build
-          path: .next
+          path: .
       - name: build-policy
         run: npm run check:build
 
@@ -209,7 +210,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: production-build
-          path: .next
+          path: .
       - name: chromium
         run: npx playwright install --with-deps chromium
       - name: e2e/public
@@ -249,7 +250,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: production-build
-          path: .next
+          path: .
       - name: backend-selection
         id: backend
         env:

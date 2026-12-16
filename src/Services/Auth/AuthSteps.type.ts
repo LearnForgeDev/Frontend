@@ -1,4 +1,4 @@
-import type { ElementType, MouseEventHandler } from 'react';
+import type { ElementType } from 'react';
 
 export type RegisterFormData = {
   name: string;
@@ -7,8 +7,6 @@ export type RegisterFormData = {
 };
 
 export type RegisterFormFieldName = keyof RegisterFormData | "credentials";
-
-export type LoginFormFieldName = "credentials";
 
 export type ComponentProps = Record<string, unknown>;
 
@@ -32,11 +30,7 @@ export type AuthFlowStep<TFieldName extends string, TValue = string> = {
 
 export type RegisterFlowStep = AuthFlowStep<RegisterFormFieldName, string>;
 
-export type LoginFlowStep = AuthFlowStep<LoginFormFieldName, string>;
-
 export type RegisterSteps = RegisterFlowStep[];
-
-export type LoginSteps = LoginFlowStep[];
 
 export type RegisterStepsOptions = {
   formData: RegisterFormData;
@@ -44,13 +38,4 @@ export type RegisterStepsOptions = {
   onNameChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onConfirmPasswordChange: (value: string) => void;
-};
-
-export type LoginStepsOptions = {
-  name: string;
-  password: string;
-  isLoading: boolean;
-  onNameChange: (value: string) => void;
-  onPasswordChange: (value: string) => void;
-  onSubmit: MouseEventHandler<HTMLButtonElement>;
 };
