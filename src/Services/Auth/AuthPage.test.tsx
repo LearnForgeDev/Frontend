@@ -137,20 +137,49 @@ describe('Login submission and password saving', () => {
     expect(mocks.store).not.toHaveBeenCalled();
   });
 
+  it('updates the password match while editing either field and reports a mismatch only once', () => {
+    renderAuth('/auth/register');
+    const password = screen.getByLabelText(/^Пароль/);
+    const confirmation = screen.getByLabelText(/^Подтвердите пароль/);
+    fireEvent.change(password, { target: { value: 'ДлинныйПароль1' } });
+    expect(screen.getByRole('status').textContent).toBe('');
+    fireEvent.change(confirmation, { target: { value: 'ДлинныйПароль' } });
+    expect(screen.getByRole('status').textContent).toBe(AUTH_VALIDATION_MESSAGES.mismatch);
+    fireEvent.change(confirmation, { target: { value: 'ДлинныйПароль1' } });
+    expect(screen.getByRole('status').textContent).toBe('Пароли совпадают');
+    fireEvent.change(password, { target: { value: 'ДлинныйПароль1 ' } });
+    expect(screen.getByRole('status').textContent).toBe(AUTH_VALIDATION_MESSAGES.mismatch);
+    fireEvent.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
+    expect(screen.getByText(AUTH_VALIDATION_MESSAGES.mismatch).getAttribute('role')).toBe('alert');
+    expect(mocks.register).not.toHaveBeenCalled();
+    fireEvent.change(password, { target: { value: 'ДлинныйПароль1' } });
+    expect(screen.getByRole('status').textContent).toBe('Пароли совпадают');
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(confirmation, { target: { value: '' } });
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
   it('explains registration requirements, blocks weak passwords and saves a confirmed new account', async () => {
     mocks.register.mockResolvedValue(identity);
     renderAuth('/auth/register');
-    expect(screen.getByText(AUTH_VALIDATION_MESSAGES.passwordRequirements)).toBeTruthy();
+    expect(screen.getByText('Хотя бы одна буква')).toBeTruthy();
+    expect(screen.getByText('Хотя бы одна цифра')).toBeTruthy();
     const password = screen.getByLabelText(/^Пароль/);
     const confirmation = screen.getByLabelText(/^Подтвердите пароль/);
     expect(password.getAttribute('autocomplete')).toBe('new-password');
     expect(confirmation.getAttribute('autocomplete')).toBe('new-password');
-    fireEvent.change(confirmation, { target: { value: 'old' } });
+    fireEvent.change(password, { target: { value: '1234567890a' } });
+    fireEvent.change(confirmation, { target: { value: '1234567890a' } });
+    expect(screen.getByText('Не менее 12 символов (сейчас 11)').textContent).toContain('(ещё не выполнено)');
+    expect(screen.getByText('Хотя бы одна буква').textContent).toContain('(выполнено)');
+    expect(screen.getByText('Хотя бы одна цифра').textContent).toContain('(выполнено)');
     fireEvent.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
+    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_MESSAGES.passwordRequirements);
     expect(mocks.register).not.toHaveBeenCalled();
     expect(mocks.store).not.toHaveBeenCalled();
     fireEvent.change(password, { target: { value: 'ДлинныйПароль1' } });
     fireEvent.change(confirmation, { target: { value: 'ДлинныйПароль1' } });
+    expect(screen.getByText('Не менее 12 символов (сейчас 14)').textContent).toContain('(выполнено)');
     fireEvent.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
     await waitFor(() => expect(mocks.store).toHaveBeenCalledOnce());
     expect(mocks.register).toHaveBeenCalledWith({ name: 'Ученик', password: 'ДлинныйПароль1', confirmPassword: 'ДлинныйПароль1' });

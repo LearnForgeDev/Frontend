@@ -11,7 +11,7 @@ import { getAuthPath, getRedirectPath } from '../../Pages/AuthLayout/AuthLayout.
 import { AUTH_RETURN_PARAM } from '../../Pages/AuthLayout/AuthLayout.const';
 import { validateAuthForm } from '../../validation/auth.validation';
 import { storePasswordCredential } from '../../auth.credentials';
-import { INITIAL_AUTH_FORM } from './useAuthForm.const';
+import { AUTH_VALIDATION_MESSAGES, INITIAL_AUTH_FORM } from './useAuthForm.const';
 import type { AuthFormState, AuthMode } from './useAuthForm.type';
 
 function readTextField(value: FormDataEntryValue | null): string {
@@ -78,13 +78,15 @@ export function useAuthForm() {
     submitForm(event.currentTarget);
   };
 
+  const confirmationError = validationError === AUTH_VALIDATION_MESSAGES.mismatch;
   return {
     ...form,
     setField,
     handleSubmit,
     submitForm,
     isLoading: mutation.isPending,
-    error: validationError ?? (mutation.error ? getAuthErrorMessage(mutation.error, mode) : null),
+    confirmationError,
+    error: confirmationError ? null : validationError ?? (mutation.error ? getAuthErrorMessage(mutation.error, mode) : null),
     alternatePath: getAuthPath(mode === 'login' ? 'register' : 'login', redirectPath),
   };
 }

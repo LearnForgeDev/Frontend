@@ -1,11 +1,14 @@
 import type { AuthCredentialsStepProps } from './CommonAuthStepComponents.type';
 import type { ChangeEvent } from 'react';
-import { Button } from '@mui/material';
+import { Box, Button } from '@mui/material';
+import { visuallyHidden } from '@mui/utils';
 
 import LoginField from './LoginField';
 import PasswordField from './PasswordField';
 import * as S from '../AuthSteps.styles';
+import { useAuthFlow } from '../hooks/useAuthFlow';
 import { AUTH_VALIDATION_MESSAGES } from '../hooks/useAuthForm/useAuthForm.const';
+import { getPasswordRequirements, MIN_PASSWORD_LENGTH } from '../validation/auth.validation';
 
 export function AuthCredentialsStep({
     name,
@@ -16,6 +19,20 @@ export function AuthCredentialsStep({
     onPasswordChange,
     onConfirmPasswordChange,
 }: AuthCredentialsStepProps) {
+    const { confirmationError } = useAuthFlow();
+    const canCompare = Boolean(password && confirmPassword);
+    const passwordsMatch = password === confirmPassword;
+    const { length, hasLetter, hasDigit } = getPasswordRequirements(password);
+    const requirements = [
+        {
+            id: 'length',
+            label: `Не менее ${MIN_PASSWORD_LENGTH} символов${password ? ` (сейчас ${length})` : ''}`,
+            met: length >= MIN_PASSWORD_LENGTH,
+        },
+        { id: 'letter', label: 'Хотя бы одна буква', met: hasLetter },
+        { id: 'digit', label: 'Хотя бы одна цифра', met: hasDigit },
+    ];
+
     return (
         <>
             <LoginField
@@ -30,7 +47,23 @@ export function AuthCredentialsStep({
                 label="Пароль"
                 name="password"
                 autoComplete="new-password"
-                helperText={AUTH_VALIDATION_MESSAGES.passwordRequirements}
+                helperText={
+                    <Box component="span" sx={{ display: 'grid', gap: 0.25 }}>
+                        {requirements.map(({ id, label, met }) => (
+                            <Box component="span" key={id} sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+                                <Box component="span" aria-hidden="true" sx={{ color: met ? 'success.main' : 'text.secondary' }}>
+                                    {met ? '✓' : '○'}
+                                </Box>
+                                <span>
+                                    {label}
+                                    {password && <Box component="span" sx={visuallyHidden}>
+                                        {met ? ' (выполнено)' : ' (ещё не выполнено)'}
+                                    </Box>}
+                                </span>
+                            </Box>
+                        ))}
+                    </Box>
+                }
                 toggleTestId="auth-register-password-toggle"
                 value={password}
                 onChange={(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onPasswordChange(event.target.value)}
@@ -40,6 +73,16 @@ export function AuthCredentialsStep({
                 label="Подтвердите пароль"
                 name="confirmPassword"
                 autoComplete="new-password"
+                error={canCompare && !passwordsMatch}
+                helperText={
+                    <Box
+                        component="span"
+                        role={confirmationError ? 'alert' : 'status'}
+                        sx={{ display: 'block', minHeight: '1lh', color: passwordsMatch ? 'success.main' : 'inherit' }}
+                    >
+                        {canCompare && (passwordsMatch ? 'Пароли совпадают' : AUTH_VALIDATION_MESSAGES.mismatch)}
+                    </Box>
+                }
                 toggleTestId="auth-register-confirmation-toggle"
                 value={confirmPassword}
                 onChange={(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onConfirmPasswordChange(event.target.value)}

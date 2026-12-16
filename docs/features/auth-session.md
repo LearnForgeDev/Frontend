@@ -81,8 +81,14 @@ The saved account preference is read when a session first opens.
 
 Registration requires at least 12 Unicode code points, including a Unicode letter and
 a Unicode decimal digit. The frontend checks before sending; the backend owns
-enforcement for all clients. Passwords are not trimmed or transformed. Login accepts
-existing passwords without applying the new-account policy.
+enforcement for all clients. Registration lists the three requirements below the
+password field and updates the character count and each requirement as the user
+types. The checklist and validation use the same policy. A rejected password keeps
+the entered values and directs the user to the checklist. While both fields have
+text, the confirmation field shows whether the passwords match exactly. Editing
+either value updates the result, and clearing either hides it. A mismatch blocks
+submission and appears only under the confirmation field. Passwords are not trimmed
+or transformed. Login accepts existing passwords without applying the new-account policy.
 
 After hydration, Enter in the username field focuses the password field without
 validation or an API request, even if a password is already filled or visible.
