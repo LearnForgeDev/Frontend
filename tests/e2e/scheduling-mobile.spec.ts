@@ -19,10 +19,13 @@ test('телефон: создание занятия, предыдущий де
   const saved = await response.json();
   const calendar = page.getByTestId('schedule-calendar');
   const calendarEvent = calendar.getByRole('heading', { name: title, exact: true });
+  const todayButton = page.getByTestId('schedule-today');
   await expect(calendarEvent).toBeVisible();
+  await expect(todayButton).toHaveCount(0);
   await page.getByTestId('schedule-previous').click();
   await expect(calendarEvent).toHaveCount(0);
-  await page.getByTestId('schedule-today').click();
+  await todayButton.click();
+  await expect(todayButton).toHaveCount(0);
   await expect(calendarEvent).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('mobile-schedule.png'), fullPage: true });
   expect((await page.request.delete(`/api/ApiSchedule/${SCHOOL_ID}/events/${saved.id}`)).ok()).toBe(true);
