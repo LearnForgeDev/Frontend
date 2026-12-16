@@ -9,9 +9,16 @@ import { getInviteUrl } from '../Components/InviteWidget.utils';
 export function useInviteCreationForm(schoolPublicId: string) {
   const createInvite = useCreateInvite();
   const copy = useCopyInvite();
-  const [fields, change] = useReducer((state: Fields, patch: Partial<Fields>) => ({ ...state, ...patch }), {
+  const [fields, updateFields] = useReducer((state: Fields, patch: Partial<Fields>) => ({ ...state, ...patch }), {
     role: AuthRole.STUDENT, maxUses: DEFAULT_INVITE_MAX_USES, expirationHours: DEFAULT_INVITE_EXPIRATION_HOURS,
   });
+  const change = (patch: Partial<Fields>) => {
+    if (createInvite.isPending) {
+      return;
+    }
+    updateFields(patch);
+    createInvite.reset();
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     createInvite.mutate({ schoolPublicId, role: fields.role, maxUses: fields.maxUses, expiresInMinutes: fields.expirationHours * MINUTES_IN_HOUR });

@@ -33,9 +33,16 @@ Groups use stable IDs, so renaming one preserves
 its resource assignments. A create retry uses the original ID and can recover a
 confirmed write. Deleting requires an empty group with no linked resources.
 
-An invitation carries a role, expiration and use limit. Generated links point to
-`/onboarding?invite=...` with an encoded token. The UI distinguishes revoked,
-expired, exhausted and active invitations. Editing requires an integer limit not
+An invitation carries a role, expiration and use limit. The creation form locks
+these settings and blocks repeat submissions while a request is pending.
+Changing any setting clears the link, QR code, copy action and previous error.
+The user must create a new invitation to share a link with the new settings.
+Previously issued links stay valid until revoked, rotated, expired or exhausted.
+A failed request preserves the settings and leaves no previous link to copy.
+
+Generated links point to `/onboarding?invite=...` with an encoded token.
+The UI distinguishes revoked, expired, exhausted and active invitations.
+Editing an existing invitation requires an integer limit not
 below uses already consumed and an expiration within the configured future window.
 Rotation replaces the link and revocation invalidates it. Successful writes refresh
 the school-scoped invitation list. The creation dialog shows links and QR codes
@@ -83,8 +90,8 @@ it does not create a student or group, or grant access to a containing course.
 
 ## Verification
 
-Invitation unit tests cover return-path and
-update validation. Browser invitation tests cover
+Invitation unit tests cover creation settings, pending and failed requests,
+copying the current link, return paths and update validation. Browser invitation tests cover
 management, rotation/removal, concurrent last-use consumption, expiration and
 teacher restrictions. Additional browser journeys cover invitation lifecycle through
 the UI and role restrictions. Core checks cover student-management route access.
