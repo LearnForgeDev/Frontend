@@ -45,6 +45,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   useGlobalContext.getState().auth.logout();
   localStorage.clear();
 });
@@ -179,4 +180,22 @@ describe('App navigation', () => {
     expect(within(screen.getByRole('complementary')).getByRole('button', { name: /Тестовая школа/, hidden: true })).toBeTruthy();
     expect(within(screen.getByRole('navigation', { name: 'Разделы школы' })).getByRole('button', { name: 'Расписание', hidden: true })).toBeTruthy();
   });
+});
+
+it.each([undefined, 'false', '1'])('keeps school navigation free of mock payments with flag %s', flag => {
+  vi.stubEnv('NEXT_PUBLIC_MOCK_PAYMENTS', flag);
+  const read = vi.spyOn(Storage.prototype, 'getItem');
+  renderShell();
+  expect(screen.queryByTestId('nav-desktop-payments')).toBeNull();
+  expect(screen.getByTestId('nav-desktop-schedule')).toBeTruthy();
+  expect(read.mock.calls.some(([key]) => key.startsWith('learnforge.mock-payment.'))).toBe(false);
+});
+
+it('lists the payment catalogue and leaves unpaid sections out of navigation', () => {
+  vi.stubEnv('NEXT_PUBLIC_MOCK_PAYMENTS', 'true');
+  renderShell();
+  const navigation = within(screen.getByRole('complementary')).getByRole('navigation', { name: 'Разделы школы' });
+  expect(within(navigation).queryByTestId('nav-desktop-schedule')).toBeNull();
+  fireEvent.click(within(navigation).getByTestId('nav-desktop-payments'));
+  expect(screen.getByTestId('current-path').textContent).toBe('/app/payments');
 });

@@ -13,6 +13,9 @@ Branch/group and direct conversations, history, messages, attachments and call
 invitations are connected. Local-first retention and the update-only status UX below
 are requirements; the current implementation does not fully provide them.
 
+Only in [mock payment builds](payments.md), quick chat and the chat workspace
+require a Chats receipt. Creating a call also requires a Schedule and calls receipt.
+
 ## Required data behavior
 
 Keep chat information in its domain state and expose it through the public chat hook.

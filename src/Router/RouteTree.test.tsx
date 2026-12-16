@@ -143,6 +143,7 @@ describe('server route rendering', () => {
   it.each([
     ['/unknown-address', 404],
     ['/developer', 404],
+    ['/app/payments', 404],
     ['/app/schools', 200],
     ['/auth/login?returnTo=%2Fapp', 200],
   ])('sets HTTP status for %s from the real route tree', async (resolvedUrl, status) => {
