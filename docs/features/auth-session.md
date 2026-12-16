@@ -98,6 +98,24 @@ Browser and extension save prompts remain controlled by their own heuristics; th
 flow avoids sending an unverified native submission signal, but native prompt behavior
 still needs a manual check in the affected browser.
 
+## MCP sign-in and consent
+
+The backend owns `/api/oauth/authorize`, validates the OAuth request and provides
+the POST form, hidden request parameters and antiforgery token. A standalone
+React entry shares the web login layout, theme, heading and fields without
+starting the app router, restoring browser credentials or changing the web session.
+JavaScript is required for this consent screen. If the bundle cannot load, restart
+the connection from the requesting application after restoring access.
+
+The isolated OAuth cookie identifies a returning user; it never replaces consent.
+Otherwise the form asks for credentials. On failure it shows the backend error
+and restores the username, never the password. Enter in a credential field moves
+focus rather than approving the request. The screen identifies the client and
+discloses read access, explains continued access when requested, and offers write
+access only when requested and explicitly checked. Denial skips field validation.
+The browser posts the decision directly to the authorization endpoint. OpenIddict
+and the backend own granted scopes, PKCE, redirects and token issuance.
+
 ## Logout
 
 Logout clears persisted identity/credentials and account-scoped business state,

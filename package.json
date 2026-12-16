@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "next dev --webpack --hostname 0.0.0.0",
     "dev:tunnel": "sh -c '. ./.env && ssh -f -i \"$VITE_SSH_PASSKEY_PATH\" -N -L 8443:127.0.0.1:443 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \"$VITE_SSH_USER\"' && npm run dev",
-    "build": "next build --webpack && node scripts/package-server.mjs",
+    "build": "next build --webpack && node scripts/package-server.mjs && npm run build:mcp",
+    "build:mcp": "node scripts/build-mcp.mjs",
     "lint": "npm run validate:source && eslint .",
     "lint:fix": "eslint . --fix",
     "validate:naming": "node scripts/validate-naming.mjs",

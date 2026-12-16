@@ -102,12 +102,15 @@ export const featureSx: SxProps<Theme> = {
 
 export const formPaneSx: SxProps<Theme> = {
   display: 'grid',
+  minWidth: 0,
   placeItems: 'center',
   p: { xs: 2, sm: 4 },
 };
 
 export const paperSx: SxProps<Theme> = {
   width: '100%',
+  minWidth: 0,
+  overflowWrap: 'anywhere',
   maxWidth: 440,
   p: { xs: 3, sm: 4.5 },
   border: '1px solid var(--app-border)',

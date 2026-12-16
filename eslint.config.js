@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import { multilineIf, namedReactTypes, namedTypePlacement } from './scripts/eslint-rules.mjs'
 
 export default defineConfig([
-  globalIgnores(['dist', '.next', 'next-env.d.ts']),
+  globalIgnores(['dist', '.next', 'next-env.d.ts', '.pi/extensions/entire/']),
   { linterOptions: { noInlineConfig: true } },
   {
     files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
