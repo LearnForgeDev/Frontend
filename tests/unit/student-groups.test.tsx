@@ -95,9 +95,11 @@ it('updates an existing group and keeps it visible when the backend rejects dele
   openGroups();
   fireEvent.click(await screen.findByRole('button', { name: 'Изменить группу Понедельник' }));
   fireEvent.change(screen.getByLabelText('Название группы'), { target: { value: 'Среда' } });
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Цвет группы' }));
+  fireEvent.click(await screen.findByRole('option', { name: /Красный/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
   await waitFor(() => expect(requests.put).toHaveBeenCalledWith(
-    `${path}/group`, { name: 'Среда', memberPublicIds: [student.userPublicId], color: 'blue' },
+    `${path}/group`, { name: 'Среда', memberPublicIds: [student.userPublicId], color: 'red' },
   ));
 
   fireEvent.click(await screen.findByRole('button', { name: 'Удалить группу Среда' }));
@@ -150,6 +152,20 @@ it('toggles group membership through the roster menu and retries a failed write'
   expect(document.activeElement).toBe(screen.getByRole('button', { name: /Ирина.*Пятница/ }));
 });
 
+it('preserves a concurrent color change when toggling membership', async () => {
+  const initial = { ...group, color: 'sage' };
+  requests.get.mockResolvedValue({ data: { groups: [initial], members: [student] } });
+  requests.put.mockImplementation((_url: string, input: { color?: string; memberPublicIds: string[] }) =>
+    Promise.resolve({ data: { ...initial, ...input, color: input.color ?? 'red' } }));
+  openGroups();
+  fireEvent.click(await screen.findByRole('button', { name: /Ирина.*Понедельник/ }));
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Понедельник' }));
+  await screen.findByRole('button', { name: /Ирина.*Без группы/, hidden: true });
+  expect(client.getQueryData(['managed-student-groups', 'school', 'teacher'])).toEqual({
+    groups: [{ ...initial, memberPublicIds: [], color: 'red' }], members: [student],
+  });
+});
+
 it('closes the group menu and focuses search when the active filter removes the student', async () => {
   const emptyGroup = { ...group, memberPublicIds: [] };
   requests.get.mockResolvedValue({ data: { groups: [emptyGroup], members: [student] } });
@@ -198,6 +214,37 @@ it.each([
   expect(await screen.findByText('Группа изменилась. Закройте окно и откройте её снова.')).toBeTruthy();
   expect(screen.getByLabelText('Название группы')).toHaveProperty('value', 'Среда');
   expect(requests.put).not.toHaveBeenCalled();
+});
+
+it.each(['refresh', 'save'])('rejects stale edits when overlapping reads start with %s', async first => {
+  openGroups();
+  fireEvent.click(await screen.findByRole('button', { name: 'Изменить группу Понедельник' }));
+  fireEvent.change(screen.getByLabelText('Название группы'), { target: { value: 'Среда' } });
+  const old = { data: { groups: [group], members: [student] } };
+  let finishFirstRead!: (value: typeof old) => void;
+  requests.get.mockReturnValueOnce(new Promise<typeof old>(resolve => {
+    finishFirstRead = resolve;
+  })).mockResolvedValue({ data: { groups: [{ ...group, name: 'Пятница' }], members: [student] } });
+  requests.put.mockResolvedValue({ data: { ...group, name: 'Среда' } });
+  const save = () => act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+  });
+  if (first === 'save') {
+    await save();
+  }
+  const refresh = client.refetchQueries({ queryKey: ['managed-student-groups', 'school', 'teacher'] });
+  if (first === 'refresh') {
+    await save();
+  }
+  await act(async () => {
+    finishFirstRead(old);
+    await refresh;
+  });
+
+  expect(requests.put).not.toHaveBeenCalled();
+  expect(await screen.findByText('Группа изменилась. Закройте окно и откройте её снова.')).toBeTruthy();
+  expect(screen.getByLabelText('Название группы')).toHaveProperty('value', 'Среда');
+  expect(screen.getByRole('button', { name: 'Изменить группу Пятница', hidden: true })).toBeTruthy();
 });
 
 it('applies a pending save to the original school after switching schools', async () => {

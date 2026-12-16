@@ -23,6 +23,7 @@ export function useStudentGroups(schoolPublicId: string) {
         return studentsEndpoints.createGroup(schoolPublicId, change.group);
       }
       const { group, original } = change;
+      await client.cancelQueries({ queryKey }, { silent: true });
       const directory = await client.fetchQuery({ queryKey, queryFn, networkMode: 'always', staleTime: 0, retry: false });
       const current = directory.groups.find(item => item.publicId === group.publicId);
       const originalMembers = new Set(original.memberPublicIds);
@@ -31,7 +32,10 @@ export function useStudentGroups(schoolPublicId: string) {
         current.memberPublicIds.some(id => !originalMembers.has(id))) {
         return null;
       }
-      return studentsEndpoints.updateGroup(schoolPublicId, group);
+      return studentsEndpoints.updateGroup(schoolPublicId, {
+        ...group,
+        color: groupColor(group) === groupColor(original) ? undefined : group.color,
+      });
     },
     onSuccess: async group => {
       if (!group) {
