@@ -52,6 +52,15 @@ The list offers only the latest replacement for an active invitation
 in the current school. Switching schools clears that result. Rotations and
 revocations run in order within each school, even across list remounts.
 
+The invitations tab compares role, status, usage, expiry and joined users in a
+table. Narrow layouts stack the same fields within each row. Joining history
+opens independently and stays available for revoked links. If a link has uses
+but no recorded names, the history panel explains that earlier entries are
+unavailable. Only unused links show that nobody has joined. Edits open inline for
+non-revoked invitations. Cancelling discards the draft, a failed save keeps the
+form open with its values, and a confirmed save closes it. Rotation and
+revocation require confirmation.
+
 ## Data and dependencies
 
 The backend owns invitation validity, role authorization and atomic consumption.
