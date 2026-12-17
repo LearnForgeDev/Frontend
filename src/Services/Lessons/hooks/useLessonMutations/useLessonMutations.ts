@@ -20,7 +20,6 @@ export function useLessonMutations() {
     mutationFn: async (vars: CreateLessonVars): Promise<Lesson> => {
       return lessonsEndpoints.createLesson(schoolPublicId, vars);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['lessons', schoolPublicId] }),
   });
 
   const deleteLesson = useMutation<void, AppError, DeleteLessonVars, { previousData: Lesson[] | undefined }>({

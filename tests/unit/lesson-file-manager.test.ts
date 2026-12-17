@@ -1,4 +1,6 @@
 vi.mock('@/Services/Schools/hooks/useSchoolId', () => ({ useSchoolId: () => 'school' }));
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import { makeIdentity } from '@/Services/Auth/sessionRefresh.testSupport';
 import { createElement } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,10 +11,10 @@ import { LessonsProvider } from '@/Services/Lessons/components/LessonsProvider/L
 import { useLessonsContext } from '@/Storage/LessonsContext/LessonsContext';
 import FileManager from '@/Services/Lessons/components/FileManager/FileManager';
 
-const endpoints = vi.hoisted(() => ({ getLessons: vi.fn(), createLesson: vi.fn(), deleteLesson: vi.fn(), upload: vi.fn(), notify: vi.fn() }));
+const endpoints = vi.hoisted(() => ({ getLessons: vi.fn(), createLesson: vi.fn(), deleteLesson: vi.fn(), upload: vi.fn(), deleteFile: vi.fn(), listFiles: vi.fn(), notify: vi.fn() }));
 vi.mock('@/Endpoints', () => ({
   lessonsEndpoints: endpoints,
-  filesEndpoints: { uploadFileMultipart: endpoints.upload },
+  filesEndpoints: { ...endpoints, uploadFileMultipart: endpoints.upload },
 }));
 vi.mock('@/Assets/Hooks/useNotification/useNotification', () => ({ useNotification: () => ({ createNotification: endpoints.notify }) }));
 const clients = new Set<QueryClient>();
@@ -46,6 +48,7 @@ function managerRoot(): HTMLElement {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  useGlobalContext.getState().auth.setUser({ ...makeIdentity(), activeSchoolPublicId: 'school' });
   lessons = [
     { id: 'algebra', publicId: 'algebra', title: 'Алгебра' },
     { id: 'geometry', publicId: 'geometry', title: 'Геометрия' },
@@ -60,6 +63,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
+  useGlobalContext.getState().auth.logout();
   clients.forEach(client => client.clear());
   clients.clear();
 });
@@ -137,4 +142,77 @@ it('creates a lesson only after its initial document is uploaded and opens the s
   expect(endpoints.createLesson).toHaveBeenCalledWith('school', { title: 'Новая статья', description: '', lessonJsonFilePublicId: 'uploaded' });
   expect(endpoints.upload.mock.invocationCallOrder[0]).toBeLessThan(endpoints.createLesson.mock.invocationCallOrder[0] ?? 0);
   expect(endpoints.notify).toHaveBeenCalledWith('Статья успешно создана', undefined, 'success');
+});
+
+it('removes only a fresh rejected article upload and lets the next attempt start cleanly', async () => {
+  const callbacks = renderManager();
+  await screen.findByRole('button', { name: 'Статья: Алгебра' });
+  endpoints.createLesson.mockRejectedValueOnce({ isAxiosError: true, response: { status: 400 } });
+  const button = screen.getByRole('button', { name: 'Создать новую статью' });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  await waitFor(() => expect(endpoints.notify).toHaveBeenCalledOnce());
+  expect(endpoints.deleteFile).toHaveBeenCalledWith('school', 'uploaded');
+  expect(endpoints.upload).toHaveBeenCalledOnce();
+  fireEvent.click(button);
+  await waitFor(() => expect(callbacks.onOpenLesson).toHaveBeenCalledOnce());
+  expect(endpoints.upload).toHaveBeenCalledTimes(2);
+});
+
+it('recovers the committed article by file ID after losing the create response', async () => {
+  const callbacks = renderManager();
+  await screen.findByRole('button', { name: 'Статья: Алгебра' });
+  endpoints.createLesson.mockRejectedValueOnce(new Error('timeout'));
+  const button = screen.getByRole('button', { name: 'Создать новую статью' });
+  fireEvent.click(button);
+  await waitFor(() => expect(endpoints.notify).toHaveBeenCalledOnce());
+  lessons = [...lessons, { id: 'existing', publicId: 'existing', title: 'Статья',
+    lessonJsonFile: { publicId: 'uploaded', fileName: 'lesson', storageKey: 'key' } }];
+  fireEvent.click(button);
+  await waitFor(() => expect(callbacks.onOpenLesson).toHaveBeenCalledWith('existing', 'Статья'));
+  expect(endpoints.upload).toHaveBeenCalledOnce();
+  expect(endpoints.createLesson).toHaveBeenCalledOnce();
+  expect(endpoints.deleteFile).not.toHaveBeenCalled();
+});
+
+it('reuses an unclaimed document only after a successful check and explicit confirmation', async () => {
+  const callbacks = renderManager();
+  await screen.findByRole('button', { name: 'Статья: Алгебра' });
+  endpoints.createLesson.mockRejectedValueOnce({ isAxiosError: true, response: { status: 400 } });
+  endpoints.deleteFile.mockRejectedValueOnce(new Error('offline'));
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new Error('Storage full');
+  });
+  const button = screen.getByRole('button', { name: 'Создать новую статью' });
+  fireEvent.click(button);
+  await waitFor(() => expect(endpoints.notify).toHaveBeenCalledOnce());
+  const file: File = endpoints.upload.mock.calls[0][1];
+  endpoints.listFiles.mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue([{ publicId: 'uploaded', fileName: file.name, sizeBytes: file.size }]);
+  fireEvent.click(button);
+  await waitFor(() => expect(endpoints.notify).toHaveBeenCalledTimes(2));
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+  fireEvent.click(button);
+  await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+  expect(endpoints.createLesson).toHaveBeenCalledOnce();
+  fireEvent.click(button);
+  await waitFor(() => expect(callbacks.onOpenLesson).toHaveBeenCalledOnce());
+  expect(endpoints.upload).toHaveBeenCalledOnce();
+  expect(endpoints.createLesson).toHaveBeenCalledTimes(2);
+  expect(endpoints.deleteFile).toHaveBeenCalledOnce();
+});
+
+it('replaces a missing upload and never deletes after an uncertain response', async () => {
+  const callbacks = renderManager();
+  await screen.findByRole('button', { name: 'Статья: Алгебра' });
+  endpoints.createLesson.mockRejectedValueOnce({ isAxiosError: true, response: { status: 500 } });
+  endpoints.listFiles.mockResolvedValueOnce([]);
+  const button = screen.getByRole('button', { name: 'Создать новую статью' });
+  fireEvent.click(button);
+  await waitFor(() => expect(endpoints.notify).toHaveBeenCalledOnce());
+  endpoints.upload.mockResolvedValueOnce({ publicId: 'replacement' });
+  fireEvent.click(button);
+  await waitFor(() => expect(callbacks.onOpenLesson).toHaveBeenCalledOnce());
+  expect(endpoints.createLesson).toHaveBeenLastCalledWith('school', expect.objectContaining({ lessonJsonFilePublicId: 'replacement' }));
+  expect(endpoints.deleteFile).not.toHaveBeenCalled();
 });
