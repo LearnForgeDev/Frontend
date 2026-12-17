@@ -19,7 +19,8 @@ School routes below start at `/app`. The workspace restores the signed-in accoun
 | [Today](today.md) | Current-day summary and shortcuts; `today` | Implemented |
 | [Files and materials](files.md) | Upload, listing, download, preview and delete; `files` | Implemented; preview formats limited |
 | [Chat](chat.md) | Branch/direct messages, attachments and call invitations; `chats` | Connected; local-first retention/update UX required |
-| [Calls](calls.md) | Backend-authorized meeting entry; `calls` | Connected; architecture discussion deferred |
+| [Calls](calls.md) | Teacher-first admission, media controls, moderation and reactions; `calls` | Connected to the meeting service |
+| [School settings](schools-access.md) | School-wide call GIF policy for owners; `settings` | Implemented |
 | [Profile](profile.md) | Identity, school roles, upcoming event and logout; `/app/profile` | Read-only profile |
 | [Platform administration](platform-administration.md) | Provisioning and separate admin login on the backend; frontend page removed | Backend-owned |
 | [Homework](homework.md) | Versioned authoring, attempts, handwritten review; `homework/*` | Connected; companion backend contract required |
@@ -37,13 +38,12 @@ School routes below start at `/app`. The workspace restores the signed-in accoun
 ## Boundaries of the current product
 
 The route configuration defines which screens are connected.
-Settings, the old school overview/layout and old admin dashboard files are not
+The old school overview/layout and old admin dashboard files are not
 independent current routes. A service registry entry does not expose a route.
 
 Standalone whiteboard collaboration, standalone quizzes and marketplace workflows
-are not connected. Meeting endpoint helpers mention whiteboard archival and screen
-sharing, but that does not establish a complete frontend feature. Define and document
-their scope before implementing them.
+are not connected. In-call whiteboard access depends on Jitsi. Whiteboard archival
+has no connected frontend workflow.
 
 The [E2E catalogue](../e2e/README.md) is an acceptance-scenario reference; use its
 [coverage map](../e2e/coverage.md) to distinguish executable tests from desired checks.

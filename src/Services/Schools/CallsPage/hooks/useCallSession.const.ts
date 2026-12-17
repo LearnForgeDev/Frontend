@@ -3,12 +3,10 @@ export const CALL_FULLSCREEN_ERROR = 'Не удалось изменить по�
 export const CALL_LOADER_SIZE = 48;
 export const CALL_INVITE_LOADER_SIZE = 16;
 export const JITSI_CONFIG = {
-  prejoinPageEnabled: false,
-  startWithAudioMuted: false,
-  startWithVideoMuted: false,
-  defaultLanguage: 'ru',
+  buttonsWithNotifyClick: ['end-meeting'],
   hideConferenceSubject: true,
-  subject: '',
+  disableInviteFunctions: true,
+  giphy: { enabled: false },
 };
 export const JITSI_INTERFACE_CONFIG = {
   SHOW_JITSI_WATERMARK: false,

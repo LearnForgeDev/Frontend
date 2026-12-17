@@ -17,7 +17,7 @@ run. Discover implementation through [naming](../guides/naming.md).
 | Today/profile | Identity/roles, nearest-event/lesson links, empty schools and isolated read failure | Boundary timing and required full-page logout |
 | Scheduling | Explicit attendees visible to learner, calendar/mobile navigation, slot creation and update/delete/error journeys | Full timezone/DST and participation-window matrix |
 | Courses | Unit mapping/audience/recovery and real-backend unavailable-API handling | Successful course creation, program/access/progress browser workflows; design discussion deferred |
-| Calls | Client-load recovery, routing, tokens and invitations delivered to another participant | Working media and complete participant-access matrix; design discussion deferred |
+| Calls | Client-load recovery, routing, teacher-first waiting, invitations and a real screen-sharing approval checked with a simulated Jitsi client | Native toolbar behavior, working media, live reactions and complete participant-access matrix |
 
 CI separates real-backend journeys from deliberately intercepted request failures.
 An intercepted failure validates UI recovery, not the backend operation being mocked.
@@ -27,6 +27,6 @@ Local-first chat and some auth ownership/logout requirements remain unimplemente
 Screenshots are diagnostics, not image-baseline comparisons. A test file or scenario
 ID does not prove a passing run. The required browser runs belong in CI.
 
-Disconnected settings/dashboard code, homework references and meeting helpers do not
+Disconnected dashboard code and unused meeting helpers do not
 establish complete product workflows. Define their lifecycle before treating them
 as supported modules.

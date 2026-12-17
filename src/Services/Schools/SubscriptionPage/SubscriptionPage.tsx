@@ -2,7 +2,7 @@ import AllInclusiveRoundedIcon from '@mui/icons-material/AllInclusiveRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { Alert, Box, Button, LinearProgress, Typography, useMediaQuery, useTheme } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCurrentSchool } from '@/Services/AppShell/hooks/useCurrentSchool';
 import { useHeader } from '@/Services/AppShell/hooks/useHeader';
 import type { SchoolSubscription } from '@/Endpoints/Subscriptions/subscriptions.type';
@@ -163,6 +163,9 @@ export default function SubscriptionPage() {
   });
 
   return school && capabilities.canManageSchool
-    ? <SchoolSubscriptionView key={school.schoolPublicId} schoolId={school.schoolPublicId} />
+    ? <>
+      <Button component={Link} to="/app/settings" sx={{ alignSelf: 'flex-start', mb: 2 }}>Видеозвонки</Button>
+      <SchoolSubscriptionView key={school.schoolPublicId} schoolId={school.schoolPublicId} />
+    </>
     : null;
 }

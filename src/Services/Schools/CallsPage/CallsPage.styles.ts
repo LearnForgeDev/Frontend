@@ -1,8 +1,5 @@
 import type { Theme } from '@mui/material/styles';
 
-const FULLSCREEN_HEADER_HOVER_STRIP = '8px';
-const FULLSCREEN_HEADER_TRANSITION = 'transform 180ms ease, opacity 180ms ease';
-
 export const styles = {
   container: {
     display: 'flex',
@@ -26,8 +23,7 @@ export const styles = {
     flexDirection: 'column',
     alignItems: 'center',
     gap: (theme: Theme) => theme.spacing(1),
-    boxShadow: (theme: Theme) => theme.shadows[3],
-    borderRadius: (theme: Theme) => (theme.shape.borderRadius as number) * 2,
+    borderRadius: '24px',
     background: (theme: Theme) => theme.palette.background.paper,
     maxWidth: '520px',
     margin: 'auto',
@@ -39,8 +35,7 @@ export const styles = {
     flexDirection: 'column',
     alignItems: 'center',
     gap: (theme: Theme) => theme.spacing(2),
-    boxShadow: (theme: Theme) => theme.shadows[3],
-    borderRadius: (theme: Theme) => (theme.shape.borderRadius as number) * 2,
+    borderRadius: '24px',
     background: (theme: Theme) => theme.palette.background.paper,
     maxWidth: '550px',
     margin: '40px auto 0 auto',
@@ -86,26 +81,19 @@ export const styles = {
     border: (theme: Theme) => `1px solid ${theme.palette.divider}`,
     borderBottom: 'none',
     flexShrink: 0,
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 2,
-    transform: `translateY(calc(-100% + ${FULLSCREEN_HEADER_HOVER_STRIP}))`,
-    opacity: 0.96,
-    transition: FULLSCREEN_HEADER_TRANSITION,
-    boxShadow: (theme: Theme) => theme.shadows[4],
-    '&:hover, &:focus-within': {
-      transform: 'translateY(0)',
-      opacity: 1,
-    },
-    '@media (max-width: 640px)': {
-      alignItems: 'stretch',
-      flexDirection: 'column',
-    },
+    flexWrap: 'wrap',
+  },
+  connecting: {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 2,
+    bgcolor: '#171c2b',
+    color: 'white',
+    py: 1.5,
   },
   jitsiContainer: {
-    flexGrow: 1,
+    flex: 1,
     width: '100%',
     minHeight: 0,
     overflow: 'hidden',

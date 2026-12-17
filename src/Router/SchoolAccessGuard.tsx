@@ -116,7 +116,7 @@ export default function SchoolAccessGuard() {
     <Suspense fallback={<RouteLoadingFallback inWorkspace />}>
       <Outlet key={expected.schoolPublicId} context={expected} />
     </Suspense>
-    {section !== 'chats' && section !== 'subscription' && hasPaid('chats') && (
+    {section !== 'chats' && section !== 'subscription' && section !== 'calls' && hasPaid('chats') && (
       <Suspense fallback={null}>
         <ChatProvider key={expected.schoolPublicId}>
           <ChatWidget schoolPublicId={expected.schoolPublicId} />

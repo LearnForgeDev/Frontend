@@ -41,6 +41,7 @@ jobs:
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL || vars.BACKEND_URL || secrets.VITE_SERVER_LINK || vars.VITE_SERVER_LINK }}
           NEXT_PUBLIC_SERVER_LINK: ''
+          NEXT_PUBLIC_GIPHY_SDK_KEY: ${{ vars.NEXT_PUBLIC_GIPHY_SDK_KEY }}
         run: npm run build
       - name: deployment-artifact
         uses: actions/upload-artifact@v6

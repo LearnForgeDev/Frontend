@@ -115,7 +115,15 @@ frontend school endpoint boundary contains only ordinary school operations.
 
 Handle revoked membership, stale selected school and failed membership loads explicitly.
 Do not fall back to a different school's data when a resource cannot be loaded.
-School settings/structure management is not a complete connected workflow.
+
+## School call settings
+
+The owner opens Video calls from School settings. Other members who open
+`/app/settings` directly return to Today. The selected school’s owner can
+allow participants to send GIFs in all [calls](calls.md) at that school. The backend
+must authorize writes. A failed read offers retry and keeps editing unavailable.
+A failed save refreshes the confirmed value before another change. No browser
+preference substitutes for the shared policy. The page links back to the school subscription.
 
 ## Verification
 

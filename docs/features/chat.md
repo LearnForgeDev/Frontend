@@ -55,7 +55,10 @@ snapshot, preserving edits made while sending. Attachment access follows the
 [file domain](files.md). A call invitation is a room reference, not authorization.
 A storage quota refusal explains how to free space in the upload progress panel.
 Existing attachments remain selectable.
-The [calls architecture discussion](calls.md) is deferred.
+Teachers and owners can create calls in conversations at their current school.
+Students can open invitations from both full and quick chat. They [wait for a
+teacher or owner to join](calls.md) before entering. The school quick chat stays
+hidden on the call page to keep meeting controls accessible.
 
 ## Existing behavior and gaps
 

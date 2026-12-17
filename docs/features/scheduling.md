@@ -62,7 +62,7 @@ Deletion opens a confirmation dialog. Cancel keeps the event; successful deletio
 closes the dialog, while failure leaves retry/cancel available.
 
 Joining navigates to the school's `calls` route with room/title parameters. The call
-page obtains authorization/token data separately. Starting an event now first moves
+page obtains authorization separately. Students can open the waiting screen during the join window and enter only after a teacher or owner connects. Starting an event now first moves
 the event interval while preserving duration and attendees, then enters the room.
 
 ## Data and dependencies

@@ -17,6 +17,7 @@ const AppShell = lazy(() => import('../Services/AppShell/AppShell'));
 const AppEntryPage = lazy(() => import('../Services/AppShell/AppEntryPage'));
 const LessonsPage = lazy(() => import('../Services/Schools/LessonsPage/LessonsPage'));
 const LessonIdPage = lazy(() => import('../Services/Lessons/LessonIdPage'));
+const SettingsPage = lazy(() => import('../Services/Settings/SettingsPage'));
 const CallsPage = lazy(() => import('../Services/Schools/CallsPage/CallsPage'));
 const FilesPage = lazy(() => import('../Services/Schools/FilesPage/FilesPage'));
 const ChatsPage = lazy(() => import('../Services/Schools/ChatsPage/ChatsPage'));
@@ -78,7 +79,10 @@ export const routes: RouteObject[] = [
               { path: 'chats', element: <ChatsPage /> },
               {
                 element: <SchoolCapabilityGuard capability="canManageSchool" />,
-                children: [{ path: 'subscription', element: <SubscriptionPage /> }],
+                children: [
+                  { path: 'subscription', element: <SubscriptionPage /> },
+                  { path: 'settings', element: <SettingsPage /> },
+                ],
               },
               {
                 element: <SchoolCapabilityGuard capability="canTeach" />,

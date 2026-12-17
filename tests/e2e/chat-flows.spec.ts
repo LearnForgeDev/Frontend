@@ -74,6 +74,7 @@ test('CHAT-05 CHAT-10: direct-диалог доставляет сообщени
   const quickChat = recipient.page.getByRole('region', { name: 'Быстрый чат' });
   await quickChat.getByRole('button', { name: new RegExp(sender.identity.userName) }).click();
   await expect(quickChat.getByText(message, { exact: true })).toBeVisible();
+  await expect(quickChat.getByTestId('chat-call-create')).toHaveCount(0);
 
   await recipient.page.goto(`${SCHOOL_PATH}/chats`);
   await recipient.page.getByRole('tab', { name: 'Личные', exact: true }).click();
@@ -153,6 +154,7 @@ test('CHAT-11 CALL-02: создание звонка из группы отпр�
   const recipient = await actors('student');
   await openGroup(sender);
   await openGroup(recipient);
+  await expect(recipient.page.getByTestId('chat-call-create')).toHaveCount(0);
   const token = sender.page.waitForResponse(response => response.url().endsWith('/api/ApiMeet/token') && response.request().method() === 'POST');
   await sender.page.getByTestId('chat-call-create').click();
   const tokenResponse = await token;

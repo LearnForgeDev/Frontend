@@ -6,33 +6,31 @@ import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { meetEndpoints } from '@/Endpoints';
 import { ToastSeverity, useToastStore } from '@/Storage/useToastStore';
-import type { JitsiApi } from '../CallsPage.type';
+import { isAxiosError } from 'axios';
 import config from '@/config';
-import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
-import { CUSTOM_INVITE_BUTTON_ELEMENT_ID, CUSTOM_INVITE_BUTTON_ID, INVITE_BUTTON_ICON } from '../CallsPage.constants';
+import type { CallAccess } from '../CallsPage.type';
+import { useConference } from '../../hooks/useConference';
+import { useScreenSharing } from '../../hooks/useScreenSharing';
+import { useTeacherPresence } from '../../hooks/useTeacherPresence';
 import { loadJitsiScript } from '../utils/loadJitsiScript';
 import { useBroadcastCallInvite } from './useBroadcastCallInvite/useBroadcastCallInvite';
-import { CALL_CONNECTION_ERROR, CALL_FULLSCREEN_ERROR, JITSI_CONFIG, JITSI_INTERFACE_CONFIG } from './useCallSession.const';
-
-const logger = createDebugger('CallSession');
+import { CALL_CONNECTION_ERROR, CALL_FULLSCREEN_ERROR } from './useCallSession.const';
 
 export function useCallSession(schoolPublicId: string) {
-  const navigate = useNavigate();
   const client = useQueryClient();
+  const navigate = useNavigate();
   const userPublicId = useGlobalContext(state => state.auth.user?.userPublicId);
   const [searchParams, setSearchParams] = useSearchParams();
   const activeRoom = searchParams.get('room')?.trim() || '';
   const activeCallTitle = searchParams.get('title')?.trim() || '';
   const [attempt, setAttempt] = useState(0);
-  const [clientError, setClientError] = useState<{ room: string; attempt: number } | null>(null);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const addToast = useToastStore(state => state.addToast);
   const invites = useBroadcastCallInvite(schoolPublicId);
-  const session = useQuery({
-    queryKey: ['call-session', schoolPublicId, activeRoom, attempt],
+  const session = useQuery<CallAccess | null>({
+    queryKey: ['call-session', userPublicId, schoolPublicId, activeRoom, attempt],
     enabled: !!schoolPublicId && !!activeRoom,
     retry: false,
     networkMode: 'always',
@@ -40,21 +38,26 @@ export function useCallSession(schoolPublicId: string) {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    refetchInterval: query => query.state.data === null && !query.state.error ? 5000 : false,
     queryFn: async ({ signal }) => {
       try {
-        const { roomUrl } = await meetEndpoints.getMeetToken({ schoolPublicId, room: activeRoom });
+        const { roomUrl, permissions, presenceId } = await meetEndpoints.getMeetToken({ schoolPublicId, room: activeRoom });
         if (signal.aborted) {
           throw new Error(CALL_CONNECTION_ERROR);
         }
         const url = new URL(roomUrl);
         const domain = config.meetServerUrl ? new URL(config.meetServerUrl).host : url.host;
         const roomName = url.pathname.substring(1);
-        if (!domain || !roomName) {
+        const jwt = url.searchParams.get('jwt');
+        if (!domain || !roomName || !jwt || !permissions || (permissions.moderator && !presenceId)) {
           throw new Error(CALL_CONNECTION_ERROR);
         }
         await loadJitsiScript(domain);
-        return { domain, roomName, jwt: url.searchParams.get('jwt') || undefined };
+        return { domain, roomName, jwt, permissions, presenceId };
       } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 409 && error.response.data?.code === 'teacher_not_present') {
+          return null;
+        }
         if (!signal.aborted) {
           addToast(CALL_CONNECTION_ERROR, ToastSeverity.ERROR);
         }
@@ -62,10 +65,30 @@ export function useCallSession(schoolPublicId: string) {
       }
     },
   });
+  const { conference, containerRef, hasFailed } = useConference(session.data ?? undefined, schoolPublicId, activeRoom);
+  const { error: presence, ready } = useTeacherPresence(schoolPublicId, activeRoom, conference?.access.presenceId);
+  const conferenceId = conference && !conference.access.permissions.moderator ? conference.access.roomName : '';
+  const status = useQuery({
+    queryKey: ['call-status', userPublicId, schoolPublicId, activeRoom, conferenceId],
+    enabled: Boolean(conferenceId),
+    gcTime: 0,
+    retry: false,
+    refetchInterval: 15_000,
+    queryFn: ({ signal }) => meetEndpoints.getRoomStatus(schoolPublicId, activeRoom, conferenceId, signal),
+  });
+  useEffect(() => {
+    if (status.data === 'ended') {
+      navigate('/app/today');
+    } else if (status.data === 'waiting' || status.data === 'replaced') {
+      void client.resetQueries({ queryKey: ['call-session', userPublicId, schoolPublicId, activeRoom, attempt], exact: true });
+    }
+  }, [status.data, navigate, client, userPublicId, schoolPublicId, activeRoom, attempt]);
+  const sharing = useScreenSharing(schoolPublicId, activeRoom, conference?.access.permissions,
+    ready ? conference?.access.presenceId ?? null : null, conference?.access.roomName ?? '');
   const share = searchParams.get('share');
   const link = useQuery({
     queryKey: createSchoolLinkQueryKey(userPublicId, schoolPublicId, `call/${activeRoom}`),
-    enabled: Boolean(userPublicId && session.data && activeRoom && share === null),
+    enabled: Boolean(userPublicId && conference && activeRoom && share === null),
     queryFn: () => createSchoolLink(schoolPublicId, `call/${activeRoom}`),
     retry: false,
     staleTime: Infinity,
@@ -78,71 +101,7 @@ export function useCallSession(schoolPublicId: string) {
       setSearchParams(next, { replace: true });
     }
   }, [activeRoom, client, link.data, schoolPublicId, searchParams, setSearchParams, share, userPublicId]);
-  const domain = session.data?.domain;
-  const roomName = session.data?.roomName;
-  const jwt = session.data?.jwt;
-  const callError = session.isError || (clientError?.room === activeRoom && clientError?.attempt === attempt)
-    ? CALL_CONNECTION_ERROR : null;
-
-  useEffect(() => {
-    if (!domain || !roomName || !containerRef.current || !window.JitsiMeetExternalAPI) {
-      return;
-    }
-    const container = containerRef.current;
-    container.replaceChildren();
-    let disposed = false;
-    let api: JitsiApi | undefined;
-    void Promise.resolve().then(() => {
-      if (disposed || !window.JitsiMeetExternalAPI) {
-        return;
-      }
-      api = new window.JitsiMeetExternalAPI(domain, {
-        roomName, jwt, parentNode: container, width: '100%', height: '100%', lang: 'ru',
-        configOverwrite: JITSI_CONFIG, interfaceConfigOverwrite: JITSI_INTERFACE_CONFIG,
-      });
-      api.addEventListener('videoConferenceJoined', () => {
-        if (disposed) {
-          return;
-        }
-        try {
-          api?.registerCustomToolbarButton?.({
-            id: CUSTOM_INVITE_BUTTON_ID, text: 'Пригласить', icon: INVITE_BUTTON_ICON, btnId: CUSTOM_INVITE_BUTTON_ELEMENT_ID,
-          });
-        } catch (error) {
-          logger.logEventForDebug(DebugSeverity.WARNING, 'Не удалось добавить кнопку приглашения', error);
-        }
-      });
-      api.addEventListener('customToolbarButtonClicked', event => {
-        if (!disposed && event.id === CUSTOM_INVITE_BUTTON_ID) {
-          setIsInviteDialogOpen(true);
-        }
-      });
-      api.addEventListener('videoConferenceLeft', () => {
-        if (disposed) {
-          return;
-        }
-        if (document.fullscreenElement) {
-          void document.exitFullscreen().catch(() => addToast(CALL_FULLSCREEN_ERROR, ToastSeverity.ERROR));
-        }
-        navigate(`/app/today`);
-      });
-    }).catch(() => {
-      if (disposed) {
-        return;
-      }
-      api?.dispose();
-      api = undefined;
-      container.replaceChildren();
-      addToast(CALL_CONNECTION_ERROR, ToastSeverity.ERROR);
-      setClientError({ room: activeRoom, attempt });
-    });
-    return () => {
-      disposed = true;
-      api?.dispose();
-      container.replaceChildren();
-    };
-  }, [domain, roomName, jwt, activeRoom, attempt, schoolPublicId, navigate, addToast]);
-
+  const callError = session.isError || hasFailed ? CALL_CONNECTION_ERROR : null;
   useEffect(() => {
     const updateFullscreen = () => setIsFullscreen(document.fullscreenElement === pageRef.current);
     document.addEventListener('fullscreenchange', updateFullscreen);
@@ -163,7 +122,7 @@ export function useCallSession(schoolPublicId: string) {
   };
 
   const sendInvite = (recipientUserPublicIds: string[]) => {
-    if (!activeRoom) {
+    if (!activeRoom || !conference) {
       return;
     }
     invites.broadcastInvite({ room: activeRoom, title: activeCallTitle, recipientUserPublicIds });
@@ -173,7 +132,8 @@ export function useCallSession(schoolPublicId: string) {
   return {
     containerRef, pageRef, activeRoom, activeCallTitle, isFullscreen, toggleFullscreen,
     shareError: share === null && link.isError, retryShare: () => void link.refetch(),
-    isPending: session.isFetching, callError, isConnected: !!session.data && !callError,
+    isPending: session.isLoading, waiting: session.data === null && !callError,
+    callError, isPrepared: Boolean(session.data && !callError), conference, presence, sharing, statusError: status.isError,
     retry: () => setAttempt(value => value + 1), close: () => setSearchParams({}),
     invites, isInviteDialogOpen, openInvite: () => setIsInviteDialogOpen(true),
     closeInvite: () => setIsInviteDialogOpen(false), sendInvite,

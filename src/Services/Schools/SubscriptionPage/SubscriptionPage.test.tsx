@@ -80,6 +80,7 @@ describe('subscription settings', () => {
     open();
     await screen.findByText('Бесплатный тариф');
     expect(screen.getByText('Только владелец')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Видеозвонки' })).toHaveProperty('pathname', '/app/settings');
     await waitFor(() => expect(client.post).toHaveBeenCalledTimes(1));
     expect(client.post.mock.calls[0][0]).toBe(PATH + '/quote');
     const plus = screen.getByLabelText('Увеличить лимит: ученики');

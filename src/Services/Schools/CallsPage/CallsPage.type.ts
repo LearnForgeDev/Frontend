@@ -1,13 +1,18 @@
+import type { JitsiPermissions } from '@/Endpoints/meet';
 
+export interface JitsiEvents {
+  videoConferenceJoined: { id: string };
+  videoConferenceLeft: object;
+  errorOccurred: { isFatal: boolean };
+  toolbarButtonClicked: { key: string };
+}
 
 export interface JitsiApi {
   dispose: () => void;
-  executeCommand: (command: string) => void;
-  addEventListener: {
-    (event: 'customToolbarButtonClicked', listener: (event: JitsiToolbarButtonClickEvent) => void): void;
-    (event: string, listener: (...args: unknown[]) => void): void;
-  };
-  registerCustomToolbarButton?: (button: JitsiToolbarButton) => void;
+  executeCommand: (...args: ['hangup' | 'endConference'] | ['overwriteConfig', {
+    giphy: { enabled: false } | { enabled: true; sdkKey: string; rating: 'g'; displayMode: 'all' };
+  }]) => void;
+  addEventListener: <K extends keyof JitsiEvents>(event: K, listener: (event: JitsiEvents[K]) => void) => void;
 }
 
 export interface JitsiMeetExternalAPIConstructor {
@@ -16,39 +21,33 @@ export interface JitsiMeetExternalAPIConstructor {
 
 export interface JitsiMeetExternalAPIOptions {
   roomName: string;
-  jwt?: string;
+  jwt: string;
   parentNode: HTMLElement;
   width: string;
   height: string;
-  lang?: string;
+  lang: string;
   configOverwrite: {
-    prejoinPageEnabled: boolean;
+    buttonsWithNotifyClick: string[];
     startWithAudioMuted: boolean;
     startWithVideoMuted: boolean;
-    defaultLanguage: string;
     hideConferenceSubject: boolean;
-    subject: string;
+    disableInviteFunctions: boolean;
+    giphy: { enabled: boolean };
   };
-  interfaceConfigOverwrite: {
-    SHOW_JITSI_WATERMARK: boolean;
-    SHOW_WATERMARK_FOR_GUESTS: boolean;
-    SHOW_BRAND_WATERMARK: boolean;
-    SHOW_POWERED_BY: boolean;
-    SHOW_ROOM_NAME: boolean;
-    DEFAULT_LOGO_URL: string;
-    DEFAULT_WELCOME_PAGE_LOGO_URL: string;
-  };
+  interfaceConfigOverwrite: Record<string, string | boolean>;
 }
 
-export interface JitsiToolbarButton {
-  id: string;
-  text: string;
-  icon: string;
-  btnId: string;
+export interface CallAccess {
+  domain: string;
+  roomName: string;
+  jwt: string;
+  permissions: JitsiPermissions;
+  presenceId: string | null;
 }
 
-export interface JitsiToolbarButtonClickEvent {
-  id: string;
+export interface Conference {
+  access: CallAccess;
+  api: JitsiApi;
 }
 
 declare global {

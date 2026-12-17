@@ -2,6 +2,8 @@ import { createApiClient, createQueryFnWithRefresh } from '../factory/factory';
 import type {
   CreateJitsiTokenRequest,
   JitsiTokenResponse,
+  JitsiPresenceRequest,
+  JitsiRoom,
   ScreenShareRequestModel,
   ScreenShareResponse,
   ModerateScreenShareRequestModel,
@@ -14,67 +16,47 @@ const apiClient = createApiClient({ staleTime: 0 });
 const queryFn = createQueryFnWithRefresh();
 
 export const meetEndpoints = {
-  async getMeetToken(dto: CreateJitsiTokenRequest): Promise<JitsiTokenResponse> {
-    const queryKey = ['/api/ApiMeet/token'];
-    const response = await apiClient.fetchQuery({
-      queryKey: [...queryKey, dto],
-      queryFn: () => queryFn.post<JitsiTokenResponse>(queryKey[0], dto),
-    });
-    return response.data;
+  async getMeetToken(dto: CreateJitsiTokenRequest) {
+    return (await queryFn.post<JitsiTokenResponse>('/api/ApiMeet/token', dto)).data;
   },
 
-  async requestScreenShare(dto: ScreenShareRequestModel): Promise<ScreenShareResponse> {
-    const queryKey = ['/api/ApiMeet/screen-share/request'];
-    const response = await apiClient.fetchQuery({
-      queryKey: [...queryKey, dto],
-      queryFn: () => queryFn.post<ScreenShareResponse>(queryKey[0], dto),
-    });
-    return response.data;
+  async getRoomStatus(schoolPublicId: string, room: string, conferenceId: string, signal?: AbortSignal) {
+    const params = { schoolPublicId, room, conferenceId };
+    const { data } = await queryFn.get<{ status: 'live' | 'waiting' | 'replaced' | 'ended' }>('/api/ApiMeet/rooms/status', { params, signal });
+    if (!['live', 'waiting', 'replaced', 'ended'].includes(data.status)) {
+      throw new Error('Invalid meeting status');
+    }
+    return data.status;
   },
 
-  async approveScreenShare(dto: ModerateScreenShareRequestModel): Promise<ScreenShareResponse> {
-    const queryKey = ['/api/ApiMeet/screen-share/approve'];
-    const response = await apiClient.fetchQuery({
-      queryKey: [...queryKey, dto],
-      queryFn: () => queryFn.post<ScreenShareResponse>(queryKey[0], dto),
-    });
-    return response.data;
+  async setPresence(dto: JitsiPresenceRequest) {
+    await queryFn.post<void>('/api/ApiMeet/rooms/presence', dto);
   },
 
-  async rejectScreenShare(dto: ModerateScreenShareRequestModel): Promise<ScreenShareResponse> {
-    const queryKey = ['/api/ApiMeet/screen-share/reject'];
-    const response = await apiClient.fetchQuery({
-      queryKey: [...queryKey, dto],
-      queryFn: () => queryFn.post<ScreenShareResponse>(queryKey[0], dto),
-    });
-    return response.data;
+  async requestScreenShare(dto: ScreenShareRequestModel) {
+    return (await queryFn.post<ScreenShareResponse>('/api/ApiMeet/screen-share/request', dto)).data;
   },
 
-  async getScreenShareStatus(schoolPublicId: string, room: string, participantUserPublicId: string): Promise<unknown> {
-    const queryKey = [`/api/ApiMeet/screen-share/status?schoolPublicId=${schoolPublicId}&room=${room}&participantUserPublicId=${participantUserPublicId}`];
-    const response = await apiClient.fetchQuery({
-      queryKey,
-      queryFn: () => queryFn.get(queryKey[0]),
-    });
-    return response.data;
+  async approveScreenShare(dto: ModerateScreenShareRequestModel) {
+    return (await queryFn.post<ScreenShareResponse>('/api/ApiMeet/screen-share/approve', dto)).data;
   },
 
-  async getScreenShareRequests(schoolPublicId: string, room: string): Promise<unknown[]> {
-    const queryKey = [`/api/ApiMeet/screen-share/requests?schoolPublicId=${schoolPublicId}&room=${room}`];
-    const response = await apiClient.fetchQuery({
-      queryKey,
-      queryFn: () => queryFn.get(queryKey[0]),
-    });
-    return response.data;
+  async rejectScreenShare(dto: ModerateScreenShareRequestModel) {
+    return (await queryFn.post<ScreenShareResponse>('/api/ApiMeet/screen-share/reject', dto)).data;
   },
 
-  async endRoom(dto: EndJitsiRoomRequest): Promise<void> {
-    const queryKey = ['/api/ApiMeet/rooms/end'];
-    const response = await apiClient.fetchQuery({
-      queryKey: [...queryKey, dto],
-      queryFn: () => queryFn.post<void>(queryKey[0], dto),
-    });
-    return response.data;
+  async getScreenShareStatus(schoolPublicId: string, room: string, conferenceId: string, participantUserPublicId: string, signal?: AbortSignal) {
+    const params = { schoolPublicId, room, conferenceId, participantUserPublicId };
+    return (await queryFn.get<ScreenShareResponse>('/api/ApiMeet/screen-share/status', { params, signal })).data;
+  },
+
+  async getScreenShareRequests(schoolPublicId: string, room: string, conferenceId: string, signal?: AbortSignal) {
+    const params = { schoolPublicId, room, conferenceId };
+    return (await queryFn.get<ScreenShareResponse[]>('/api/ApiMeet/screen-share/requests', { params, signal })).data;
+  },
+
+  async endRoom(dto: EndJitsiRoomRequest) {
+    return (await queryFn.post<JitsiRoom>('/api/ApiMeet/rooms/end', dto)).data;
   },
 
   async archiveWhiteboardPointer(dto: SaveWhiteboardArchivePointerRequest): Promise<WhiteboardArchiveResponse> {
