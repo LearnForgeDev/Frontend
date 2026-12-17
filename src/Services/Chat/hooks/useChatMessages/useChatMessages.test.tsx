@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chatEndpoints } from '@/Endpoints';
+import ChatHistoryStatus from '../../components/ChatHistoryStatus/ChatHistoryStatus';
 import { useChatMessages } from './useChatMessages';
 
 const invoke = vi.fn();
@@ -65,4 +67,42 @@ describe('Подтверждение отправки SignalR', () => {
     await act(async () => resolve());
     expect(completed).toBe(true);
   });
+});
+
+function History() {
+  const { historyStatus, messages } = useChatMessages({ type: 'direct', schoolPublicId: 'school', threadId: 'person' });
+  return <>
+    <ChatHistoryStatus {...historyStatus} />
+    {messages.map(message => <p key={message.id}>{message.text}</p>)}
+  </>;
+}
+
+it('distinguishes loading, failed and confirmed empty histories and retries the active conversation', async () => {
+  vi.mocked(chatEndpoints.getDirectHistory).mockRejectedValueOnce(new Error('offline'));
+  render(<History />, { wrapper: createWrapper() });
+  expect(screen.getByRole('status').textContent).toContain('Загружаем');
+  expect(screen.queryByText('Сообщений пока нет')).toBeNull();
+  await screen.findByRole('alert');
+  expect(screen.queryByText('Сообщений пока нет')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+  await screen.findByText('Сообщений пока нет');
+  expect(chatEndpoints.getDirectHistory).toHaveBeenLastCalledWith('school', 'person');
+});
+
+it('retains messages during a failed refresh but clears them on access denial', async () => {
+  vi.mocked(chatEndpoints.getDirectHistory)
+    .mockResolvedValueOnce([{ publicId: 'm', text: 'Привет' }])
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockRejectedValueOnce({ isAxiosError: true, response: { status: 403 } });
+  render(<History />, { wrapper: createWrapper() });
+  await screen.findByText('Привет');
+  act(() => {
+    connection.on.mock.calls[0][1]();
+  });
+  await screen.findByRole('alert');
+  expect(screen.getByText('Привет')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+  await waitFor(() => expect(screen.queryByText('Привет')).toBeNull());
+  expect(screen.queryByText('Сообщений пока нет')).toBeNull();
+  expect(screen.getByRole('alert')).toBeTruthy();
 });

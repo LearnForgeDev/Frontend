@@ -5,6 +5,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import { useChatContext } from '@/Storage/useChatContext/useChatContext';
 import { useActiveChat } from '../../hooks/useActiveChat/useActiveChat';
 import ChatCallInviteButton from '../ChatCallInviteButton/ChatCallInviteButton';
+import ChatHistoryStatus from '@/Services/Chat/components/ChatHistoryStatus/ChatHistoryStatus';
 import ChatInput from './ChatInput';
 import ChatMessageText from './ChatMessageText';
 import ChatMessageAttachments from './ChatMessageAttachments';
@@ -15,7 +16,7 @@ import { styles } from './ChatThreadView.styles';
 
 export default function ChatThreadView() {
   const { activeThread, setActiveThread } = useChatContext();
-  const { messages, status, call, downloadFile, messagesEndRef, previewImage, previewImageFileId, closePreview, sendMessage } = useActiveChat(activeThread);
+  const { messages, historyStatus, status, call, downloadFile, messagesEndRef, previewImage, previewImageFileId, closePreview, sendMessage } = useActiveChat(activeThread);
   if (!activeThread) {
     return null;
   }
@@ -30,8 +31,8 @@ export default function ChatThreadView() {
       {call.canInvite && <ChatCallInviteButton onClick={call.createCallInvite} disabled={status !== 'connected'} isPending={call.isPending} />}
       <Chip size="small" label={getChatStatusLabel(status)} color={getChatStatusColor(status)} sx={styles.status} />
     </Box>
+    <ChatHistoryStatus {...historyStatus} />
     <Box sx={widgetStyles.messagesArea}>
-      {messages.length === 0 && <Box sx={styles.empty}><Typography color="text.secondary" variant="body2">Сообщений пока нет</Typography></Box>}
       {messages.map(message => <Box key={message.id} sx={widgetStyles.messageBubble(message.isOwn)}>
         {!message.isOwn && <Typography variant="caption" sx={styles.sender}>{message.senderName}</Typography>}
         <ChatMessageText text={message.text} />

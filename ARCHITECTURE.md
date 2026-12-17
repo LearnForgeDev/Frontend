@@ -66,6 +66,9 @@ query parameters, fragments, and relative navigation pass through the routing br
 Forms register unsaved changes with the current routing bridge. The bridge asks
 once before changing paths or query parameters and tracks the position of each
 app history entry so a canceled Back or Forward restores the original entry.
+A workspace with a custom discard dialog can defer a history move. The bridge
+restores the current entry and supplies a retry for the workspace to run after
+discard. Shell actions and successful saves keep their own navigation flow.
 Fragment changes alone keep the editor mounted. School selection confirms before
 changing scope and releases the guards for the approved transition. Only dirty
 forms request the browser's native warning on document unload.
@@ -148,7 +151,12 @@ and account-exit actions.
 Protected requests check the decoded JWT expiry, share pending refresh work, and
 retry a rejected request once after refresh. Decoding an expiry does not establish
 signature validity, membership, or backend permission. Responses associated with a
-previous account cannot install that account's identity into a replacement session.
+previous account cannot install that account's identity into a replacement session
+or clear the new credentials. The HTTP client rejects late responses and
+clears stale in-memory account state. Invitation acceptance uses bearer
+authentication and omits cookies to isolate response-side cookie writes. For school
+creation it can first pass a successful receipt to the submitting account's
+[onboarding](docs/features/onboarding.md) recovery storage.
 
 Logout clears credentials and the active account scope, then opens login through
 full-page navigation. School capabilities derive from memberships, while individual

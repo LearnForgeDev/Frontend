@@ -1,8 +1,8 @@
 import { chooseScheduleView } from './schedule-view.utils';
 import { test, expect } from './fixtures';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
-import type { Actor } from './flows.type';
-import { createEvent, openEvent, readEvent, uniqueName } from './flows.utils';
+import type { Actor, TestEvent } from './flows.type';
+import { createEvent, openEvent, readEvent, readJson, uniqueName } from './flows.utils';
 import { EVENT_DURATION_MS, HOUR_MS, MINUTE_MS, ERROR_RESPONSE } from './flows.const';
 import { STUDENT_JOIN_WINDOW_MINUTES } from '../../src/Services/Scheduling/hooks/useJoinWindow/useJoinWindow.const';
 
@@ -235,4 +235,32 @@ test('CALL-04: пустая комната и ошибка токена оста
   await expect(page.getByText('Не удалось войти в звонок', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(page.getByText('Звонок не выбран')).toBeVisible();
+});
+
+test('SCHEDULE-17: повтор по неделям создаёт отдельные занятия и комнаты', async ({ actors }) => {
+  const { page, cleanup } = await actors('teacher');
+  const title = uniqueName('Еженедельное занятие');
+  const endpoint = `/api/ApiSchedule/${SCHOOL_ID}/events`;
+  const byTitle = async () => (await readJson<TestEvent[]>(await page.request.get(endpoint))).filter(event => event.title === title);
+  cleanup.push(async () => {
+    for (const event of await byTitle()) {
+      expect((await page.request.delete(`${endpoint}/${event.id}`)).ok()).toBe(true);
+    }
+  });
+  await page.goto(`${SCHOOL_PATH}/schedule?create=1`);
+  const dialog = page.getByRole('dialog');
+  await dialog.getByTestId('schedule-form-title').fill(title);
+  await dialog.getByRole('combobox', { name: 'Повтор' }).selectOption('weekly');
+  await dialog.getByRole('spinbutton').fill('3');
+  await dialog.getByRole('checkbox', { name: 'Занятие без учеников' }).check();
+  await dialog.getByTestId('schedule-form-submit').click();
+  await expect(dialog).toBeHidden();
+  const events = (await byTitle()).sort((a, b) => Date.parse(a.startUtc) - Date.parse(b.startUtc));
+  expect(events).toHaveLength(3);
+  expect(new Set(events.map(event => event.room)).size).toBe(3);
+  const start = new Date(events[0].startUtc);
+  for (const event of events) {
+    expect(Date.parse(event.startUtc)).toBe(start.getTime());
+    start.setDate(start.getDate() + 7);
+  }
 });

@@ -13,6 +13,14 @@ confirmed deletion. File storage is also used by lessons, chat attachments and
 The product names the file workspace `Файлы`; the navigation and page heading
 use the same name. This terminology change does not rename file APIs or routes.
 
+Owners see the current school disk limit, committed files, outstanding
+reservations and remaining space in decimal units. Free space cannot be
+negative. The [subscription](subscriptions.md) read refreshes after each
+upload batch or deletion, including failures. A failed quota read can be
+retried independently of the files. Other roles see whom to ask for the
+limit. They cannot read the owner-only subscription endpoint, and the
+visible file list alone cannot establish school usage.
+
 Deletion requires confirmation for a single file ID. Cancelling leaves the file in
 place and keeps its name visible while the dialog closes.
 

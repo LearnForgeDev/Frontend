@@ -30,6 +30,19 @@ the existing insertion error message before the upload action finishes.
 For article creation, attachments and drops, a [file storage quota](files.md)
 refusal offers actions to free space or request a higher limit.
 
+Creation uploads a blank document before submitting the article. The tab
+retains its file ID by account, school and input. Only a definitive rejection
+of a fresh submission allows cleanup. A timeout, conflict or failed cleanup
+leaves the ID for recovery. Retry checks the catalogue for the exact document
+first and opens an existing article. Otherwise it checks the uploaded file and
+asks before resubmitting. A failed check blocks another upload.
+
+The backend does not reclaim unused article uploads, check references on
+generic file deletion or deduplicate article creation. A closed tab or an
+upload whose ID never arrives can still need server cleanup. An earlier
+request still executing during a confirmed retry can create duplicate
+records. Safe garbage collection and exactly-once creation require server support.
+
 Lesson metadata and its referenced JSON file are loaded before mounting the editor.
 Missing metadata/content must not become a successful empty editable document.
 Rich document content supports formatting and custom media/math/graph nodes.

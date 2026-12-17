@@ -1,4 +1,5 @@
-export const WEEK_GRID_START_HOUR = 8;
+export const WEEK_GRID_START_HOUR = 0;
+export const WEEK_GRID_INITIAL_HOUR = 8;
 export const WEEK_GRID_END_HOUR = 23;
 export const SLOT_HEIGHT_PX = 64;
 export const MAX_VISIBLE_ATTENDEES = 4;

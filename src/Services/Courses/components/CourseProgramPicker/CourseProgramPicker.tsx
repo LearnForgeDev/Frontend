@@ -15,7 +15,7 @@ const RESOURCE_TYPES = {
 
 const RESOURCE_TYPE_IDS = [0, 1, 2, 3] satisfies CourseResourceOption['reference']['itemType'][];
 
-export default function CourseProgramPicker({ resources, disabled, onAdd, onClose, onCreateArticle, isCreatingArticle }: CourseProgramPickerProps) {
+export default function CourseProgramPicker({ resources, disabled, onAdd, onClose, onOpenCreator, onCreateArticle, isCreatingArticle }: CourseProgramPickerProps) {
   const headingId = useId();
   const [type, setType] = useState<CourseResourceOption['reference']['itemType']>(2);
   const [search, setSearch] = useState('');
@@ -69,12 +69,26 @@ export default function CourseProgramPicker({ resources, disabled, onAdd, onClos
             input: { startAdornment: <InputAdornment position="start"><Search fontSize="small" /></InputAdornment> },
           }}
         />
+        {(type === 1 || type === 3) && onOpenCreator && (
+          <Button type="button" variant="outlined" startIcon={<Add />} disabled={disabled} title="Открыть в новой вкладке" onClick={() => {
+            if (onOpenCreator(type)) {
+              selectType(type);
+            }
+          }}>
+            {type === 1 ? 'Создать занятие' : 'Создать задание'}
+          </Button>
+        )}
         {type === 2 && onCreateArticle && (
           <Button type="button" variant="outlined" startIcon={<Add />} disabled={disabled || isCreatingArticle} title="Открыть редактор в новой вкладке" onClick={onCreateArticle}>
             {isCreatingArticle ? 'Создаём статью…' : 'Создать статью'}
           </Button>
         )}
       </Box>
+      {(type === 1 || type === 3) && onOpenCreator && (
+        <Typography variant="caption" color="text.secondary">
+          {type === 1 ? 'Создайте занятие' : 'Создайте и опубликуйте задание'} в новой вкладке, затем вернитесь и выберите его в списке.
+        </Typography>
+      )}
       {matches.length > 0 ? (
         <RadioGroup aria-label="Ресурсы школы" value={selected?.key ?? ''} onChange={(_, key) => setSelectedKey(key)} sx={styles.list}>
           {matches.map(option => <FormControlLabel

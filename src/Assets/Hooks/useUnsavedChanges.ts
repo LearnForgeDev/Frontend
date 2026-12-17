@@ -1,10 +1,29 @@
 import { createContext, useContext, useLayoutEffect } from 'react';
 
 export function createNavigationGuard() {
+  let traversalGuard: ((retry: () => void) => void) | undefined;
   const blockers = new Set<() => void>();
   const confirm = () => !blockers.size || window.confirm('Есть несохранённые изменения. Уйти со страницы без сохранения?');
   return {
     confirm,
+    registerTraversal(guard: (retry: () => void) => void) {
+      traversalGuard = guard;
+      return () => {
+        if (traversalGuard === guard) {
+          traversalGuard = undefined;
+        }
+      };
+    },
+    confirmTraversal(retry: () => void) {
+      if (!confirm()) {
+        return false;
+      }
+      if (!traversalGuard) {
+        return true;
+      }
+      traversalGuard(retry);
+      return false;
+    },
     confirmAndRelease() {
       if (!confirm()) {
         return false;

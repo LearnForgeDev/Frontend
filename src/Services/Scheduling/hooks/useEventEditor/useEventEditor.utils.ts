@@ -6,6 +6,8 @@ import type { EventEditorAction, EventEditorForm, EventEditorOptions } from './u
 
 export function createEventEditorForm({ event, initialDate, initialStartTime, initialEndTime }: EventEditorOptions): EventEditorForm {
   return {
+    frequency: 'none',
+    count: '4',
     title: event?.title ?? '',
     description: event?.description ?? '',
     date: event ? isoToLocalDateInput(event.start) : formatLocalDateInput(initialDate),

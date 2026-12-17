@@ -11,6 +11,7 @@ import { useRequestSchool } from '@/Services/Onboarding/hooks/useRequestSchool';
 import { useAcceptInvite } from '@/Services/Onboarding/hooks/useAcceptInvite';
 import { isSchoolRequestUnavailable } from '@/Services/Onboarding/utils/schoolRequestError.utils';
 import { readSchoolRequestPointer } from '@/Services/Onboarding/utils/schoolRequestStorage.utils';
+import { USER_STORAGE_KEY } from '@/Storage/UserContext/UserContext.const';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import OnboardingPage from '@/Services/Onboarding/OnboardingPage';
 import { AxiosError, AxiosHeaders } from 'axios';
@@ -84,6 +85,43 @@ describe('Joining and requesting schools', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-schools'] });
   });
 
+  it.each(['logout', 'replace', 'foreign identity'])('ignores a stale invitation after %s', async mode => {
+    const setup = context();
+    const invalidate = vi.spyOn(setup.client, 'invalidateQueries');
+    const { result } = renderHook(() => useJoinSchool(), setup);
+    const other = { ...identity, userPublicId: 'other' };
+    mocks.joinSchool.mockImplementationOnce(async () => {
+      if (mode === 'logout') {
+        useGlobalContext.getState().auth.logout();
+      } else if (mode === 'replace') {
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(other));
+      } else {
+        return other;
+      }
+      return identity;
+    });
+    await act(async () => {
+      await expect(result.current.mutateAsync({ inviteToken: 'invite', schoolPublicId: 'new' })).rejects.toThrow();
+    });
+    expect(mocks.setUser).not.toHaveBeenCalled();
+    expect(mocks.getMySchools).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it('never selects a school after a switch during membership refresh', async () => {
+    const setup = context();
+    const invalidate = vi.spyOn(setup.client, 'invalidateQueries');
+    mocks.getMySchools.mockImplementationOnce(async () => {
+      useGlobalContext.getState().auth.setUser({ ...identity, userPublicId: 'other' });
+      return [joinedSchool];
+    });
+    render(createElement(InvitationForm, { token: 'invite' }), setup);
+    fireEvent.click(screen.getByRole('button', { name: 'Вступить' }));
+    await waitFor(() => expect(mocks.error).toHaveBeenCalledOnce());
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBeUndefined();
+  });
+
   it('retains the authenticated result when membership refresh fails and sends the user to school selection', async () => {
     mocks.getMySchools.mockRejectedValue(new Error('offline'));
     mocks.previewInvite.mockResolvedValue({ schoolPublicId: 'new', schoolName: 'Новая школа' });
@@ -133,6 +171,34 @@ describe('Joining and requesting schools', () => {
       await expect(result.current.mutation.mutateAsync('Другая школа')).rejects.toThrow('School request public id is missing');
     });
     expect(readSchoolRequestPointer('user')?.requestPublicId).toBe('request');
+  });
+
+  it('keeps a late request recoverable only for its owner and leaves the new account in place', async () => {
+    const { result } = renderHook(() => ({ mutation: useRequestSchool(), location: useLocation() }), context());
+    mocks.requestSchool.mockImplementationOnce(async () => {
+      useGlobalContext.getState().auth.setUser({ ...identity, userPublicId: 'other' });
+      return { requestPublicId: 'late' };
+    });
+    await act(async () => {
+      await result.current.mutation.mutateAsync('Моя школа');
+    });
+    expect(readSchoolRequestPointer('user')).toMatchObject({ userPublicId: 'user', requestPublicId: 'late' });
+    expect(readSchoolRequestPointer('other')).toBeNull();
+    expect(result.current.location.pathname).toBe('/onboarding');
+  });
+
+  it('stops school creation if the session changed before or during membership loading', async () => {
+    const { result } = renderHook(() => useRequestSchool(), context());
+    mocks.getMySchools.mockImplementationOnce(async () => {
+      useGlobalContext.getState().auth.logout();
+      return [];
+    });
+    await act(async () => {
+      await expect(result.current.mutateAsync('Школа')).rejects.toThrow('Сессия изменилась');
+      await expect(result.current.mutateAsync('Школа')).rejects.toThrow('Сессия изменилась');
+    });
+    expect(mocks.getMySchools).toHaveBeenCalledOnce();
+    expect(mocks.requestSchool).not.toHaveBeenCalled();
   });
 
   it('blocks empty invitation submission and presents a failed invitation as recoverable', async () => {

@@ -77,7 +77,11 @@ Both native forms use POST so named credentials are not appended to the URL if
 submission happens before JavaScript handles the event.
 
 A refresh for the same account preserves the school already selected in that tab.
-The saved account preference is read when a session first opens.
+The saved account preference is read when a session first opens. A protected
+request in a stale tab clears its in-memory identity and account caches.
+Credentials installed by another account in a different tab remain intact.
+A [school request](onboarding.md) may preserve its confirmed receipt under the
+original account even when the response is rejected for the current session.
 
 ## Passwords and browser saving
 
@@ -159,7 +163,10 @@ Protected requests decode the JWT's finite numeric expiry instead of trusting st
 `exp`. A rejected refresh, invalid refreshed identity or repeated protected 401 clears
 the session only while that request still owns the credentials. Transient failures
 retain credentials for retry; ordinary resource 403 does not sign the user out.
-Joining by invitation has a dedicated exception: a repeated join-school 401 after
+The invitation POST uses Fetch with cookies omitted in both directions. The
+request uses the current bearer JWT after refresh. A successful response updates
+the saved identity only for the submitting account. Other requests continue to
+use the existing session cookie and refresh flow. For invitations, a repeated join-school 401 after
 successful refresh rejects the invitation operation while retaining the confirmed
 session. Its refresh still runs normally and rejected refresh credentials still sign
 the user out. The [invitation preview](onboarding.md) returns 404 for unavailable

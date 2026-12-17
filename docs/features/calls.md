@@ -61,6 +61,20 @@ dialogs inside the call.
   client asks Jitsi to disconnect everyone. A failed write leaves the meeting
   open so the moderator can try again.
 
+## Invitations
+
+Opening a call invitation starts with no selected recipients. If school membership
+changes while the dialog is open, it keeps only selections still on the list.
+Select all applies to current recipients without a confirmed send. Closing the
+dialog or leaving the conference discards the selection.
+
+A batch stays open until every selected direct message is acknowledged.
+A mixed or failed batch marks each result, disables confirmed recipients and
+leaves unconfirmed recipients selected for manual retry. A connection cleanup
+error after acknowledgment does not undo a successful send. If an acknowledgment
+was lost, the message may still have arrived. Check the conversation before
+retrying because sending has no server-side deduplication key.
+
 ## School settings
 
 The [school owner](schools-access.md) opens Video calls from School settings

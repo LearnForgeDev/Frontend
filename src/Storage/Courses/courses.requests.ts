@@ -43,7 +43,8 @@ async function getEditorOptions(schoolPublicId: string): Promise<CourseEditorOpt
       ...courseFiles.map<CourseResourceOption>(file => ({ key: `file:${file.publicId}`, title: file.fileName,
         reference: { ...fields, completionRule: 1, requiredSeconds: null, completeAfterUtc: null, title: file.fileName, itemType: 0 as const, filePublicId: file.publicId } })),
       ...events.map<CourseResourceOption>(event => ({
-        key: `call:${event.id}`, title: event.title,
+        key: `call:${event.id}`,
+        title: `${event.title} · ${new Date(event.startUtc).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}`,
         reference: { ...fields, completionRule: 5, requiredSeconds: null, completeAfterUtc: null, title: event.title, itemType: 1 as const, scheduleEventPublicId: event.id },
       })),
     ],

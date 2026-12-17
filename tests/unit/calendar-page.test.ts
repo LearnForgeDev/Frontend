@@ -153,12 +153,12 @@ it('recomputes Today after selecting a date and ignores month browsing in the da
   expect(screen.getByTestId('schedule-today')).toBeTruthy();
 });
 
-it('renders desktop hour slots from 08:00 and opens details and management directly', async () => {
+it('renders desktop hour slots from midnight and opens details and management directly', async () => {
   renderCalendar();
   const calendar = screen.getByTestId('schedule-calendar');
   const slots = calendar.querySelectorAll('[data-testid^="schedule-slot-"]');
-  expect(slots).toHaveLength(7 * 16);
-  expect(slots[0].getAttribute('data-testid')).toBe('schedule-slot-2026-11-16-8');
+  expect(slots).toHaveLength(7 * 24);
+  expect(slots[0].getAttribute('data-testid')).toBe('schedule-slot-2026-11-16-0');
   const event = data.events[6];
   const open = within(calendar).getByRole('button', { name: new RegExp(event.title) });
   fireEvent.click(open);
@@ -175,7 +175,7 @@ it('renders desktop hour slots from 08:00 and opens details and management direc
   expect(within(calendar).getByRole('button', { name: new RegExp(event.title) })).toBe(open);
 });
 
-it('opens desktop Week at the top after scrolling Events and preserves scroll across weeks', () => {
+it('opens desktop Week at 08:00 after scrolling Events and preserves scroll across weeks', () => {
   renderCalendar();
   const view = screen.getByRole('combobox', { name: 'Вид расписания' });
   fireEvent.mouseDown(view);
@@ -184,7 +184,7 @@ it('opens desktop Week at the top after scrolling Events and preserves scroll ac
   workspace.scrollTop = 320;
   fireEvent.mouseDown(view);
   fireEvent.click(screen.getByRole('option', { name: 'Неделя' }));
-  expect(workspace.scrollTop).toBe(0);
+  expect(workspace.scrollTop).toBe(8 * 64);
   workspace.scrollTop = 160;
   fireEvent.click(screen.getByTestId('schedule-next'));
   expect(workspace.scrollTop).toBe(160);

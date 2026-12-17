@@ -1,10 +1,8 @@
-import type { CourseResourceOption } from '../../Courses.type';
+import type { CourseResourceActions, CourseResourceOption } from '../../Courses.type';
 
-export interface CourseProgramPickerProps {
+export interface CourseProgramPickerProps extends CourseResourceActions {
   resources: CourseResourceOption[];
   disabled: boolean;
   onAdd: (input: CourseResourceOption['reference']) => void;
   onClose: () => void;
-  onCreateArticle?: () => void;
-  isCreatingArticle?: boolean;
 }

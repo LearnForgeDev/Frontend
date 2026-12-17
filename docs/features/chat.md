@@ -1,6 +1,9 @@
 # Chat and message history
 
-The shared header shows the selected conversation on phones. Its 44px back control returns to the chat list. Wider screens keep the conversation identity and call controls in the conversation pane.
+Below the medium viewport breakpoint, the chat list and active conversation
+share one pane, including in resized desktop windows. The header shows the
+conversation name and a back control that returns to the list. Wider windows
+show both panes. Resizing keeps the current conversation and draft.
 
 Direct recipient links use `/app/chats?user=…&share=…`. Opening a link checks
 current membership for both participants. Either participant can reopen their
@@ -63,7 +66,11 @@ hidden on the call page to keep meeting controls accessible.
 ## Existing behavior and gaps
 
 History is read from the backend and realtime notifications trigger history
-refresh. Message sends use the realtime transport. The full chat page and the
+refresh. Full and quick chat show loading and retry separately from a confirmed
+empty history. Transient failures keep the last successful history for that
+account, school and conversation in memory. An authorization denial or missing
+thread clears those messages. Message sends use the realtime transport.
+The full chat page and the
 bottom-right quick chat use the same account- and school-scoped member list.
 Only other confirmed school members appear as direct contacts. Selecting one
 opens the existing backend history immediately, including messages received

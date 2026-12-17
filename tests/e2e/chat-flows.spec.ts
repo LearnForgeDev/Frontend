@@ -87,6 +87,31 @@ test('CHAT-05 CHAT-10: direct-диалог доставляет сообщени
   await sender.page.getByTestId('chat-message-input').fill(liveMessage);
   await sender.page.getByTestId('chat-message-input').press('Enter');
   await expect(recipient.page.getByText(liveMessage, { exact: true })).toBeVisible();
+
+  await recipient.page.setViewportSize({ width: 390, height: 844 });
+  const back = recipient.page.getByRole('button', { name: 'К списку чатов' });
+  await expect(back).toBeVisible();
+  await expect(contact).toBeHidden();
+  const latest = recipient.page.getByText(liveMessage, { exact: true });
+  await expect(latest).toBeVisible();
+  expect(await latest.evaluate(message => {
+    for (let area = message.parentElement; area; area = area.parentElement) {
+      if (area.scrollWidth > area.clientWidth + 1) {
+        return false;
+      }
+    }
+    return true;
+  })).toBe(true);
+  await expect(recipient.page.getByTestId('chat-message-input')).toBeInViewport();
+  await expect(recipient.page.getByTestId('chat-send')).toBeInViewport();
+  await back.click();
+  await expect(contact).toBeVisible();
+  await contact.click();
+  await expect(back).toBeVisible();
+  await recipient.page.setViewportSize({ width: 1280, height: 844 });
+  await expect(contact).toBeVisible();
+  await expect(back).toBeHidden();
+  await expect(recipient.page.getByText(liveMessage, { exact: true })).toBeVisible();
   await openDirect(sender, recipient);
   await expect(sender.page.getByText(message, { exact: true })).toBeVisible();
   await openGroup(sender);

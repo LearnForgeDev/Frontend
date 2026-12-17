@@ -1,8 +1,10 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUnsavedChanges } from '@/Assets/Hooks/useUnsavedChanges';
+import { createCourseForm } from '@/Services/Courses/hooks/courseFormReducer';
+import { useCourseDismissal } from '@/Services/Courses/hooks/useCourseDismissal';
 import NextRouterBridge from './NextRouterBridge';
 
 const router = vi.hoisted(() => {
@@ -127,6 +129,58 @@ describe('NextRouterBridge', () => {
     expect(screen.getByTestId('location').textContent).toContain('"key":"other"');
     expect(go).toHaveBeenCalledOnce();
     expect(confirm).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([-1, 1])('defers a course history move by %i until discard and blocks it while saving', direction => {
+    router.asPath = '/app/courses';
+    const initial = { key: 'course', options: { learnForgeIndex: 2 } };
+    window.history.replaceState(initial, '', router.asPath);
+    const go = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
+    const close = vi.fn();
+    const form = createCourseForm();
+    const { result, rerender, unmount } = renderHook(
+      ({ title, saving }) => useCourseDismissal({ ...form, title }, saving, close),
+      {
+        initialProps: { title: '', saving: false },
+        wrapper: ({ children }) => <NextRouterBridge initialPath={router.asPath}>{children}</NextRouterBridge>,
+      },
+    );
+    const traverse = () => {
+      const target = { key: 'today', options: { learnForgeIndex: 2 + direction } };
+      act(() => {
+        window.history.replaceState(target, '', '/app/today');
+        window.dispatchEvent(new PopStateEvent('popstate', { state: target }));
+      });
+    };
+    const restore = () => {
+      expect(go).toHaveBeenLastCalledWith(-direction);
+      act(() => {
+        window.history.replaceState(initial, '', router.asPath);
+        window.dispatchEvent(new PopStateEvent('popstate', { state: initial }));
+      });
+    };
+
+    rerender({ title: 'Черновик', saving: false });
+    traverse();
+    restore();
+    expect(result.current.needsConfirmation).toBe(true);
+    act(() => result.current.keepEditing());
+    expect(result.current.needsConfirmation).toBe(false);
+    expect(go).toHaveBeenCalledOnce();
+    rerender({ title: 'Черновик', saving: true });
+    traverse();
+    restore();
+    expect(result.current.needsConfirmation).toBe(false);
+    expect(close).not.toHaveBeenCalled();
+
+    rerender({ title: 'Черновик', saving: false });
+    traverse();
+    restore();
+    act(() => result.current.discard());
+    expect(close).toHaveBeenCalledOnce();
+    expect(go).toHaveBeenLastCalledWith(direction);
+    expect(go).toHaveBeenCalledTimes(4);
+    unmount();
   });
 
   it('restores the Next history entry state on back, forward and fragment navigation', () => {

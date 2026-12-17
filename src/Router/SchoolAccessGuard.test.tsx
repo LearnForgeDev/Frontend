@@ -35,8 +35,10 @@ function visit(path: string) {
     <Route path="/app/schools" element={<div>Школы</div>} />
     <Route element={<SchoolAccessGuard />}>
       <Route path="/app/lessons/:lessonId" element={<Detail />} />
+      <Route path="/app/schedule" element={<div>Расписание</div>} />
       <Route path="/app/chats" element={<div>Диалог</div>} />
       <Route element={<SchoolCapabilityGuard capability="canTeach" />}>
+        <Route path="/app/homework/new" element={<div>Новое задание</div>} />
         <Route path="/app/homework/review-queue" element={<div>На проверку</div>} />
       </Route>
     </Route>
@@ -92,6 +94,17 @@ it('rejects a foreign legacy school and does not issue a token in the current sc
 it('avoids selecting a school by guesswork when an unscoped detail has multiple candidates', async () => {
   visit('/app/lessons/7');
   expect(await screen.findByText('Школы')).toBeTruthy();
+  expect(mocks.issue).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['schedule?create=1', 'Расписание'],
+  ['homework/new', 'Новое задание'],
+])('resolves a course creation shortcut to %s in the source school', async (path, title) => {
+  visit(`/app/schools/second/${path}`);
+  expect(await screen.findByText(title)).toBeTruthy();
+  expect(screen.getByTestId('address').textContent).toBe(`/app/${path}`);
+  expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe('second');
   expect(mocks.issue).not.toHaveBeenCalled();
 });
 

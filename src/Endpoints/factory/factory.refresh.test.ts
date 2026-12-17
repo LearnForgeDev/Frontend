@@ -39,6 +39,27 @@ afterEach(() => {
 });
 
 describe('Автоматическое обновление JWT', () => {
+  it('сохраняет подтверждение заявки после смены аккаунта в другой вкладке', async () => {
+    const next = { ...makeIdentity(), userPublicId: 'next-account' };
+    const remember = vi.fn();
+    mocks.adapter.mockImplementation(async (config: InternalAxiosRequestConfig) => {
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(next));
+      return response(config, { requestPublicId: 'original-request' });
+    });
+
+    await expect(authEndpoints.requestSchool({ schoolName: 'Школа' }, SESSION_TEST_USER_ID, remember))
+      .rejects.toMatchObject({ status: HTTP_STATUS.UNAUTHORIZED });
+    expect(remember).toHaveBeenCalledWith('original-request');
+    expect(useGlobalContext.getState().auth.isAuthenticated).toBe(false);
+    expect(useGlobalContext.getState().auth.user).toBeNull();
+    await expect(createQueryFnWithRefresh().get(SESSION_TEST_RESOURCE_PATH)).rejects.toBeDefined();
+    expect(storedIdentity().userPublicId).toBe(next.userPublicId);
+    useGlobalContext.getState().auth.setUser(next);
+    await expect(authEndpoints.requestSchool({ schoolName: 'Школа' }, SESSION_TEST_USER_ID, remember))
+      .rejects.toMatchObject({ status: HTTP_STATUS.UNAUTHORIZED });
+    expect(mocks.adapter).toHaveBeenCalledOnce();
+  });
+
   it('принимает настоящий формат ролей login с публичным GUID школы', async () => {
     const identity = makeIdentity('login-public-school');
     mocks.adapter.mockImplementation(async (config: InternalAxiosRequestConfig) => response(config, identity));
@@ -129,6 +150,8 @@ describe('Автоматическое обновление JWT', () => {
       if (config.url === SESSION_TEST_REFRESH_PATH) {
         return response(config, refreshed);
       }
+      expect(config.withCredentials).toBe(false);
+      expect(config.headers.get('Authorization') === `Bearer ${storedIdentity().jwtToken}`).toBe(true);
       joinAttempts += 1;
       if (joinAttempts <= 2) {
         throw requestError(config, HTTP_STATUS.UNAUTHORIZED);

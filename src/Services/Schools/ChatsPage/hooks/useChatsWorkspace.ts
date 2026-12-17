@@ -1,7 +1,7 @@
 export type { ChatsWorkspaceState } from './useChatsWorkspace.type';
 import { useState } from 'react';
 import { useToast } from '@/Storage/useToastStore';
-import { getIsMobileDevice } from '@/Assets/device.utils';
+import { useMediaQuery, useTheme } from '@mui/material';
 import type { ChatThread, ChatType } from '@/Services/Chat/Chat.type';
 import type { MemberDto } from '@/Endpoints/schools/schools.contract.type';
 import { useChats } from './useChats';
@@ -10,6 +10,7 @@ import { isChatGroupNameValid } from '../validation/chatGroup';
 
 export function useChatsWorkspace(schoolPublicId: string) {
   const chats = useChats(schoolPublicId);
+  const isMobile = useMediaQuery(useTheme().breakpoints.down('md'));
   const toast = useToast();
   const [selectedTab, setTab] = useState<ChatType>('branch');
   const [branchId, setBranchId] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export function useChatsWorkspace(schoolPublicId: string) {
 
   return {
     activeTab, setActiveTab, activeThread, currentThreads, openThread,
-    isMobile: Boolean(getIsMobileDevice()),
+    isMobile,
     isLoading: currentList.isLoading, isError: currentList.isError, refetch: currentList.refetch,
     members: chats.direct.members, isMembersLoading: chats.direct.isLoading,
     isCreatingBranch: chats.isCreatingBranch,

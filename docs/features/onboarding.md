@@ -11,7 +11,10 @@ Implemented: `/onboarding`, invitation acceptance and
 A user can request a school or follow an invitation. Request creation records the
 memberships known before the request and the returned request public ID, then opens
 the waiting page. The pointer is associated with the user; another account must not
-inherit an earlier user's waiting route.
+inherit an earlier user's waiting route. The requesting account must still own
+the tab and stored session after the baseline read. If a switch happens after
+submission, a confirmed request ID remains recoverable under the original
+account. A late response cannot open the waiting page in another session.
 
 The school selection and invitation screens offer account access through
 [Profile](profile.md). The waiting screen also offers direct logout, which clears
@@ -28,7 +31,12 @@ screen. Existing `/onboarding?invite=...` links open that screen directly after
 sign-in. The authenticated preview returns the school's name and ID without
 consuming a use. The join request runs only after explicit confirmation.
 
-Joining installs the normalized returned identity and refreshes memberships.
+The join request sends the submitting account's bearer token and omits cookies
+so a delayed response cannot replace the browser's authentication cookie.
+Joining installs the normalized returned identity only when it belongs to the
+submitting account and that account still owns both the tab and stored session.
+Logout or replacement during the join or membership refresh prevents a late
+school selection or redirect. A valid join refreshes memberships.
 It opens the previewed school if the membership is present, or the school list
 if membership reads fail or the school is missing. Leaving the confirmation
 screen does not cancel an already submitted join. The membership refresh still

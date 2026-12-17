@@ -28,6 +28,10 @@ and file uploads can fail independently of subscription access. See
 [invitations](students-invitations.md), [files](files.md) and
 [homework](homework.md) for reservation and quota handling.
 
+[Files](files.md) reads current usage and limits for owners without checking
+pending orders or initiating checkout. A separate quota-only backend grant
+would be needed to display the same figures to teachers.
+
 ## Price and payment
 
 Catalog rates explain per-row costs. Only the server quote for the current

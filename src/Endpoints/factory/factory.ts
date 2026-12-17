@@ -5,6 +5,7 @@ import axios, { isAxiosError } from 'axios';
 import { USER_STORAGE_KEY } from '@/Storage/UserContext/UserContext.const';
 import { getJwtExpiry, normalizeRestoredSession } from '@/Endpoints/auth/utils';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import { readStoredSessionOwner } from '@/Storage/useGlobalContext/useGlobalContext.utils';
 import config from 'src/config.ts';
 import { FILE_TRANSFER_TIMEOUT_MS, HTTP_STATUS, MAX_RETRY_DELAY_MS, REQUEST_TIMEOUT_MS, RETRY_DELAY_MS } from './factory.const';
 import { createUnauthenticatedError, getRequestErrorMessage, isRejectedAuthentication, matchesRefreshedSession, shouldRetryRequest } from './factory.utils';
@@ -58,7 +59,10 @@ function readRequestSession(): RequestSession {
     useGlobalContext.getState().auth.logout();
     throw createUnauthenticatedError();
   }
-  useGlobalContext.getState().auth.logout();
+  const auth = useGlobalContext.getState().auth;
+  if (auth.user || !readStoredSessionOwner()) {
+    auth.logout();
+  }
   throw createUnauthenticatedError();
 }
 
@@ -113,18 +117,33 @@ async function applyRefreshedSession(identity: RequestSession) {
   useGlobalContext.getState().auth.setUser({ ...user, activeSchoolPublicId: current.activeSchoolPublicId });
 }
 
-export function createQueryFnWithRefresh({ invalidateSessionOnRepeated401 = true } = {}) {
-  const instance = createQueryFn();
+export function createQueryFnWithRefresh({
+  invalidateSessionOnRepeated401 = true, requestOwner, onStaleSuccess, bearerOnly = false,
+}: {
+  invalidateSessionOnRepeated401?: boolean;
+  requestOwner?: string;
+  bearerOnly?: boolean;
+  onStaleSuccess?: (receipt: unknown) => void;
+} = {}) {
+  const instance = createQueryFn(bearerOnly);
 
   instance.interceptors.request.use(async (requestConfig: SessionRequestConfig) => {
     let identity = readRequestSession();
-    if (requestConfig.sessionIdentity && requestConfig.sessionIdentity.userPublicId !== identity.userPublicId) {
+    if ((requestOwner && requestOwner !== identity.userPublicId) ||
+      (requestConfig.sessionIdentity && requestConfig.sessionIdentity.userPublicId !== identity.userPublicId)) {
       throw createUnauthenticatedError();
     }
     const expiry = getJwtExpiry(identity.jwtToken);
     if (expiry === null || Date.now() >= expiry) {
       await refreshRequestSession(identity);
-      identity = readRequestSession();
+      const refreshed = readRequestSession();
+      if (refreshed.userPublicId !== identity.userPublicId) {
+        throw createUnauthenticatedError();
+      }
+      identity = refreshed;
+    }
+    if (bearerOnly) {
+      requestConfig.headers.set('Authorization', `Bearer ${identity.jwtToken}`);
     }
     requestConfig.sessionIdentity = identity;
     return requestConfig;
@@ -132,10 +151,15 @@ export function createQueryFnWithRefresh({ invalidateSessionOnRepeated401 = true
 
   instance.interceptors.response.use((response) => {
     const requestedIdentity = (response.config as SessionRequestConfig).sessionIdentity;
-    if (requestedIdentity && readRequestSession().userPublicId !== requestedIdentity.userPublicId) {
-      throw createUnauthenticatedError();
+    try {
+      if (requestedIdentity && readRequestSession().userPublicId !== requestedIdentity.userPublicId) {
+        throw createUnauthenticatedError();
+      }
+      return response;
+    } catch (error) {
+      onStaleSuccess?.(response.data);
+      throw error;
     }
-    return response;
   }, async (error: unknown) => {
     if (!isAxiosError(error) || error.response?.status !== HTTP_STATUS.UNAUTHORIZED) {
       throw error;
@@ -165,10 +189,11 @@ export function createQueryFnWithRefresh({ invalidateSessionOnRepeated401 = true
   return instance;
 }
 
-export function createQueryFn() {
+export function createQueryFn(bearerOnly = false) {
   const instance = axios.create({
     baseURL: config.endpointUrl,
-    withCredentials: true,
+    withCredentials: !bearerOnly,
+    ...(bearerOnly && { adapter: 'fetch' }),
     timeout: REQUEST_TIMEOUT_MS,
   });
 

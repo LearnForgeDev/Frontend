@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useChatHubConnection, type ChatHubParams } from '@/Assets/Hooks/useSignalR/chatHub';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
@@ -16,12 +17,21 @@ export function useChatMessages(params: ChatHubParams) {
   const history = useQuery({
     queryKey,
     queryFn: async () => {
-      const messages: ApiHistoryItem[] = await (type === 'branch'
-        ? chatEndpoints.getBranchHistory(schoolPublicId, threadId)
-        : chatEndpoints.getDirectHistory(schoolPublicId, threadId));
-      return mapChatHistory(messages, schoolPublicId, userPublicId, userName);
+      try {
+        const messages: ApiHistoryItem[] = await (type === 'branch'
+          ? chatEndpoints.getBranchHistory(schoolPublicId, threadId)
+          : chatEndpoints.getDirectHistory(schoolPublicId, threadId));
+        return mapChatHistory(messages, schoolPublicId, userPublicId, userName);
+      } catch (error) {
+        if (isAxiosError(error) && [401, 403, 404].includes(error.response?.status ?? 0)) {
+          return null;
+        }
+        throw error;
+      }
     },
-    enabled: Boolean(schoolPublicId && threadId),
+    enabled: Boolean(userPublicId && schoolPublicId && threadId),
+    retry: false,
+    networkMode: 'always',
   });
 
   useEffect(() => {
@@ -50,6 +60,12 @@ export function useChatMessages(params: ChatHubParams) {
 
   return {
     messages: history.data ?? [],
+    historyStatus: {
+      updating: history.isFetching || history.isPending,
+      failed: history.isError || history.data === null,
+      empty: history.data?.length === 0,
+      retry: () => void history.refetch(),
+    },
     sendMessage: (text: string, filePublicIds: string[] = []) => send.mutateAsync({ text, filePublicIds }),
     status,
     isSending: send.isPending,

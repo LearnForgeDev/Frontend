@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import ApplicationProvider from '@/Assets/Components/ApplicationProvider/ApplicationProvider';
 import type { ApiFile } from '@/Endpoints';
 import { REQUEST_ERROR_MESSAGES } from '@/Endpoints/factory/factory.const';
 import { useGlobalNotificationStore } from '@/Storage/globalNotificationStore';
@@ -13,6 +14,11 @@ import FilesWorkspace from '@/Services/Schools/FilesPage/components/FilesWorkspa
 
 const mocks = vi.hoisted(() => ({ listFiles: vi.fn(), deleteFile: vi.fn(), uploadFileDirectPipeline: vi.fn() }));
 vi.mock('@/Endpoints', () => ({ filesEndpoints: mocks }));
+const quota = vi.hoisted(() => ({ get: vi.fn(), owner: false }));
+vi.mock('@/Endpoints/Subscriptions/subscriptions', () => ({ getSubscription: quota.get }));
+vi.mock('@/Services/AppShell/hooks/useCurrentSchool', () => ({
+  useCurrentSchool: () => ({ school: { schoolPublicId: 'school' }, capabilities: { canManageSchool: quota.owner } }),
+}));
 
 function denied() {
   const error = new AxiosError('forbidden');
@@ -22,7 +28,7 @@ function denied() {
 
 function makeScope() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, createElement(ApplicationProvider, { children }));
   return { client, wrapper };
 }
 
@@ -35,9 +41,43 @@ function renderList(state: Pick<ReturnType<typeof useFiles>, 'files' | 'isLoadin
 }
 
 beforeEach(() => {
+  quota.owner = false;
+  quota.get.mockReset();
   mocks.listFiles.mockReset();
 });
 afterEach(() => cleanup());
+
+it('loads storage independently and refreshes the remaining space after upload and deletion', async () => {
+  quota.owner = true;
+  const limits = { storageBytes: 1_000_000_000 };
+  const usage = { storageBytes: 750_000_000, reservedBytes: 50_000_000 };
+  quota.get.mockResolvedValueOnce({ error: { code: 'failed' } })
+    .mockResolvedValueOnce({ data: { limits, usage } })
+    .mockResolvedValueOnce({ data: { limits, usage: { ...usage, storageBytes: 960_000_000 } } })
+    .mockResolvedValue({ data: { limits, usage: { storageBytes: 0, reservedBytes: 0 } } });
+  mocks.listFiles.mockResolvedValue([{ publicId: 'old', fileName: 'lesson.txt', sizeBytes: 12, uploadedAt: '2026-12-05' }]);
+  mocks.uploadFileDirectPipeline.mockResolvedValue({});
+  const { wrapper } = makeScope();
+  render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
+  await screen.findByText('lesson.txt');
+  fireEvent.click(await screen.findByRole('button', { name: 'Обновить лимит' }));
+  await screen.findByText('Диск школы — 1 ГБ · Файлы — 750 МБ · В резерве — 50 МБ · Свободно — 200 МБ');
+  expect(quota.get).toHaveBeenCalledWith('school', expect.anything());
+  fireEvent.drop(screen.getByTestId('files-dropzone'), { dataTransfer: { files: [new File(['data'], 'new.txt')] } });
+  await screen.findByText(/Свободно — 0 Б/);
+  fireEvent.click(screen.getByTestId('file-delete'));
+  fireEvent.click(screen.getByTestId('file-delete-confirm'));
+  await screen.findByText('Диск школы — 1 ГБ · Файлы — 0 Б · Свободно — 1 ГБ');
+});
+
+it('keeps the subscription private when the user cannot manage the school', async () => {
+  mocks.listFiles.mockResolvedValue([]);
+  const { wrapper } = makeScope();
+  render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
+  await screen.findByText('Файлы не найдены');
+  expect(screen.getByText(/Лимит диска можно уточнить/)).toBeTruthy();
+  expect(quota.get).not.toHaveBeenCalled();
+});
 
 function renderUploads(firstError: Error) {
   mocks.listFiles.mockResolvedValue([]);

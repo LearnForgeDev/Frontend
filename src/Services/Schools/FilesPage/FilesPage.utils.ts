@@ -6,11 +6,19 @@ export function getFileCategory(filename: string): string {
 }
 
 export function formatFileSize(bytes: number): string {
+  return formatSize(bytes, FILE_SIZE_BASE);
+}
+
+export function formatQuotaSize(bytes: number): string {
+  return formatSize(bytes, 1000).replace('.', ',');
+}
+
+function formatSize(bytes: number, base: number): string {
   if (!bytes) {
     return '0 Б';
   }
-  const unit = Math.min(Math.floor(Math.log(bytes) / Math.log(FILE_SIZE_BASE)), FILE_SIZE_UNITS.length - 1);
-  return `${parseFloat((bytes / Math.pow(FILE_SIZE_BASE, unit)).toFixed(FILE_SIZE_PRECISION))} ${FILE_SIZE_UNITS[unit]}`;
+  const unit = Math.min(Math.floor(Math.log(bytes) / Math.log(base)), FILE_SIZE_UNITS.length - 1);
+  return `${parseFloat((bytes / Math.pow(base, unit)).toFixed(FILE_SIZE_PRECISION))} ${FILE_SIZE_UNITS[unit]}`;
 }
 
 export function formatFileDate(value: string): string {

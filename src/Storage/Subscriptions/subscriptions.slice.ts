@@ -1,6 +1,6 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import { confirmMock, getCheckout, getQuote, getSubscription, startCheckout } from '@/Endpoints/Subscriptions/subscriptions';
-import type { Checkout, CheckoutRequest, SubscriptionError, SubscriptionQuote, SubscriptionSelection } from '@/Endpoints/Subscriptions/subscriptions.type';
+import type { Checkout, CheckoutRequest, SchoolSubscription, SubscriptionError, SubscriptionQuote, SubscriptionSelection } from '@/Endpoints/Subscriptions/subscriptions.type';
 import type { SubscriptionScope, SubscriptionView } from './subscriptions.type';
 
 export const subscriptions = createApi({
@@ -10,6 +10,10 @@ export const subscriptions = createApi({
   tagTypes: ['Subscription'],
   refetchOnMountOrArgChange: true,
   endpoints: build => ({
+    storageQuota: build.query<SchoolSubscription, string>({
+      queryFn: (schoolId, { signal }) => getSubscription(schoolId, signal),
+      providesTags: (_result, _error, schoolId) => [{ type: 'Subscription', id: schoolId }],
+    }),
     subscription: build.query<SubscriptionView, SubscriptionScope>({
       async queryFn({ schoolId, orderId }, { signal }) {
         let order = orderId ? await getCheckout(schoolId, orderId, signal) : undefined;

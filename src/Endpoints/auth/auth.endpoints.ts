@@ -1,3 +1,4 @@
+import { readStoredSessionOwner } from '@/Storage/useGlobalContext/useGlobalContext.utils';
 import { isAxiosError } from 'axios';
 import { HTTP_STATUS } from '../factory/factory.const';
 import { REFRESH_RETRY_COUNT } from './auth.const';
@@ -21,7 +22,6 @@ export * from './auth.contract.type';
 const apiClient = createApiClient({ staleTime: 0 });
 const queryFn = createQueryFn();
 const protectedQueryFn = createQueryFnWithRefresh();
-const joinSchoolQueryFn = createQueryFnWithRefresh({ invalidateSessionOnRepeated401: false });
 
 export const authEndpoints = {
     async register(dto: RegisterParams): Promise<UserIdentity> {
@@ -75,12 +75,16 @@ export const authEndpoints = {
         return response.data;
     },
 
-    async requestSchool(dto: RequestSchoolParams): Promise<SchoolRequestStatusDto> {
-        const queryKey = ['/api/ApiAuth/request-school'];
-        const response = await apiClient.fetchQuery({
-            queryKey: [...queryKey, dto],
-            queryFn: () => protectedQueryFn.post<SchoolRequestStatusDto>(queryKey[0], dto)
+    async requestSchool(dto: RequestSchoolParams, requestOwner?: string, rememberRequest?: (id: string) => void): Promise<SchoolRequestStatusDto> {
+        const client = createQueryFnWithRefresh({
+            requestOwner,
+            onStaleSuccess: receipt => {
+                if (receipt && typeof receipt === 'object' && 'requestPublicId' in receipt && typeof receipt.requestPublicId === 'string') {
+                    rememberRequest?.(receipt.requestPublicId);
+                }
+            },
         });
+        const response = await client.post<SchoolRequestStatusDto>('/api/ApiAuth/request-school', dto);
         return response.data;
     },
 
@@ -108,13 +112,14 @@ export const authEndpoints = {
     },
 
     async joinSchool(dto: JoinSchoolByInviteParams): Promise<UserIdentity> {
-        const queryKey = ['/api/ApiAuth/join-school'];
-        const response = await apiClient.fetchQuery({
-            queryKey: [...queryKey, dto],
-            queryFn: () => joinSchoolQueryFn.post<UserIdentity>(queryKey[0], dto)
-        });
+        const requestOwner = readStoredSessionOwner();
+        if (!requestOwner) {
+            throw createUnauthenticatedError();
+        }
+        const client = createQueryFnWithRefresh({ invalidateSessionOnRepeated401: false, bearerOnly: true, requestOwner });
+        const response = await client.post<UserIdentity>('/api/ApiAuth/join-school', dto);
         const user = normalizeRestoredSession(response.data);
-        if (!user) {
+        if (!user || user.userPublicId !== requestOwner || readStoredSessionOwner() !== requestOwner) {
           throw createUnauthenticatedError();
         }
         return user;

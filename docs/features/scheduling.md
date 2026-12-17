@@ -21,9 +21,9 @@ seven timeline columns on desktop and seven dated list groups below the
 medium breakpoint, including empty dates. All three controls remain available at
 320px and 444px without horizontal clipping.
 
-Desktop Week opens with the 08:00 local-time row at the top and includes the
-23:00 slot. Events that cross 08:00 or midnight are clipped to each visible day. Earlier events remain
-available in Day and Events. Overlapping visible blocks use separate columns. A
+Desktop Week initially scrolls to 08:00 local time. Users can scroll back to
+midnight and open or create events in any of the 24 slots. Changing weeks keeps
+the scroll position. Only midnight splits an event across days. Overlapping visible blocks use separate columns. A
 narrow block shows the title and start time, with the full interval available in
 its accessible name and tooltip. The initial narrow view is Day. Day
 navigation advances one date; Week and Events advance seven dates. Today returns to
@@ -47,6 +47,19 @@ The create action uses the selected date. Teachers can also open the create form
 Event forms require a title, date and valid start/end time with start before end.
 Local form time is converted to UTC for transport and formatted locally for display.
 The current form uses one date, so it cannot directly create a cross-midnight range.
+
+When creating a lesson, the teacher or owner can schedule 2–52 occurrences,
+including the first, daily, weekly, every two weeks or monthly. Each occurrence
+uses the original local times, title, description and attendees with a unique
+room. A missing day of the month falls back to the last day of that month.
+Later months use the original day again. Only the scheduled dates need valid local times. Editing and deletion apply individually.
+
+The API accepts one event at a time. The editor validates all dates before
+sending, then saves them in order in the original account and school. On failure
+the open form keeps the confirmed count and room IDs. Continue reads the schedule
+first to reconcile a lost response and skips saved rooms. Closing the form leaves
+saved events in place and discards the retry state. The API has no atomic batch
+or idempotency guarantee for requests still in flight.
 
 Attendance is explicit: choose students or choose an event without students. An
 empty untouched selection must not silently invite the school. Existing event
