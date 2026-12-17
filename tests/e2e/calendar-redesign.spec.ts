@@ -196,9 +196,12 @@ test('SCHEDULE-16: широкая сетка недели открывается
   await expect(grid).toHaveCSS('overflow', 'visible');
   await expect(sidebar).toHaveCSS('position', 'sticky');
   await expect(sidebar).toHaveCSS('overflow', 'visible');
-  await firstHour.hover();
-  const initialScroll = await main.evaluate(element => element.scrollTop);
-  expect(initialScroll).toBe(8 * 64);
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  const initialScroll = 8 * 64;
+  await expect(main).toHaveJSProperty('scrollTop', initialScroll);
+  const hourBounds = (await firstHour.boundingBox())!;
+  await page.mouse.move(hourBounds.x + hourBounds.width / 2, hourBounds.y + hourBounds.height / 2);
+  await expect(main).toHaveJSProperty('scrollTop', initialScroll);
   await page.mouse.wheel(0, 320);
   await expect.poll(() => main.evaluate(element => element.scrollTop)).toBeGreaterThan(initialScroll);
   expect((await sidebar.boundingBox())!.y).toBeCloseTo(sidebarBounds.y, 0);
