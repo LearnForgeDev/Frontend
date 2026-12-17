@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import WorkspaceFrame from './components/WorkspaceFrame/WorkspaceFrame';
 import { useHeader } from './hooks/useHeader';
+import { useWorkspaceExitGuard } from './hooks/useWorkspaceExit';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Link, MemoryRouter, Route, Routes, useLocation, useRoutes } from 'react-router-dom';
@@ -15,7 +16,7 @@ import AppShell from './AppShell';
 const mocks = vi.hoisted(() => ({ schools: vi.fn(), showSubscription: vi.fn(), course: vi.fn(), createLink: vi.fn(), resolveLink: vi.fn() }));
 vi.mock('@/Services/Schools/hooks/useMySchools', () => ({ useMySchools: mocks.schools }));
 vi.mock('@/Services/Courses/hooks/useCoursePage', () => ({ useCoursePage: mocks.course }));
-vi.mock('@/Services/Courses/components/CourseEditorModal/CourseEditorModal', () => ({ default: () => null }));
+vi.mock('@/Services/Courses/components/CourseEditorWorkspace/CourseEditorWorkspace', () => ({ default: () => null }));
 vi.mock('@/Endpoints/SchoolLinks/schoolLinks', () => ({
   createSchoolLink: mocks.createLink,
   resolveSchoolLink: mocks.resolveLink,
@@ -227,6 +228,32 @@ describe('App navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Развернуть меню', hidden: true }));
     expect(within(navigation).getByText('Расписание')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Свернуть меню', hidden: true }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('guards section and profile navigation and ignores selection of the current school', async () => {
+    const guarded = vi.fn<(action: () => void) => void>();
+    function Editor() {
+      useWorkspaceExitGuard(guarded);
+      return null;
+    }
+    render(<MemoryRouter initialEntries={['/app/today']}><CurrentPath /><Routes>
+      <Route path="/app" element={<AppShell />}>
+        <Route path="today" element={<Editor />} />
+        <Route path="schedule" element={<div />} />
+      </Route>
+    </Routes></MemoryRouter>);
+    const sidebar = within(screen.getByRole('complementary'));
+    fireEvent.click(sidebar.getByRole('button', { name: /Тестовая школа/, hidden: true }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Тестовая школа/ }));
+    expect(guarded).not.toHaveBeenCalled();
+    fireEvent.click(sidebar.getByRole('button', { name: 'Открыть профиль', hidden: true }));
+    expect(guarded).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/today');
+    fireEvent.click(sidebar.getByRole('button', { name: 'Расписание', hidden: true }));
+    expect(guarded).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/today');
+    act(() => guarded.mock.calls[1][0]());
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/schedule');
   });
 
   it('opens the school list from the switcher', async () => {

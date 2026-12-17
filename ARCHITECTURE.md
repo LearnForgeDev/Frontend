@@ -88,16 +88,16 @@ available only in explicitly enabled demo builds. Normal builds ignore demo
 receipts and keep the existing school and backend access rules.
 Browser-only editors and external clients load when their owning feature is active.
 
-The authenticated shell owns the page header and scrollable content area. A service
-registers its title, back destination and actions through `useHeader`. It can opt
-into page padding. Page-specific state and permission checks remain in the service.
-Lazy school pages load within the shell's content area. The shell can supply a
-section heading while a page is waiting to register its header.
+The authenticated shell keeps navigation, the page header and scrollable content
+mounted across workspace routes. Lazy sections load inside the main region.
+Authentication remains outside the workspace and school access gates each service.
+A service registers its title, back destination and actions through `useHeader`.
+It can opt into padding and can hide the temporary section heading, as the course
+builder does. Page-specific state and permission checks remain in the service.
+
 Profile and school selection remain accessible from desktop and mobile navigation.
-The shell keeps navigation, header and main content mounted across workspace routes.
-A lazy section resolves inside the main region's loading boundary. Until it registers
-its header, the shell can show a section title. Authentication remains outside the
-workspace and school access still gates the selected service.
+A workspace with an unsaved form can defer navigation initiated by the shell.
+The workspace owns confirmation and runs the requested action after discard.
 
 ## State ownership
 
