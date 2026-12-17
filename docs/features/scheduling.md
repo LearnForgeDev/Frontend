@@ -21,9 +21,9 @@ seven timeline columns on desktop and seven dated list groups below the
 medium breakpoint, including empty dates. All three controls remain available at
 320px and 444px without horizontal clipping.
 
-Desktop Week opens with the 08:00 local-time row at the top and includes the
-23:00 slot. Events that cross 08:00 or midnight are clipped to each visible day. Earlier events remain
-available in Day and Events. Overlapping visible blocks use separate columns. A
+Desktop Week initially scrolls to 08:00 local time. Users can scroll back to
+midnight and open or create events in any of the 24 slots. Changing weeks keeps
+the scroll position. Only midnight splits an event across days. Overlapping visible blocks use separate columns. A
 narrow block shows the title and start time, with the full interval available in
 its accessible name and tooltip. The initial narrow view is Day. Day
 navigation advances one date; Week and Events advance seven dates. Today returns to
