@@ -1,3 +1,7 @@
+import { useDispatch } from 'react-redux';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { subscriptions } from '@/Storage/Subscriptions/subscriptions.slice';
+import { useCurrentSchool } from '@/Services/AppShell/hooks/useCurrentSchool';
 import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { useState, useRef } from 'react';
 import type { DragEvent } from 'react';
@@ -15,6 +19,15 @@ import { FILE_FEEDBACK_DURATION_MS, FILE_FAILURE_DURATION_MS, FILE_ERROR_DURATIO
 const logger = createDebugger('useFilesPage');
 
 export function useFilesPage(schoolPublicId: string) {
+  const { school, capabilities } = useCurrentSchool();
+  const canSeeQuota = schoolPublicId && school?.schoolPublicId === schoolPublicId && capabilities.canManageSchool;
+  const quota = subscriptions.useStorageQuotaQuery(canSeeQuota ? schoolPublicId : skipToken);
+  const dispatch = useDispatch();
+  const refreshQuota = () => {
+    if (canSeeQuota) {
+      dispatch(subscriptions.util.invalidateTags([{ type: 'Subscription', id: schoolPublicId }]));
+    }
+  };
   const showNotification = useGlobalNotificationStore((s) => s.pushNotification);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -134,6 +147,9 @@ export function useFilesPage(schoolPublicId: string) {
       }
     }
 
+    if (selectedFiles.length) {
+      refreshQuota();
+    }
     if (successCount > 0) {
       await refetch();
       showNotification({
@@ -183,6 +199,7 @@ export function useFilesPage(schoolPublicId: string) {
         time: FILE_ERROR_DURATION_MS,
       });
     } finally {
+      refreshQuota();
       setDeleteConfirmFile(null);
     }
   };
@@ -239,6 +256,7 @@ export function useFilesPage(schoolPublicId: string) {
   };
 
   return {
+    quota: canSeeQuota ? quota : undefined,
     files: filteredFiles, isLibraryEmpty: isSuccess && files.length === 0,
     isLoading, isError, isSuccess, errorMessage, retryFiles, search, setSearch, filterType, setFilterType, viewMode, setViewMode,
     deleteConfirmFile, setDeleteConfirmFile, previewFile, dragActive, uploadItems, fileInputRef, cameraInputRef,
