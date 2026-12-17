@@ -61,6 +61,12 @@ dialogs inside the call.
   client asks Jitsi to disconnect everyone. A failed write leaves the meeting
   open so the moderator can try again.
 
+## Invitations
+
+Opening a call invitation starts with no selected recipients. If school membership
+changes while the dialog is open, it keeps only selections still on the list.
+Select all applies to the current list. Closing the dialog discards the selection.
+
 ## School settings
 
 The [school owner](schools-access.md) opens Video calls from School settings

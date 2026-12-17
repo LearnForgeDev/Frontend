@@ -5,15 +5,23 @@ import { Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogConten
 import { CALLS_INVITE_DIALOG_ALL_TEXT, CALLS_INVITE_DIALOG_CANCEL_TEXT, CALLS_INVITE_DIALOG_EMPTY_TEXT, CALLS_INVITE_DIALOG_SUBMIT_TEXT, CALLS_INVITE_DIALOG_TITLE } from './CallsInviteDialog.const';
 import { styles } from './CallsInviteDialog.styles';
 
-export default function CallsInviteDialog({
-  open,
+export default function CallsInviteDialog(props: CallsInviteDialogProps) {
+  return props.open ? <InviteSelection {...props} /> : null;
+}
+
+function InviteSelection({
   recipients,
   isPending,
   onClose,
   onInvite,
 }: CallsInviteDialogProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const isAllSelected = recipients.length > 0 && selectedIds.length === recipients.length;
+  const availableIds = new Set(recipients.map(recipient => recipient.userPublicId));
+  const isAllSelected = availableIds.size > 0 && selectedIds.length === availableIds.size;
+
+  if (selectedIds.some(id => !availableIds.has(id))) {
+    setSelectedIds(selectedIds.filter(id => availableIds.has(id)));
+  }
 
   const toggleRecipient = (userPublicId: string) => {
     setSelectedIds((prev) => (
@@ -24,7 +32,7 @@ export default function CallsInviteDialog({
   };
 
   const toggleAll = () => {
-    setSelectedIds(isAllSelected ? [] : recipients.map((recipient) => recipient.userPublicId));
+    setSelectedIds(isAllSelected ? [] : [...availableIds]);
   };
 
   const handleInvite = () => {
@@ -32,7 +40,7 @@ export default function CallsInviteDialog({
   };
 
   return (
-    <Dialog container={() => document.fullscreenElement ?? document.body} open={open} onClose={isPending ? undefined : onClose} maxWidth="xs" fullWidth>
+    <Dialog container={() => document.fullscreenElement ?? document.body} open onClose={isPending ? undefined : onClose} maxWidth="xs" fullWidth>
       <DialogTitle>{CALLS_INVITE_DIALOG_TITLE}</DialogTitle>
       <DialogContent sx={styles.content}>
         {recipients.length === 0 ? (
