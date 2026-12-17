@@ -52,19 +52,23 @@ agreed outbox policy.
 
 Drafts belong to their conversation. A completed send clears only the submitted
 snapshot, preserving edits made while sending. Attachment access follows the
-[file domain](files.md). A call invitation is a room reference, not authorization.
-A storage quota refusal explains how to free space in the upload progress panel.
-Existing attachments remain selectable.
+[file domain](files.md). A storage quota refusal explains how to free space in
+the upload progress panel. Existing attachments remain selectable.
+
 Teachers and owners can create calls in conversations at their current school.
-Students can open invitations from both full and quick chat. They [wait for a
-teacher or owner to join](calls.md) before entering. The school quick chat stays
-hidden on the call page to keep meeting controls accessible.
+Chat displays a join button for recognized invitations with a same-origin call
+link. Current links carry a school share token. Older school-specific call links
+still work. Other destinations appear as ordinary message links with the address
+visible. The server checks room access. Students can open invitations from both
+full and quick chat and [wait for a teacher or owner](calls.md) before entering.
+The school quick chat stays hidden on the call page to keep controls accessible.
 
 ## Existing behavior and gaps
 
 History is read from the backend and realtime notifications trigger history
-refresh. Message sends use the realtime transport. The full chat page and the
-bottom-right quick chat use the same account- and school-scoped member list.
+refresh. A message appears as sent by the current account only when the server's
+sender ID matches that account. Message sends use the realtime transport. The full
+chat page and the bottom-right quick chat use the same account- and school-scoped member list.
 Only other confirmed school members appear as direct contacts. Selecting one
 opens the existing backend history immediately, including messages received
 before the first visit. Contact labels apply to both new and existing conversations.

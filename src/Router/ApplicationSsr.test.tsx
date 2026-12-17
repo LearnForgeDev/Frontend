@@ -1,3 +1,5 @@
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { Box } from '@mui/material';
@@ -11,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppRoutes from '@/AppRoutes';
 import LearnForgeApp from '@/pages/_app';
 import LearnForgeDocument from '@/pages/_document';
+import { getServerSideProps } from '@/pages/[[...path]]';
 import { authEndpoints } from '@/Endpoints/auth/auth.endpoints';
 
 const readStorage = vi.fn(() => null);
@@ -77,6 +80,20 @@ async function renderDocumentRequest(path: string, Component: ComponentProps<typ
 }
 
 describe('Next application SSR', () => {
+  it('disables framing and MIME sniffing on page responses', async () => {
+    const req = Object.assign(new IncomingMessage(new Socket()), { cookies: {} });
+    const res = new ServerResponse(req);
+
+    await getServerSideProps({ req, res, query: {}, resolvedUrl: '/auth/login' });
+
+    expect(res.getHeaders()).toMatchObject({
+      'cache-control': 'private, no-store',
+      'content-security-policy': "frame-ancestors 'none'",
+      'x-frame-options': 'DENY',
+      'x-content-type-options': 'nosniff',
+    });
+  });
+
   it.each([
     ['/auth/login?returnTo=%2Fapp%3Fview%3Dday', 'С возвращением', 'auth-login-submit'],
     ['/auth/register', 'Регистрация', 'auth-register-submit'],

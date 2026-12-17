@@ -1,8 +1,18 @@
 import { getAuthPath } from '@/Services/Auth/Pages/AuthLayout/AuthLayout.utils';
 import { useUser } from '@/Services/Auth/hooks/useUser';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import { discardStoredSession } from '@/Storage/useGlobalContext/useGlobalContext.utils';
+import { getSessionStorageSnapshot } from '../useRestoreSession/useRestoreSession.utils';
 
-export function logoutToLogin(clearSession = () => useGlobalContext.getState().auth.logout(), fromLocation?: string | null) {
+function discardCurrentSession() {
+  const auth = useGlobalContext.getState().auth;
+  if (!auth.user) {
+    discardStoredSession(getSessionStorageSnapshot());
+  }
+  auth.logout();
+}
+
+export function logoutToLogin(clearSession = discardCurrentSession, fromLocation?: string | null) {
   clearSession();
   window.location.assign(getAuthPath('login', fromLocation));
 }

@@ -3,7 +3,8 @@ import { getSchoolCapabilities } from '../../src/Services/AppShell/utils/getScho
 import { getVisibleNavigationItems } from '../../src/Services/AppShell/utils/getVisibleNavigationItems';
 import { validateScheduleEventForm } from '../../src/Services/Scheduling/components/CreateEventModal/CreateEventModal.validation';
 import { validateSchoolName } from '../../src/Services/Onboarding/validation/onboarding.validation';
-import { splitChatMessageText, parseChatCallInvite } from '../../src/Services/Chat/components/ChatThreadView/ChatThreadView.utils';
+import { splitChatMessageText } from '../../src/Services/Chat/components/ChatThreadView/ChatThreadView.utils';
+import { mapChatHistory } from '../../src/Services/Chat/hooks/useChatMessages/useChatMessages.utils';
 import { haveSameNonEmptyIds } from '../../src/Services/Scheduling/utils/audience.utils';
 import { persistActiveSchool } from '../../src/Storage/useGlobalContext/useGlobalContext.utils';
 
@@ -59,9 +60,15 @@ describe('Чаты и участники', () => {
     expect(parts.filter((part) => part.type === 'link')).toHaveLength(2);
   });
 
-  it('распознаёт приглашение в звонок', () => {
-    expect(parseChatCallInvite('Приглашение в звонок: Алгебра\nhttps://example.com/calls?room=math')).toEqual({ title: 'Алгебра', url: 'https://example.com/calls?room=math' });
-    expect(parseChatCallInvite('Обычное сообщение')).toBeNull();
+  it('определяет авторство сообщений по идентификатору отправителя', () => {
+    const history = [
+      { publicId: 'own', senderPublicId: 'me', senderName: 'Алекс' },
+      { PublicId: 'other', SenderPublicId: 'other', SenderName: 'Алекс' },
+      { publicId: 'unknown', senderName: 'Алекс' },
+    ];
+    expect(mapChatHistory(history, 'school', 'me').map(message => message.isOwn)).toEqual([true, false, false]);
+    expect(mapChatHistory(history, 'school').map(message => message.isOwn)).toEqual([false, false, false]);
+    expect(mapChatHistory(history, 'school', 'other').map(message => message.isOwn)).toEqual([false, true, false]);
   });
 
   it('сравнивает участников независимо от порядка и повторов', () => {
