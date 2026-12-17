@@ -281,7 +281,21 @@ jobs:
       - name: backend-start
         id: start
         if: steps.backend.outputs.mode == 'temporary'
-        run: docker compose -f tests/backend/compose.yml up -d api
+        shell: bash
+        run: |
+          set -o pipefail
+          compose=(docker compose -f tests/backend/compose.yml)
+          log="$RUNNER_TEMP/backend-images.log"
+          for delay in 15 45 90 0; do
+            if ( "${compose[@]}" --parallel 1 pull --policy missing db api && "${compose[@]}" build minio ) 2>&1 | tee "$log"; then
+              break
+            fi
+            if (( delay == 0 )) || ! grep -Eiq 'toomanyrequests|too many requests|rate exceeded|(^|[^[:alnum:]])429([[:space:]]|$)' "$log"; then
+              exit 1
+            fi
+            sleep "$((delay + RANDOM % 10))"
+          done
+          "${compose[@]}" up -d --pull never --no-build api
       - name: backend-readiness
         run: curl --fail --retry 90 --retry-delay 2 --retry-connrefused --retry-all-errors "$CI_BACKEND_URL/health"
       - name: storage-readiness

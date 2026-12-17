@@ -56,7 +56,7 @@ beforeEach(() => {
   data.remove.isPending = false;
   data.remove.isError = false;
   data.events = getWeekDays(today).map((day, index) => {
-    day.setHours(index === 6 ? 22 : 6, 0, 0, 0);
+    day.setHours(index === 6 ? 22 : 8, 0, 0, 0);
     return { id: `event-${index}`, title: `Занятие ${index}`, start: day.toISOString(), end: new Date(day.getTime() + 3600000).toISOString(), description: 'Описание', room: 'room', hostUserPublicId: 'teacher', attendees: [] };
   });
 });
@@ -153,10 +153,12 @@ it('recomputes Today after selecting a date and ignores month browsing in the da
   expect(screen.getByTestId('schedule-today')).toBeTruthy();
 });
 
-it('retains all 168 desktop hour slots and opens details and management directly', async () => {
+it('renders desktop hour slots from 08:00 and opens details and management directly', async () => {
   renderCalendar();
   const calendar = screen.getByTestId('schedule-calendar');
-  expect(calendar.querySelectorAll('[data-testid^="schedule-slot-"]')).toHaveLength(168);
+  const slots = calendar.querySelectorAll('[data-testid^="schedule-slot-"]');
+  expect(slots).toHaveLength(7 * 16);
+  expect(slots[0].getAttribute('data-testid')).toBe('schedule-slot-2026-11-16-8');
   const event = data.events[6];
   const open = within(calendar).getByRole('button', { name: new RegExp(event.title) });
   fireEvent.click(open);
@@ -171,6 +173,21 @@ it('retains all 168 desktop hour slots and opens details and management directly
   fireEvent.click(await screen.findByTestId('schedule-delete-cancel'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(within(calendar).getByRole('button', { name: new RegExp(event.title) })).toBe(open);
+});
+
+it('opens desktop Week at the top after scrolling Events and preserves scroll across weeks', () => {
+  renderCalendar();
+  const view = screen.getByRole('combobox', { name: 'Вид расписания' });
+  fireEvent.mouseDown(view);
+  fireEvent.click(screen.getByRole('option', { name: 'События' }));
+  const workspace = screen.getByRole('main');
+  workspace.scrollTop = 320;
+  fireEvent.mouseDown(view);
+  fireEvent.click(screen.getByRole('option', { name: 'Неделя' }));
+  expect(workspace.scrollTop).toBe(0);
+  workspace.scrollTop = 160;
+  fireEvent.click(screen.getByTestId('schedule-next'));
+  expect(workspace.scrollTop).toBe(160);
 });
 
 it('retries the event link in the open dialog without losing the agenda view', async () => {
@@ -258,7 +275,7 @@ it('returns to the same calendar period and opens events only from the displayed
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('opens creation from the final desktop hour without restricting the full-day grid', () => {
+it('opens creation from the final desktop hour with a valid end time', () => {
   renderCalendar();
   fireEvent.click(screen.getByTestId('schedule-slot-2026-11-18-23'));
   expect(screen.getByTestId('schedule-form-date')).toHaveProperty('value', '2026-11-18');

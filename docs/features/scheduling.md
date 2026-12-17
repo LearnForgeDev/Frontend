@@ -9,16 +9,23 @@ owners get teaching actions; backend authorization still decides each write.
 ## Behavior and rules
 
 The schedule fills the available workspace beside the navigation without an outer
-page gutter, maximum-width cap or card frame. The shared page header owns the period and desktop view selector. The adjacent mini-month changes the same selected date as the week grid. Its month arrows browse without changing the displayed period until a date is chosen. On small screens the date picker opens from the calendar button and all three views remain reachable. The calendar scrolls below the header and above mobile navigation.
+page gutter, maximum-width cap or card frame. The shared page header owns the period and desktop view selector. The sticky desktop mini-month sidebar changes the same selected date as the week
+grid. Its month arrows browse without changing the displayed period until a date
+is chosen. On small screens the date picker opens from the calendar button and all
+three views remain reachable. The workspace scrolls below the header and above
+mobile navigation. The calendar fills the width beside the mini-month sidebar and
+has no separate scrollbar.
 
 Day lists the selected day's events. Events lists the selected week once per event, with one empty state when the week has no events. Week shows
-seven full-day timeline columns on desktop and seven dated list groups below the
+seven timeline columns on desktop and seven dated list groups below the
 medium breakpoint, including empty dates. All three controls remain available at
 320px and 444px without horizontal clipping.
 
-Desktop Week retains every hour from 00:00 through 23:00 and initially scrolls to
-10:00. Overlapping visible blocks use separate columns. A narrow block shows the title and start time, with the full interval available in its accessible name and tooltip; overnight records are clipped
-to each displayed day rather than dropped. The initial narrow view is Day. Day
+Desktop Week opens with the 08:00 local-time row at the top and includes the
+23:00 slot. Events that cross 08:00 or midnight are clipped to each visible day. Earlier events remain
+available in Day and Events. Overlapping visible blocks use separate columns. A
+narrow block shows the title and start time, with the full interval available in
+its accessible name and tooltip. The initial narrow view is Day. Day
 navigation advances one date; Week and Events advance seven dates. Today returns to
 the current local date and appears only when the displayed day or Monday-to-Sunday
 week excludes that date. Its visibility updates at local midnight. Period labels
