@@ -66,6 +66,9 @@ query parameters, fragments, and relative navigation pass through the routing br
 Forms register unsaved changes with the current routing bridge. The bridge asks
 once before changing paths or query parameters and tracks the position of each
 app history entry so a canceled Back or Forward restores the original entry.
+A workspace with a custom discard dialog can defer a history move. The bridge
+restores the current entry and supplies a retry for the workspace to run after
+discard. Shell actions and successful saves keep their own navigation flow.
 Fragment changes alone keep the editor mounted. School selection confirms before
 changing scope and releases the guards for the approved transition. Only dirty
 forms request the browser's native warning on document unload.

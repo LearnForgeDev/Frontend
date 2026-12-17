@@ -42,11 +42,21 @@ export default function NextRouterBridge({ children, initialPath }: { children: 
   const { state, index } = getNavigation(history);
   useLayoutEffect(() => {
     const onPopState = (event: PopStateEvent) => {
-      if (window.location.pathname + window.location.search === path.split('#')[0] || guard.confirm()) {
+      if (window.location.pathname + window.location.search === path.split('#')[0]) {
+        return;
+      }
+      const delta = index - getNavigation(event.state).index;
+      const destination = window.location.href;
+      if (guard.confirmTraversal(() => {
+        if (delta) {
+          window.history.go(-delta);
+        } else {
+          window.location.assign(destination);
+        }
+      })) {
         return;
       }
       event.stopImmediatePropagation();
-      const delta = index - getNavigation(event.state).index;
       if (delta) {
         window.history.go(delta);
       } else {
