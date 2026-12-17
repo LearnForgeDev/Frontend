@@ -1,4 +1,6 @@
-import type { UpdateScheduleEventVars, UseScheduleMutationsReturn } from './useScheduleMutations.type';
+import { useState } from 'react';
+import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import type { EventSeries, UpdateScheduleEventVars, UseScheduleMutationsReturn } from './useScheduleMutations.type';
 export type { UpdateScheduleEventVars, UseScheduleMutationsReturn } from './useScheduleMutations.type';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { scheduleEndpoints } from '@/Endpoints';
@@ -26,6 +28,32 @@ export function useScheduleMutations(): UseScheduleMutationsReturn {
     onSettled: invalidateEvents,
   });
 
+  const [owner] = useState(() => useGlobalContext.getState().auth.user);
+  const createSeries = useMutation<void, Error, EventSeries>({
+    networkMode: 'always',
+    retry: false,
+    mutationFn: async ({ events, confirmed, retry, onProgress }) => {
+      const checkScope = () => {
+        const user = useGlobalContext.getState().auth.user;
+        if (!user || owner?.userPublicId !== user.userPublicId || owner.activeSchoolPublicId !== schoolId || user.activeSchoolPublicId !== schoolId) {
+          throw new Error('Сменился аккаунт или школа.');
+        }
+      };
+      checkScope();
+      const existing = retry ? await scheduleEndpoints.listEvents(schoolId) : [];
+      for (let index = confirmed; index < events.length; index++) {
+        checkScope();
+        const input = events[index];
+        if (!existing.some(event => event.room === input.room)) {
+          await scheduleEndpoints.createEvent(schoolId, input);
+        }
+        checkScope();
+        onProgress(index + 1);
+      }
+    },
+    onSettled: invalidateEvents,
+  });
+
   const updateEvent = useMutation<ScheduleEvent, AppError, UpdateScheduleEventVars>({
     networkMode: 'always',
     mutationFn: ({ eventId, input }) =>
@@ -41,5 +69,5 @@ export function useScheduleMutations(): UseScheduleMutationsReturn {
     onSettled: invalidateEvents,
   });
 
-  return { createEvent, updateEvent, deleteEvent };
+  return { createEvent, createSeries, updateEvent, deleteEvent };
 }

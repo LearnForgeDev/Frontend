@@ -11,12 +11,14 @@ export interface EventEditorOptions {
 
 export interface EventEditorForm extends ScheduleEventFormValues {
   description: string;
+  frequency: string;
+  count: string;
   attendeeIds: string[];
   withoutAttendees: boolean;
   error: string | null;
 }
 
-export type EventEditorField = 'title' | 'description' | 'date' | 'startTime' | 'endTime';
+export type EventEditorField = 'title' | 'description' | 'date' | 'startTime' | 'endTime' | 'frequency' | 'count';
 
 export type EventEditorAction =
   | { type: 'field'; field: EventEditorField; value: string }

@@ -48,6 +48,19 @@ Event forms require a title, date and valid start/end time with start before end
 Local form time is converted to UTC for transport and formatted locally for display.
 The current form uses one date, so it cannot directly create a cross-midnight range.
 
+When creating a lesson, the teacher or owner can schedule 2–52 occurrences,
+including the first, daily, weekly, every two weeks or monthly. Each occurrence
+uses the original local times, title, description and attendees with a unique
+room. A missing day of the month falls back to the last day of that month.
+Later months use the original day again. Editing and deletion apply individually.
+
+The API accepts one event at a time. The editor validates all dates before
+sending, then saves them in order in the original account and school. On failure
+the open form keeps the confirmed count and room IDs. Continue reads the schedule
+first to reconcile a lost response and skips saved rooms. Closing the form leaves
+saved events in place and discards the retry state. The API has no atomic batch
+or idempotency guarantee for requests still in flight.
+
 Attendance is explicit: choose students or choose an event without students. An
 empty untouched selection must not silently invite the school. Existing event
 attendees remain available while editing even if not present in the simple roster.
