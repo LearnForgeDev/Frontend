@@ -46,22 +46,28 @@ describe('Private teacher review drafts', () => {
   it('saves partial credit privately with its submission/revision then releases final review', async () => {
     const attempt = homeworkAttempt({ status: 1, submissionNumber: 1 });
     const { result, rerender } = setup(attempt);
+    const feedback = {
+      questionId: 11,
+      score: 0.5,
+      teacherComment: 'Почти',
+      annotations: [{ publicId: 'region', filePublicId: 'file-1', x: 0.1, y: 0.2, width: 0.2, height: 0.1, text: 'Проверьте знак' }],
+    };
     act(() => {
-      result.current.change({ ...result.current.review, reviewComment: 'Проверяю', answers: [{ questionId: 11, score: 0.5, teacherComment: 'Почти', annotations: [] }] });
+      result.current.change({ ...result.current.review, reviewComment: 'Проверяю', answers: [feedback] });
     });
     const saved = { ...result.current.review, revision: 1 };
     mocks.review.mockResolvedValue({ ...attempt, reviewDraft: saved });
     await act(async () => {
       await result.current.save();
     });
-    expect(mocks.review).toHaveBeenLastCalledWith('school', 'attempt-1', expect.objectContaining({ submissionNumber: 1, revision: 0 }), false);
+    expect(mocks.review).toHaveBeenLastCalledWith('school', 'attempt-1', expect.objectContaining({ submissionNumber: 1, revision: 0, answers: [feedback] }), false);
     expect(result.current.hasChanges).toBe(false);
     rerender({ value: { ...attempt, reviewDraft: saved } });
     mocks.review.mockResolvedValue({ ...attempt, status: 3, score: 0.5 });
     await act(async () => {
       await result.current.save(true);
     });
-    expect(mocks.review).toHaveBeenLastCalledWith('school', 'attempt-1', expect.anything(), true);
+    expect(mocks.review).toHaveBeenLastCalledWith('school', 'attempt-1', expect.objectContaining({ revision: 1, answers: [feedback] }), true);
   });
 
   it('retains newer unsaved edits while advancing the accepted server revision', async () => {

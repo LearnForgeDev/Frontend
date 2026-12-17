@@ -1,7 +1,8 @@
-import type { HomeworkAnswerInput, HomeworkAttemptDto, HomeworkDto, HomeworkQuestionInput, HomeworkReviewInput } from '@/Endpoints/Homework/homework.type';
+import type { HomeworkAnswerInput, HomeworkAttemptDto, HomeworkDto, HomeworkQuestionInput, HomeworkReviewInput, HomeworkReviewQueueItem } from '@/Endpoints/Homework/homework.type';
 
 export interface HomeworkScopeState {
   homeworks: HomeworkDto[];
+  reviewQueue: { items: HomeworkReviewQueueItem[]; status: 'idle' | 'loading' | 'ready' | 'error' };
   definitions: Record<string, HomeworkDto>;
   attempts: Record<string, HomeworkAttemptDto>;
   histories: Record<string, string[]>;

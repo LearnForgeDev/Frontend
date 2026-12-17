@@ -33,7 +33,7 @@ export function schoolLinkTarget(path: string, search: URLSearchParams) {
     const item = search.get('item');
     return `course-lesson/${id}/${child}${item ? `/${item}` : ''}`;
   }
-  if (section === 'homework' && id !== 'new') {
+  if (section === 'homework' && !['new', 'review-queue'].includes(id.toLowerCase())) {
     if (!action || (action === 'edit' && !child)) {
       return `${action ? 'homework-edit' : 'homework'}/${id}`;
     }
