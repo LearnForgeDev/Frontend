@@ -52,7 +52,7 @@ When creating a lesson, the teacher or owner can schedule 2–52 occurrences,
 including the first, daily, weekly, every two weeks or monthly. Each occurrence
 uses the original local times, title, description and attendees with a unique
 room. A missing day of the month falls back to the last day of that month.
-Later months use the original day again. Editing and deletion apply individually.
+Later months use the original day again. Only the scheduled dates need valid local times. Editing and deletion apply individually.
 
 The API accepts one event at a time. The editor validates all dates before
 sending, then saves them in order in the original account and school. On failure

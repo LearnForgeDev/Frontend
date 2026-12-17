@@ -6,9 +6,9 @@ export const MAX_OCCURRENCES = 52;
 function occurrence(anchor: Date, frequency: string, index: number) {
   const date = new Date(anchor);
   if (frequency === 'monthly') {
-    const day = date.getDate();
-    date.setMonth(date.getMonth() + index + 1, 0);
-    date.setDate(Math.min(day, date.getDate()));
+    const month = date.getMonth() + index;
+    const lastDay = new Date(Date.UTC(date.getFullYear(), month + 1, 0)).getUTCDate();
+    date.setMonth(month, Math.min(date.getDate(), lastDay));
   } else {
     const days = frequency === 'daily' ? 1 : frequency === 'weekly' ? 7 : 14;
     date.setDate(date.getDate() + index * days);

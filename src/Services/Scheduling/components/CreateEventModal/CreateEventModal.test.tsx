@@ -87,3 +87,12 @@ it.each([['daily', 1], ['weekly', 7], ['biweekly', 14]] as const)('preserves loc
     endUtc: new Date(2027, 0, days, 11, 30).toISOString(),
   });
 });
+
+it('avoids an unrelated daylight-saving gap on the last day of the target month', () => {
+  const events = buildEventSeries({
+    startUtc: new Date(2030, 1, 10, 2, 30).toISOString(),
+    endUtc: new Date(2030, 1, 10, 3, 30).toISOString(),
+    title: 'Курс', description: null, attendeeUserPublicIds: [],
+  }, 'monthly', 2);
+  expect(events?.[1].startUtc).toBe(new Date(2030, 2, 10, 2, 30).toISOString());
+});

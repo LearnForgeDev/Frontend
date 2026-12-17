@@ -20,10 +20,12 @@ Use distinct roles, controlled dates/timezones and real backend authorization.
 | SCHEDULE-10 | P1 | Export/open an external-calendar link. | The link identifies the correct title and UTC interval; third-party account login is outside the basic check. |
 | SCHEDULE-11 | P0 | Request management actions as student through UI and direct API. | Management controls and writes are denied without changing events. |
 | SCHEDULE-12 | P1 | Fail reads, writes and attendee loading, then recover. | Error/retry is useful, input remains and unknown attendance cannot silently become school-wide. |
+| SCHEDULE-16 | P1 | Open desktop Week and scroll up from 08:00. | An early event and an event crossing 08:00 can both be opened. |
+| SCHEDULE-17 | P1 | Create three weekly lessons from the calendar form. | The API returns three distinct rooms with starts one local week apart. |
 
-Attendance is deliberate; choosing all students is a separate action. Test at least
-two controlled timezones, midnight overlap and invalid intervals. Recurring-event
-management is not a connected workflow.
+Choosing all students requires a separate action. Test at least two controlled
+timezones, midnight overlap and invalid intervals. Repeated lessons are edited
+and deleted individually.
 
 ## Meeting entry
 
