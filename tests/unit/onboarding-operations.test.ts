@@ -11,6 +11,7 @@ import { useRequestSchool } from '@/Services/Onboarding/hooks/useRequestSchool';
 import { useAcceptInvite } from '@/Services/Onboarding/hooks/useAcceptInvite';
 import { isSchoolRequestUnavailable } from '@/Services/Onboarding/utils/schoolRequestError.utils';
 import { readSchoolRequestPointer } from '@/Services/Onboarding/utils/schoolRequestStorage.utils';
+import { USER_STORAGE_KEY } from '@/Storage/UserContext/UserContext.const';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import OnboardingPage from '@/Services/Onboarding/OnboardingPage';
 import { AxiosError, AxiosHeaders } from 'axios';
@@ -82,6 +83,43 @@ describe('Joining and requesting schools', () => {
     expect(mocks.joinSchool).toHaveBeenCalledWith({ inviteToken: 'invite' });
     expect(mocks.setUser).toHaveBeenCalledWith(expect.objectContaining({ userPublicId: 'user' }));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-schools'] });
+  });
+
+  it.each(['logout', 'replace', 'foreign identity'])('ignores a stale invitation after %s', async mode => {
+    const setup = context();
+    const invalidate = vi.spyOn(setup.client, 'invalidateQueries');
+    const { result } = renderHook(() => useJoinSchool(), setup);
+    const other = { ...identity, userPublicId: 'other' };
+    mocks.joinSchool.mockImplementationOnce(async () => {
+      if (mode === 'logout') {
+        useGlobalContext.getState().auth.logout();
+      } else if (mode === 'replace') {
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(other));
+      } else {
+        return other;
+      }
+      return identity;
+    });
+    await act(async () => {
+      await expect(result.current.mutateAsync({ inviteToken: 'invite', schoolPublicId: 'new' })).rejects.toThrow();
+    });
+    expect(mocks.setUser).not.toHaveBeenCalled();
+    expect(mocks.getMySchools).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it('never selects a school after a switch during membership refresh', async () => {
+    const setup = context();
+    const invalidate = vi.spyOn(setup.client, 'invalidateQueries');
+    mocks.getMySchools.mockImplementationOnce(async () => {
+      useGlobalContext.getState().auth.setUser({ ...identity, userPublicId: 'other' });
+      return [joinedSchool];
+    });
+    render(createElement(InvitationForm, { token: 'invite' }), setup);
+    fireEvent.click(screen.getByRole('button', { name: 'Вступить' }));
+    await waitFor(() => expect(mocks.error).toHaveBeenCalledOnce());
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBeUndefined();
   });
 
   it('retains the authenticated result when membership refresh fails and sends the user to school selection', async () => {

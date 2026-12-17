@@ -31,7 +31,10 @@ screen. Existing `/onboarding?invite=...` links open that screen directly after
 sign-in. The authenticated preview returns the school's name and ID without
 consuming a use. The join request runs only after explicit confirmation.
 
-Joining installs the normalized returned identity and refreshes memberships.
+Joining installs the normalized returned identity only when it belongs to the
+submitting account and that account still owns both the tab and stored session.
+Logout or replacement during the join or membership refresh prevents a late
+school selection or redirect. A valid join refreshes memberships.
 It opens the previewed school if the membership is present, or the school list
 if membership reads fail or the school is missing. Leaving the confirmation
 screen does not cancel an already submitted join. The membership refresh still
