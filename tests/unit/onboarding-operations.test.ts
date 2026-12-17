@@ -135,6 +135,34 @@ describe('Joining and requesting schools', () => {
     expect(readSchoolRequestPointer('user')?.requestPublicId).toBe('request');
   });
 
+  it('keeps a late request recoverable only for its owner and leaves the new account in place', async () => {
+    const { result } = renderHook(() => ({ mutation: useRequestSchool(), location: useLocation() }), context());
+    mocks.requestSchool.mockImplementationOnce(async () => {
+      useGlobalContext.getState().auth.setUser({ ...identity, userPublicId: 'other' });
+      return { requestPublicId: 'late' };
+    });
+    await act(async () => {
+      await result.current.mutation.mutateAsync('Моя школа');
+    });
+    expect(readSchoolRequestPointer('user')).toMatchObject({ userPublicId: 'user', requestPublicId: 'late' });
+    expect(readSchoolRequestPointer('other')).toBeNull();
+    expect(result.current.location.pathname).toBe('/onboarding');
+  });
+
+  it('stops school creation if the session changed before or during membership loading', async () => {
+    const { result } = renderHook(() => useRequestSchool(), context());
+    mocks.getMySchools.mockImplementationOnce(async () => {
+      useGlobalContext.getState().auth.logout();
+      return [];
+    });
+    await act(async () => {
+      await expect(result.current.mutateAsync('Школа')).rejects.toThrow('Сессия изменилась');
+      await expect(result.current.mutateAsync('Школа')).rejects.toThrow('Сессия изменилась');
+    });
+    expect(mocks.getMySchools).toHaveBeenCalledOnce();
+    expect(mocks.requestSchool).not.toHaveBeenCalled();
+  });
+
   it('blocks empty invitation submission and presents a failed invitation as recoverable', async () => {
     const setup = context();
     const view = render(createElement(InvitationForm, { token: '' }), { wrapper: setup.wrapper });

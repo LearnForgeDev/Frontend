@@ -11,7 +11,10 @@ Implemented: `/onboarding`, invitation acceptance and
 A user can request a school or follow an invitation. Request creation records the
 memberships known before the request and the returned request public ID, then opens
 the waiting page. The pointer is associated with the user; another account must not
-inherit an earlier user's waiting route.
+inherit an earlier user's waiting route. The requesting account must still own
+the tab and stored session after the baseline read. If a switch happens after
+submission, a confirmed request ID remains recoverable under the original
+account. A late response cannot open the waiting page in another session.
 
 The school selection and invitation screens offer account access through
 [Profile](profile.md). The waiting screen also offers direct logout, which clears

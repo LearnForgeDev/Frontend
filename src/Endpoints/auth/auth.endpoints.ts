@@ -75,12 +75,16 @@ export const authEndpoints = {
         return response.data;
     },
 
-    async requestSchool(dto: RequestSchoolParams): Promise<SchoolRequestStatusDto> {
-        const queryKey = ['/api/ApiAuth/request-school'];
-        const response = await apiClient.fetchQuery({
-            queryKey: [...queryKey, dto],
-            queryFn: () => protectedQueryFn.post<SchoolRequestStatusDto>(queryKey[0], dto)
+    async requestSchool(dto: RequestSchoolParams, requestOwner?: string, rememberRequest?: (id: string) => void): Promise<SchoolRequestStatusDto> {
+        const client = createQueryFnWithRefresh({
+            requestOwner,
+            onStaleSuccess: receipt => {
+                if (receipt && typeof receipt === 'object' && 'requestPublicId' in receipt && typeof receipt.requestPublicId === 'string') {
+                    rememberRequest?.(receipt.requestPublicId);
+                }
+            },
         });
+        const response = await client.post<SchoolRequestStatusDto>('/api/ApiAuth/request-school', dto);
         return response.data;
     },
 

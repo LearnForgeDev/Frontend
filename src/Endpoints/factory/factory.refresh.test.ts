@@ -39,6 +39,24 @@ afterEach(() => {
 });
 
 describe('Автоматическое обновление JWT', () => {
+  it('сохраняет подтверждение заявки после смены аккаунта в другой вкладке', async () => {
+    const next = { ...makeIdentity(), userPublicId: 'next-account' };
+    const remember = vi.fn();
+    mocks.adapter.mockImplementation(async (config: InternalAxiosRequestConfig) => {
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(next));
+      return response(config, { requestPublicId: 'original-request' });
+    });
+
+    await expect(authEndpoints.requestSchool({ schoolName: 'Школа' }, SESSION_TEST_USER_ID, remember))
+      .rejects.toMatchObject({ status: HTTP_STATUS.UNAUTHORIZED });
+    expect(remember).toHaveBeenCalledWith('original-request');
+    expect(storedIdentity().userPublicId).toBe(next.userPublicId);
+    useGlobalContext.getState().auth.setUser(next);
+    await expect(authEndpoints.requestSchool({ schoolName: 'Школа' }, SESSION_TEST_USER_ID, remember))
+      .rejects.toMatchObject({ status: HTTP_STATUS.UNAUTHORIZED });
+    expect(mocks.adapter).toHaveBeenCalledOnce();
+  });
+
   it('принимает настоящий формат ролей login с публичным GUID школы', async () => {
     const identity = makeIdentity('login-public-school');
     mocks.adapter.mockImplementation(async (config: InternalAxiosRequestConfig) => response(config, identity));

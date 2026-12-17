@@ -148,7 +148,10 @@ and account-exit actions.
 Protected requests check the decoded JWT expiry, share pending refresh work, and
 retry a rejected request once after refresh. Decoding an expiry does not establish
 signature validity, membership, or backend permission. Responses associated with a
-previous account cannot install that account's identity into a replacement session.
+previous account cannot install that account's identity into a replacement session
+or clear the new credentials. The HTTP client rejects late responses. For school
+creation it can first pass a successful receipt to the submitting account's
+[onboarding](docs/features/onboarding.md) recovery storage.
 
 Logout clears credentials and the active account scope, then opens login through
 full-page navigation. School capabilities derive from memberships, while individual
