@@ -103,7 +103,7 @@ function CourseBlockFields({ input, disabled, onChange }: CourseBlockFieldsProps
 }
 
 export default function CourseProgramBuilder({
-  blocks, resources, disabled, onChange, onCreateArticle, isCreatingArticle,
+  blocks, resources, disabled, onChange, onOpenCreator, onCreateArticle, isCreatingArticle,
 }: CourseProgramBuilderProps) {
   const programId = useId();
   const inspectorId = useId();
@@ -250,7 +250,7 @@ export default function CourseProgramBuilder({
     </Box>
     <Box ref={inspectorRef} id={inspectorId} role="region" aria-label="Панель блока" tabIndex={-1} sx={styles.inspector}>
       {pickerOpen && <CourseProgramPicker resources={resources} disabled={disabled} onAdd={addBlock} onClose={closePicker}
-        onCreateArticle={onCreateArticle} isCreatingArticle={isCreatingArticle} />}
+        onOpenCreator={onOpenCreator} onCreateArticle={onCreateArticle} isCreatingArticle={isCreatingArticle} />}
       {!pickerOpen && activeBlock && <Box component="section" aria-label="Настройки блока" sx={styles.panel}>
         <Box sx={styles.inspectorHeading}>
           <Box sx={styles.inspectorIcon}><activeKind.icon fontSize="small" /></Box>

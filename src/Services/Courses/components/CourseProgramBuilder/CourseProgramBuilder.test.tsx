@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { CourseBlock, CourseResourceOption } from '../../Courses.type';
-import { makeCourseInput, makeSupportedBlock } from '../../utils/course.fixtures';
+import { makeCourseInput, makeCourseItem, makeSupportedBlock } from '../../utils/course.fixtures';
+import { toCourseBlock } from '../../utils/courseProgram.conversion';
 import CourseProgramBuilder from './CourseProgramBuilder';
 
 afterEach(() => {
@@ -115,4 +116,30 @@ it('переводит фокус к настройкам выбранного �
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it.each([
+  { name: 'Занятие', action: 'Создать занятие', itemType: 1, scheduleEventPublicId: 'event' },
+  { name: 'Домашнее задание', action: 'Создать задание', itemType: 3, homeworkId: 7 },
+])('allows creating a source and adding it on return for $name', ({ name, action, ...source }) => {
+  const block = toCourseBlock(makeCourseItem({ ...source, lessonId: null, title: 'Новый ресурс' }));
+  if (block.kind !== 'supported') {
+    throw new Error('Unsupported fixture');
+  }
+  const onOpenCreator = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+  const onChange = vi.fn();
+  const props = { blocks: [], disabled: false, onChange, onOpenCreator };
+  const view = render(<CourseProgramBuilder {...props} resources={[]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить блок' }));
+  fireEvent.click(screen.getByRole('button', { name }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Старый запрос' } });
+  fireEvent.click(screen.getByRole('button', { name: action }));
+  expect(screen.getByDisplayValue('Старый запрос')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: action }));
+  expect(onOpenCreator).toHaveBeenCalledWith(source.itemType);
+  expect(onChange).not.toHaveBeenCalled();
+  view.rerender(<CourseProgramBuilder {...props} resources={[{ key: 'new', title: block.input.title, reference: block.input }]} />);
+  fireEvent.click(screen.getByRole('radio', { name: 'Новый ресурс' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить в программу' }));
+  expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ publicId: null, input: block.input })]);
 });

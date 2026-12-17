@@ -1,12 +1,10 @@
-import type { CourseBlock, CourseResourceOption } from '../../Courses.type';
+import type { CourseBlock, CourseResourceActions, CourseResourceOption } from '../../Courses.type';
 
-export interface CourseProgramBuilderProps {
+export interface CourseProgramBuilderProps extends CourseResourceActions {
   blocks: CourseBlock[];
   resources: CourseResourceOption[];
   disabled: boolean;
   onChange: (blocks: CourseBlock[]) => void;
-  onCreateArticle?: () => void;
-  isCreatingArticle?: boolean;
 }
 
 export interface CourseBlockFieldsProps {

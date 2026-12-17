@@ -81,7 +81,7 @@ describe('Course domain state', () => {
       { ...file, publicId: 'legacy-lesson', fileName: 'lesson::Title::10.lesson' },
       { ...file, publicId: 'stored-lesson', fileName: 'document.json', storageKey: 'Lessons:key' },
     ]);
-    vi.spyOn(scheduleEndpoints, 'listEvents').mockResolvedValue([{ id: 'event-guid', schoolPublicId: 'school', title: 'Занятие', description: null, startUtc: '', endUtc: '', room: '', hostUserPublicId: 'teacher', attendees: [] }]);
+    vi.spyOn(scheduleEndpoints, 'listEvents').mockResolvedValue([{ id: 'event-guid', schoolPublicId: 'school', title: 'Занятие', description: null, startUtc: '2026-12-17T10:00:00Z', endUtc: '2026-12-17T11:00:00Z', room: '', hostUserPublicId: 'teacher', attendees: [] }]);
     vi.spyOn(studentsEndpoints, 'getStudentsSimple').mockResolvedValue([{ publicId: 'student', name: 'Ученик' }]);
     vi.spyOn(studentsEndpoints, 'getStudentGroups').mockResolvedValue([{ id: 1, name: 'Группа' }]);
     const base = { scope: 'teacher/school', schoolPublicId: 'school' };
@@ -91,7 +91,8 @@ describe('Course domain state', () => {
     expect(state.catalogue).toHaveLength(1);
     expect(state.options?.resources.map(option => option.reference.itemType)).toEqual([2, 0, 1]);
     expect(state.options?.resources[1].reference).toMatchObject({ filePublicId: file.publicId });
-    expect(state.options?.resources[2].reference).toMatchObject({ scheduleEventPublicId: 'event-guid' });
+    expect(state.options?.resources[2].title).toMatch(/^Занятие · .*\d{2}:\d{2}/);
+    expect(state.options?.resources[2].reference).toMatchObject({ title: 'Занятие', scheduleEventPublicId: 'event-guid' });
     store.dispatch(courseSaved({ scope: base.scope, accessEpoch: 0, course: makeCourse({ title: 'Изменённый' }) }));
     expect(store.getState().courses.catalogue?.[0].title).toBe('Изменённый');
     store.dispatch(courseSaved({ scope: base.scope, accessEpoch: 0, course: makeCourse({ publicId: 'new' }) }));

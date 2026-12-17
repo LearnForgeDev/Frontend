@@ -6,7 +6,7 @@ import {
 import { useWorkspaceExitGuard } from '@/Services/AppShell/hooks/useWorkspaceExit';
 import type { CourseEditorWorkspaceProps } from './CourseEditorWorkspace.type';
 import { useCourseEditor } from '../../hooks/useCourseEditor';
-import { useCourseArticleCreation } from '../../hooks/useCourseArticleCreation';
+import { useCourseResourceCreation } from '../../hooks/useCourseResourceCreation';
 import { useCourseDismissal } from '../../hooks/useCourseDismissal';
 import { COURSE_DESCRIPTION_MAX_LENGTH, COURSE_TITLE_MAX_LENGTH } from '../../validation/courseValidation.const';
 import CourseState from '../CourseState/CourseState';
@@ -23,7 +23,7 @@ const EDITOR_TABS = [
 
 export default function CourseEditorWorkspace({ schoolPublicId, course, onClose, onSaved }: CourseEditorWorkspaceProps) {
   const editor = useCourseEditor(schoolPublicId, onSaved, course);
-  const articleCreation = useCourseArticleCreation(schoolPublicId, editor.refreshOptions);
+  const resourceCreation = useCourseResourceCreation(schoolPublicId, editor.refreshOptions);
   const dismissal = useCourseDismissal(editor.form, editor.isSaving, onClose);
   useWorkspaceExitGuard(dismissal.requestNavigation);
   const [tab, setTab] = useState<(typeof EDITOR_TABS)[number]['id']>(course ? 'program' : 'general');
@@ -80,7 +80,7 @@ export default function CourseEditorWorkspace({ schoolPublicId, course, onClose,
         {hasOptions && <>
           <Box role="tabpanel" id={`${id}-program-panel`} aria-labelledby={`${id}-program-tab`} hidden={tab !== 'program'}>
             {editor.homeworkError && <Alert severity="warning" sx={{ mb: 2 }} action={<Button type="button" onClick={editor.retry}>Повторить</Button>}>Не удалось загрузить домашние задания. Остальные блоки доступны.</Alert>}
-            <CourseProgramBuilder blocks={editor.form.blocks} resources={editor.resources} onChange={editor.setBlocks} disabled={editor.isSaving} {...articleCreation} />
+            <CourseProgramBuilder blocks={editor.form.blocks} resources={editor.resources} onChange={editor.setBlocks} disabled={editor.isSaving} {...resourceCreation} />
           </Box>
           <Box role="tabpanel" id={`${id}-access-panel`} aria-labelledby={`${id}-access-tab`} hidden={tab !== 'access'}>
             <Box sx={styles.panel}>

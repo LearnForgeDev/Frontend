@@ -16,8 +16,8 @@ const { read, save, state, homework, createArticle } = vi.hoisted(() => {
   };
 });
 vi.mock('../../hooks/useCourses', () => ({ useCourses: () => ({ read, save, resources: [], state, homework }) }));
-vi.mock('../../hooks/useCourseArticleCreation', () => ({
-  useCourseArticleCreation: () => ({ onCreateArticle: createArticle, isCreatingArticle: false }),
+vi.mock('../../hooks/useCourseResourceCreation', () => ({
+  useCourseResourceCreation: () => ({ onCreateArticle: createArticle, isCreatingArticle: false }),
 }));
 vi.mock('@/Storage/useToastStore', () => ({ useToast: () => ({ error: vi.fn(), success: vi.fn() }) }));
 

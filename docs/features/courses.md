@@ -34,10 +34,14 @@ and discarding resumes the requested history move. Neither direction can dismiss
 save in progress. Selecting the current school keeps the editor open. Reloading or
 closing the document uses the browser's confirmation while the form is dirty or saving.
 
-The article picker offers article creation on devices and accounts that can already
-create articles. It opens the existing editor in a separate tab scoped to the
-course’s school and refreshes the available resources when the teacher returns. Creating or publishing the article
-does not save the course or add a block automatically. The file picker excludes
+Teachers and owners can open the schedule creation form or homework editor directly
+from the block picker. Article creation is available on supported devices. Each editor
+opens in a separate tab scoped to the course’s school. A blocked tab shows a warning
+and keeps the search intact. On return, course options refresh for scheduled classes
+and articles, and the homework list refreshes through the homework hook. Classes show
+their local start date and time to distinguish repeated sessions. Homework must have
+an active published version. The teacher selects the source to add it. Creation and
+publication do not save the course or add a block automatically. The file picker excludes
 article-content files identified by a linked file ID, an article filename or the
 article storage prefix. Those resources are available as articles. A failed
 background refresh keeps authorized options visible with a retry action.

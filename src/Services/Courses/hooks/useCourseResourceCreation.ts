@@ -5,13 +5,15 @@ import { useCreateLessonFlow } from '@/Services/Lessons/hooks/useCreateLessonFlo
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useToast } from '@/Storage/useToastStore';
 
-export function useCourseArticleCreation(schoolPublicId: string, refreshResources: () => void) {
+export function useCourseResourceCreation(schoolPublicId: string, refreshResources: () => void) {
   const { capabilities, schoolPublicId: currentSchoolPublicId } = useCurrentSchool();
   const user = useGlobalContext(state => state.auth.user);
   const toast = useToast();
   const pendingTab = useRef<Window | null>(null);
   const [hasOpenedEditor, setHasOpenedEditor] = useState(false);
-  const canCreate = user?.activeSchoolPublicId === schoolPublicId && currentSchoolPublicId === schoolPublicId && capabilities.canTeach && !getIsPhoneDevice();
+  const canCreate = user?.activeSchoolPublicId === schoolPublicId && currentSchoolPublicId === schoolPublicId && capabilities.canTeach;
+  const canCreateArticle = canCreate && !getIsPhoneDevice();
+  const schoolPath = `/app/schools/${encodeURIComponent(schoolPublicId)}`;
   const creation = useCreateLessonFlow({ onSuccess: lessonId => {
     const tab = pendingTab.current;
     pendingTab.current = null;
@@ -25,7 +27,7 @@ export function useCourseArticleCreation(schoolPublicId: string, refreshResource
       toast.warning('Статья создана. Откройте её в разделе «Статьи».');
       return;
     }
-    tab.location.replace(`/app/schools/${encodeURIComponent(schoolPublicId)}/lessons/${encodeURIComponent(lessonId)}?edit=true`);
+    tab.location.replace(`${schoolPath}/lessons/${encodeURIComponent(lessonId)}?edit=true`);
     setHasOpenedEditor(true);
   } });
   useEffect(() => {
@@ -35,16 +37,31 @@ export function useCourseArticleCreation(schoolPublicId: string, refreshResource
     window.addEventListener('focus', refreshResources);
     return () => window.removeEventListener('focus', refreshResources);
   }, [hasOpenedEditor, canCreate, refreshResources]);
-  const createArticle = async () => {
-    if (!canCreate || pendingTab.current || creation.isCreating) {
-      return;
-    }
-    const tab = window.open('about:blank', '_blank');
+  const openTab = (url: string) => {
+    const tab = window.open(url, '_blank');
     if (!tab) {
       toast.warning('Разрешите открывать новые вкладки и попробуйте ещё раз.');
-      return;
+      return null;
     }
     tab.opener = null;
+    return tab;
+  };
+  const openCreator = (type: 1 | 3) => {
+    const path = type === 1 ? 'schedule?create=1' : 'homework/new';
+    const tab = openTab(`${schoolPath}/${path}`);
+    if (tab && type === 1) {
+      setHasOpenedEditor(true);
+    }
+    return Boolean(tab);
+  };
+  const createArticle = async () => {
+    if (!canCreateArticle || pendingTab.current || creation.isCreating) {
+      return;
+    }
+    const tab = openTab('about:blank');
+    if (!tab) {
+      return;
+    }
     tab.document.title = 'Создаём статью…';
     tab.document.body.textContent = 'Создаём статью…';
     pendingTab.current = tab;
@@ -57,5 +74,9 @@ export function useCourseArticleCreation(schoolPublicId: string, refreshResource
       }
     }
   };
-  return { onCreateArticle: canCreate ? createArticle : undefined, isCreatingArticle: creation.isCreating };
+  return {
+    onOpenCreator: canCreate ? openCreator : undefined,
+    onCreateArticle: canCreateArticle ? createArticle : undefined,
+    isCreatingArticle: creation.isCreating,
+  };
 }

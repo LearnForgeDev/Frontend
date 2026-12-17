@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { useCourseArticleCreation } from './useCourseArticleCreation';
+import { useCourseResourceCreation } from './useCourseResourceCreation';
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -41,7 +41,7 @@ it('keeps the course open while loading the article editor and refreshes the pic
   vi.stubGlobal('open', open);
   const refresh = vi.fn();
   mocks.create.mockImplementationOnce(async (success: (id: string) => void) => success('article/42'));
-  const { result, unmount } = renderHook(() => useCourseArticleCreation('school', refresh));
+  const { result, unmount } = renderHook(() => useCourseResourceCreation('school', refresh));
   await act(async () => {
     await result.current.onCreateArticle?.();
   });
@@ -59,7 +59,7 @@ it('keeps the course open while loading the article editor and refreshes the pic
 
 it('does not create an article if the browser blocks the editor tab', async () => {
   vi.stubGlobal('open', vi.fn(() => null));
-  const { result } = renderHook(() => useCourseArticleCreation('school', vi.fn()));
+  const { result } = renderHook(() => useCourseResourceCreation('school', vi.fn()));
   await act(async () => {
     await result.current.onCreateArticle?.();
   });
@@ -72,7 +72,7 @@ it('prevents a repeated creation while the first is running and closes the unuse
   const open = vi.fn(() => tab);
   vi.stubGlobal('open', open);
   mocks.create.mockResolvedValueOnce(undefined);
-  const { result } = renderHook(() => useCourseArticleCreation('school', vi.fn()));
+  const { result } = renderHook(() => useCourseResourceCreation('school', vi.fn()));
   await act(async () => {
     await Promise.all([result.current.onCreateArticle?.(), result.current.onCreateArticle?.()]);
   });
@@ -84,6 +84,38 @@ it('prevents a repeated creation while the first is running and closes the unuse
 it.each([[false, false], [true, true]])('keeps the article shortcut unavailable for the gated roles or devices', (canTeach, isPhone) => {
   mocks.canTeach = canTeach;
   mocks.isPhone = isPhone;
-  const { result } = renderHook(() => useCourseArticleCreation('school', vi.fn()));
+  const { result } = renderHook(() => useCourseResourceCreation('school', vi.fn()));
   expect(result.current.onCreateArticle).toBeUndefined();
+});
+
+it('opens school-scoped call and homework forms on teaching devices and refreshes the schedule on return', () => {
+  mocks.isPhone = true;
+  const tab = { opener: window };
+  const open = vi.fn(() => tab);
+  vi.stubGlobal('open', open);
+  const refresh = vi.fn();
+  const { result } = renderHook(() => useCourseResourceCreation('school', refresh));
+  expect(result.current.onOpenCreator?.(3)).toBe(true);
+  expect(open).toHaveBeenCalledWith('/app/schools/school/homework/new', '_blank');
+  expect(tab.opener).toBeNull();
+  act(() => {
+    expect(result.current.onOpenCreator?.(1)).toBe(true);
+  });
+  expect(open).toHaveBeenLastCalledWith('/app/schools/school/schedule?create=1', '_blank');
+  expect(refresh).not.toHaveBeenCalled();
+  window.dispatchEvent(new Event('focus'));
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
+it('does not expose creation outside the active teacher scope and reports blocked tabs', () => {
+  vi.stubGlobal('open', vi.fn(() => null));
+  const { result, rerender } = renderHook(school => useCourseResourceCreation(school, vi.fn()), { initialProps: 'other' });
+  expect(result.current.onOpenCreator).toBeUndefined();
+  mocks.canTeach = false;
+  rerender('school');
+  expect(result.current.onOpenCreator).toBeUndefined();
+  mocks.canTeach = true;
+  rerender('school');
+  expect(result.current.onOpenCreator?.(1)).toBe(false);
+  expect(mocks.warning).toHaveBeenCalledOnce();
 });

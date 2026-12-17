@@ -82,6 +82,12 @@ export interface CourseInput {
   keepCompletion?: boolean;
 }
 
+export interface CourseResourceActions {
+  onOpenCreator?: (type: 1 | 3) => boolean;
+  onCreateArticle?: () => void;
+  isCreatingArticle?: boolean;
+}
+
 export interface CourseResourceOption {
   key: string;
   title: string;
