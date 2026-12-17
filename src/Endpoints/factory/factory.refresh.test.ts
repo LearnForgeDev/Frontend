@@ -150,6 +150,8 @@ describe('Автоматическое обновление JWT', () => {
       if (config.url === SESSION_TEST_REFRESH_PATH) {
         return response(config, refreshed);
       }
+      expect(config.withCredentials).toBe(false);
+      expect(config.headers.get('Authorization') === `Bearer ${storedIdentity().jwtToken}`).toBe(true);
       joinAttempts += 1;
       if (joinAttempts <= 2) {
         throw requestError(config, HTTP_STATUS.UNAUTHORIZED);

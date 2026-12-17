@@ -118,13 +118,14 @@ async function applyRefreshedSession(identity: RequestSession) {
 }
 
 export function createQueryFnWithRefresh({
-  invalidateSessionOnRepeated401 = true, requestOwner, onStaleSuccess,
+  invalidateSessionOnRepeated401 = true, requestOwner, onStaleSuccess, bearerOnly = false,
 }: {
   invalidateSessionOnRepeated401?: boolean;
   requestOwner?: string;
+  bearerOnly?: boolean;
   onStaleSuccess?: (receipt: unknown) => void;
 } = {}) {
-  const instance = createQueryFn();
+  const instance = createQueryFn(bearerOnly);
 
   instance.interceptors.request.use(async (requestConfig: SessionRequestConfig) => {
     let identity = readRequestSession();
@@ -140,6 +141,9 @@ export function createQueryFnWithRefresh({
         throw createUnauthenticatedError();
       }
       identity = refreshed;
+    }
+    if (bearerOnly) {
+      requestConfig.headers.set('Authorization', `Bearer ${identity.jwtToken}`);
     }
     requestConfig.sessionIdentity = identity;
     return requestConfig;
@@ -185,10 +189,11 @@ export function createQueryFnWithRefresh({
   return instance;
 }
 
-export function createQueryFn() {
+export function createQueryFn(bearerOnly = false) {
   const instance = axios.create({
     baseURL: config.endpointUrl,
-    withCredentials: true,
+    withCredentials: !bearerOnly,
+    ...(bearerOnly && { adapter: 'fetch' }),
     timeout: REQUEST_TIMEOUT_MS,
   });
 

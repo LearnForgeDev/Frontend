@@ -31,6 +31,8 @@ screen. Existing `/onboarding?invite=...` links open that screen directly after
 sign-in. The authenticated preview returns the school's name and ID without
 consuming a use. The join request runs only after explicit confirmation.
 
+The join request sends the submitting account's bearer token and omits cookies
+so a delayed response cannot replace the browser's authentication cookie.
 Joining installs the normalized returned identity only when it belongs to the
 submitting account and that account still owns both the tab and stored session.
 Logout or replacement during the join or membership refresh prevents a late

@@ -42,6 +42,8 @@ export async function confirmInvite(page: Page) {
   await page.getByTestId('onboarding-join-submit').click();
   const response = await joined;
   expect(response.ok()).toBe(true);
+  expect(await response.request().headerValue('cookie') === null).toBe(true);
+  expect((await response.request().headerValue('authorization'))?.startsWith('Bearer ')).toBe(true);
   const identity = await response.json() as { userPublicId: string };
   await expect(page).toHaveURL(`${SCHOOL_PATH}/today`);
   expect(await storedSchool(page, identity.userPublicId)).toBe(SCHOOL_ID);
