@@ -5,5 +5,5 @@ export interface CallsInviteDialogProps {
   recipients: MemberDto[];
   isPending: boolean;
   onClose: () => void;
-  onInvite: (recipientUserPublicIds: string[]) => void;
+  onInvite: (recipientUserPublicIds: string[]) => Promise<string[]>;
 }

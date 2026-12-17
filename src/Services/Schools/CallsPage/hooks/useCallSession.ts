@@ -24,7 +24,7 @@ export function useCallSession(schoolPublicId: string) {
   const activeRoom = searchParams.get('room')?.trim() || '';
   const activeCallTitle = searchParams.get('title')?.trim() || '';
   const [attempt, setAttempt] = useState(0);
-  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
+  const [inviteConference, setInviteConference] = useState<string>();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const addToast = useToastStore(state => state.addToast);
@@ -121,12 +121,15 @@ export function useCallSession(schoolPublicId: string) {
     }
   };
 
-  const sendInvite = (recipientUserPublicIds: string[]) => {
-    if (!activeRoom || !conference) {
-      return;
+  const sendInvite = async (recipientUserPublicIds: string[]) => {
+    if (!activeRoom || !conference || conference.access.roomName !== inviteConference || invites.isPending) {
+      return [];
     }
-    invites.broadcastInvite({ room: activeRoom, title: activeCallTitle, recipientUserPublicIds });
-    setIsInviteDialogOpen(false);
+    const sent = await invites.broadcastInvite({ room: activeRoom, title: activeCallTitle, recipientUserPublicIds }).catch(() => []);
+    if (sent.length === recipientUserPublicIds.length) {
+      setInviteConference(current => current === conference.access.roomName ? undefined : current);
+    }
+    return sent;
   };
 
   return {
@@ -135,7 +138,7 @@ export function useCallSession(schoolPublicId: string) {
     isPending: session.isLoading, waiting: session.data === null && !callError,
     callError, isPrepared: Boolean(session.data && !callError), conference, presence, sharing, statusError: status.isError,
     retry: () => setAttempt(value => value + 1), close: () => setSearchParams({}),
-    invites, isInviteDialogOpen, openInvite: () => setIsInviteDialogOpen(true),
-    closeInvite: () => setIsInviteDialogOpen(false), sendInvite,
+    invites, isInviteDialogOpen: Boolean(conference && conference.access.roomName === inviteConference),
+    openInvite: () => setInviteConference(conference?.access.roomName), closeInvite: () => setInviteConference(undefined), sendInvite,
   };
 }

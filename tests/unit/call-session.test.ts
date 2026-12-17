@@ -123,7 +123,18 @@ describe('Meeting authorization, recovery and client disposal', () => {
     expect(mocks.status).not.toHaveBeenCalled();
     act(() => hook.result.current.openInvite());
     expect(hook.result.current.isInviteDialogOpen).toBe(true);
-    act(() => hook.result.current.sendInvite(['student']));
+    mocks.invite.mockResolvedValueOnce(['other']).mockRejectedValueOnce(new Error('link')).mockResolvedValueOnce(['student']);
+    await act(async () => {
+      expect(await hook.result.current.sendInvite(['student', 'other'])).toEqual(['other']);
+    });
+    expect(hook.result.current.isInviteDialogOpen).toBe(true);
+    await act(async () => {
+      expect(await hook.result.current.sendInvite(['student'])).toEqual([]);
+    });
+    expect(hook.result.current.isInviteDialogOpen).toBe(true);
+    await act(async () => {
+      expect(await hook.result.current.sendInvite(['student'])).toEqual(['student']);
+    });
     expect(mocks.invite).toHaveBeenCalledWith({ room: 'room-one', title: 'Lesson', recipientUserPublicIds: ['student'] });
     expect(hook.result.current.isInviteDialogOpen).toBe(false);
     const container = hook.result.current.containerRef.current;
@@ -140,7 +151,7 @@ describe('Meeting authorization, recovery and client disposal', () => {
   it('does not request access for an empty room and closes only its call query parameters', () => {
     const { result } = renderCall('');
     act(() => result.current.openInvite());
-    act(() => result.current.sendInvite(['student']));
+    void result.current.sendInvite(['student']);
     expect(mocks.token).not.toHaveBeenCalled();
     expect(mocks.invite).not.toHaveBeenCalled();
     act(() => result.current.closeInvite());
