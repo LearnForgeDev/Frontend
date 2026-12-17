@@ -59,9 +59,9 @@ function readRequestSession(): RequestSession {
     useGlobalContext.getState().auth.logout();
     throw createUnauthenticatedError();
   }
-  const owner = readStoredSessionOwner();
-  if (!owner || owner === useGlobalContext.getState().auth.user?.userPublicId) {
-    useGlobalContext.getState().auth.logout();
+  const auth = useGlobalContext.getState().auth;
+  if (auth.user || !readStoredSessionOwner()) {
+    auth.logout();
   }
   throw createUnauthenticatedError();
 }

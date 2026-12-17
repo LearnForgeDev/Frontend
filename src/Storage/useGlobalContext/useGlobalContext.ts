@@ -3,7 +3,7 @@ export type { User, GlobalState } from './useGlobalContext.type';
 import { create } from 'zustand';
 import { readStoredSchool } from '@/Services/Schools/schools.storage';
 import type { UserIdentity } from '@/Assets/Types/commonTypes.ts';
-import { persistActiveSchool, persistUserIdentity } from './useGlobalContext.utils';
+import { persistActiveSchool, persistUserIdentity, readStoredSessionOwner } from './useGlobalContext.utils';
 import { USER_STORAGE_KEY } from '../UserContext/UserContext.const';
 import { getJwtExpiry } from '@/Endpoints/auth/utils';
 
@@ -73,7 +73,10 @@ export const useGlobalContext = create<GlobalState>((set) => ({
         logout: () =>
             set((state) => {
                 try {
-                    localStorage.removeItem(USER_STORAGE_KEY);
+                    const owner = readStoredSessionOwner();
+                    if (!owner || !state.auth.user || owner === state.auth.user.userPublicId) {
+                        localStorage.removeItem(USER_STORAGE_KEY);
+                    }
                 } catch {
                     // ignore storage errors
                 }

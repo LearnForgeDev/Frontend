@@ -78,7 +78,8 @@ submission happens before JavaScript handles the event.
 
 A refresh for the same account preserves the school already selected in that tab.
 The saved account preference is read when a session first opens. A protected
-request in a stale tab must leave credentials installed by another tab intact.
+request in a stale tab clears its in-memory identity and account caches.
+Credentials installed by another account in a different tab remain intact.
 A [school request](onboarding.md) may preserve its confirmed receipt under the
 original account even when the response is rejected for the current session.
 

@@ -50,6 +50,9 @@ describe('Автоматическое обновление JWT', () => {
     await expect(authEndpoints.requestSchool({ schoolName: 'Школа' }, SESSION_TEST_USER_ID, remember))
       .rejects.toMatchObject({ status: HTTP_STATUS.UNAUTHORIZED });
     expect(remember).toHaveBeenCalledWith('original-request');
+    expect(useGlobalContext.getState().auth.isAuthenticated).toBe(false);
+    expect(useGlobalContext.getState().auth.user).toBeNull();
+    await expect(createQueryFnWithRefresh().get(SESSION_TEST_RESOURCE_PATH)).rejects.toBeDefined();
     expect(storedIdentity().userPublicId).toBe(next.userPublicId);
     useGlobalContext.getState().auth.setUser(next);
     await expect(authEndpoints.requestSchool({ schoolName: 'Школа' }, SESSION_TEST_USER_ID, remember))
