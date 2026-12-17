@@ -1,6 +1,9 @@
 # Chat and message history
 
-The shared header shows the selected conversation on phones. Its 44px back control returns to the chat list. Wider screens keep the conversation identity and call controls in the conversation pane.
+Below the medium viewport breakpoint, the chat list and active conversation
+share one pane, including in resized desktop windows. The header shows the
+conversation name and a back control that returns to the list. Wider windows
+show both panes. Resizing keeps the current conversation and draft.
 
 Direct recipient links use `/app/chats?user=…&share=…`. Opening a link checks
 current membership for both participants. Either participant can reopen their

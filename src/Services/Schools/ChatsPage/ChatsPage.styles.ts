@@ -36,18 +36,19 @@ export const styles = {
     },
   },
   chatArea: {
+    minWidth: 0,
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
     backgroundColor: (theme: Theme) => theme.palette.action.hover + '22',
   },
   chatHeader: {
-    padding: (theme: Theme) => theme.spacing(2),
+    padding: { xs: 1, sm: 2 },
     borderBottom: (theme: Theme) => `1px solid ${theme.palette.divider}`,
     backgroundColor: (theme: Theme) => theme.palette.background.paper,
     display: 'flex',
     alignItems: 'center',
-    gap: (theme: Theme) => theme.spacing(2),
+    gap: { xs: 1, sm: 2 },
   },
   chatHeaderTitle: {
     fontWeight: 600,
@@ -57,6 +58,7 @@ export const styles = {
     minWidth: 0,
   },
   messagesArea: {
+    overflowWrap: 'anywhere',
     flexGrow: 1,
     overflowY: 'auto',
     padding: (theme: Theme) => theme.spacing(2),
