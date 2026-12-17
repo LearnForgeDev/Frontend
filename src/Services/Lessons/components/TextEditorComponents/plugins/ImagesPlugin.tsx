@@ -1,3 +1,5 @@
+import { useNotification } from '@/Assets/Hooks/useNotification/useNotification';
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { RESIZE_IMAGE_COMMAND } from '@/Services/Lessons/imageCommands.const';
 import type { InsertImagePayload } from './ImagesPlugin.type';
@@ -26,6 +28,7 @@ export default function ImagesPlugin({
 }): JSX.Element | null {
   const [editor] = useLexicalComposerContext();
   const schoolPublicId = useSchoolId();
+  const { createNotification } = useNotification();
 
   useEffect(() => {
     if (!editor.hasNodes([ImageNode])) {
@@ -96,7 +99,10 @@ export default function ImagesPlugin({
                     }
                   });
                 })
-                .catch((err) => logger.logEventForDebug(DebugSeverity.DANGER, 'Caught error', err));
+                .catch((err) => {
+                  logger.logEventForDebug(DebugSeverity.DANGER, 'Caught error', err);
+                  createNotification('Ошибка при загрузке изображения', schoolQuotaMessage(err), 'error');
+                });
 
               return true;
             }
@@ -122,7 +128,7 @@ export default function ImagesPlugin({
         COMMAND_PRIORITY_LOW
       ),
     );
-  }, [captionsEnabled, editor, schoolPublicId]);
+  }, [captionsEnabled, createNotification, editor, schoolPublicId]);
 
   return null;
 }

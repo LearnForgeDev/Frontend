@@ -6,6 +6,7 @@ import { AxiosError } from 'axios';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ApiFile } from '@/Endpoints';
 import { REQUEST_ERROR_MESSAGES } from '@/Endpoints/factory/factory.const';
+import { useGlobalNotificationStore } from '@/Storage/globalNotificationStore';
 import { useFiles } from '@/Services/Schools/FilesPage/hooks/useFiles';
 import FilesList from '@/Services/Schools/FilesPage/components/FilesList';
 import FilesWorkspace from '@/Services/Schools/FilesPage/components/FilesWorkspace';
@@ -180,6 +181,21 @@ it('shows loading instead of a cached error while a real retry is pending', asyn
   expect(first.result.current.errorMessage).toBeNull();
   await act(async () => resolve([]));
   await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+});
+
+it('keeps existing files usable and gives a storage action after a rejected upload', async () => {
+  const { wrapper } = makeScope();
+  const data = { code: 'school_quota_exceeded', quota: 'storageBytes' };
+  mocks.listFiles.mockResolvedValue([{ publicId: 'old', fileName: 'lesson.txt', sizeBytes: 12, uploadedAt: '2026-12-05T12:00:00Z' }]);
+  mocks.uploadFileDirectPipeline.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data } });
+  render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
+  await screen.findByText('lesson.txt');
+  fireEvent.drop(screen.getByTestId('files-dropzone'), { dataTransfer: { files: [new File(['data'], 'failed.txt')] } });
+  const reason = await screen.findByText(/диске школы.*увеличить лимит/);
+  expect(useGlobalNotificationStore.getState().notifications.at(-1)?.subtitle).toBe(reason.textContent);
+  expect(within(screen.getByTestId('file-old')).getByTestId('file-download')).toBeTruthy();
+  expect(mocks.uploadFileDirectPipeline).toHaveBeenCalledOnce();
+  useGlobalNotificationStore.getState().clearNotifications();
 });
 
 it('retains the right filename during cancel and Escape, even after reopening during exit', () => {

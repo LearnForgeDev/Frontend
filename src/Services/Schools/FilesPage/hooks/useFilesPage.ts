@@ -1,3 +1,4 @@
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { useState, useRef } from 'react';
 import type { DragEvent } from 'react';
 import { filesEndpoints, type ApiFile } from '@/Endpoints';
@@ -65,6 +66,7 @@ export function useFilesPage(schoolPublicId: string) {
   const handleUploadFiles = async (selectedFiles: File[]) => {
     let successCount = 0;
     let failCount = 0;
+    let quotaMessage: string | undefined;
 
     for (let i = 0; i < selectedFiles.length; i++) {
       const file = selectedFiles[i];
@@ -117,10 +119,12 @@ export function useFilesPage(schoolPublicId: string) {
 
         logger.logEventForDebug(DebugSeverity.DANGER, 'Log:', err);
         failCount++;
+        const reason = schoolQuotaMessage(err);
+        quotaMessage ??= reason;
         setUploadItems((prev) =>
           prev.map((item) =>
             item.id === uploadId
-              ? { ...item, status: 'error', errorMessage: 'Не удалось загрузить файл.' }
+              ? { ...item, status: 'error', errorMessage: reason ?? 'Не удалось загрузить файл.' }
               : item
           )
         );
@@ -134,8 +138,8 @@ export function useFilesPage(schoolPublicId: string) {
       await refetch();
       showNotification({
         id: `upload-success-${Date.now()}`,
-        title: 'Загрузка успешна',
-        subtitle: `Загружено файлов: ${successCount}` + (failCount > 0 ? `, не удалось загрузить: ${failCount}` : ''),
+        title: failCount ? 'Часть файлов не загрузилась' : 'Загрузка успешна',
+        subtitle: quotaMessage ?? `Загружено файлов: ${successCount}` + (failCount > 0 ? `, не удалось загрузить: ${failCount}` : ''),
         priority: 'low',
         time: FILE_FEEDBACK_DURATION_MS,
       });
@@ -143,7 +147,7 @@ export function useFilesPage(schoolPublicId: string) {
       showNotification({
         id: `upload-failed-${Date.now()}`,
         title: 'Ошибка загрузки',
-        subtitle: 'Не удалось загрузить выбранные файлы.',
+        subtitle: quotaMessage ?? 'Не удалось загрузить выбранные файлы.',
         priority: 'high',
         time: FILE_ERROR_DURATION_MS,
       });

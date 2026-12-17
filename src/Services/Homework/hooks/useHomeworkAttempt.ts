@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import { homeworkEndpoints } from '@/Endpoints/Homework/homework';
 import type { HomeworkAnswerInput, HomeworkAttemptDto } from '@/Endpoints/Homework/homework.type';
 import { filesEndpoints } from '@/Endpoints/files/files.endpoints';
+import { uploadWithReservation } from '@/Assets/schoolQuota.errors';
 import { calculateContentMd5Base64 } from '@/Endpoints/files/md5.utils';
 import { homeworkActions } from '@/Storage/Homework/homework.slice';
 import { HEARTBEAT_MS, MAX_ANSWER_FILE_BYTES } from '../homework.const';
@@ -225,9 +226,15 @@ export function useHomeworkAttempt() {
         throw new Error('Файл должен быть не больше 20 МБ.');
       }
       const contentMd5 = await calculateContentMd5Base64(file);
-      const presign = await homeworkEndpoints.presign(schoolPublicId, attemptPublicId, questionId, file.name, contentMd5);
-      await filesEndpoints.uploadFileDirect(presign.uploadUrl, file, file.type, contentMd5);
-      receive(await homeworkEndpoints.completeUpload(schoolPublicId, attemptPublicId, { questionId, fileName: file.name, storageKey: presign.storageKey, mimeType: file.type || 'application/octet-stream', sizeBytes: file.size, tabId }));
+      const metadata = { questionId, fileName: file.name, sizeBytes: file.size };
+      const updated = await uploadWithReservation(async () => {
+        const { uploadUrl, storageKey } = await homeworkEndpoints.presign(schoolPublicId, attemptPublicId, { ...metadata, contentMd5 });
+        await filesEndpoints.uploadFileDirect(uploadUrl, file, file.type, contentMd5);
+        return homeworkEndpoints.completeUpload(schoolPublicId, attemptPublicId, {
+          ...metadata, storageKey, mimeType: file.type || 'application/octet-stream', tabId,
+        });
+      });
+      receive(updated);
     });
     setBusy(false);
     pending.current = false;

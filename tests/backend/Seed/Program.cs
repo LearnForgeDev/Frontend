@@ -2,6 +2,7 @@ using LearnForge.Domain.Default.Models;
 using LearnForge.Infrastructure.Persistence.DBContexts;
 using LearnForge.Infrastructure.Services;
 using LearnForge.Infrastructure.Services.AuthServices;
+using LearnForge.Infrastructure.Services.Subscriptions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -28,6 +29,17 @@ await master.SaveChangesAsync();
 var school = await new SchoolProvisioningService(master, configuration)
     .ProvisionSchoolAsync("CI School", owner);
 school.PublicId = Guid.Parse("11111111-1111-4111-8111-111111111111");
+var plan = await master.SubscriptionPlans.SingleAsync(candidate => candidate.Code == "custom" && candidate.Available);
+var subscription = await master.SchoolSubscriptions.FindAsync(school.Id);
+if (subscription is null)
+{
+    subscription = new SchoolSubscription { SchoolId = school.Id };
+    master.SchoolSubscriptions.Add(subscription);
+}
+subscription.PlanCode = plan.Code;
+subscription.PlanSnapshot = plan.Definition;
+subscription.Limits = new(50, 10, 5);
+subscription.ExpiresAt = DateTimeOffset.UtcNow.AddMonths(1);
 master.UserRoles.AddRange(
     new UserRole { User = teacher, School = school, Role = Role.Teacher },
     new UserRole { User = student, School = school, Role = Role.Student },

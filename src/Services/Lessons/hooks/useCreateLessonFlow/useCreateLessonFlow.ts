@@ -1,3 +1,4 @@
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useState } from 'react';
 import { useLessonMutations } from '../useLessonMutations/useLessonMutations';
@@ -49,7 +50,7 @@ export function useCreateLessonFlow({
     } catch (error) {
       logger.logEventForDebug(DebugSeverity.DANGER, 'Failed to create lesson flow', error);
       setIsFileUploading(false);
-      createNotification('Ошибка при создании статьи', undefined, 'error');
+      createNotification('Ошибка при создании статьи', schoolQuotaMessage(error), 'error');
     }
   };
 

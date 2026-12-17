@@ -2,6 +2,7 @@ name: learnforge-ci
 
 x-backend-environment: &backend-environment
   ASPNETCORE_ENVIRONMENT: Development
+  Subscriptions__Mode: mock
   ASPNETCORE_URLS: http://+:8080
   DOTNET_RUNNING_IN_CONTAINER: "true"
   UseHttpsRedirection: "false"

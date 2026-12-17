@@ -54,6 +54,9 @@ secrets in knowledge docs or screenshots intended for sharing.
 An invalid, expired, exhausted or revoked link has no confirmation action. A
 temporary preview failure offers retry. The backend rechecks the token at join
 time, since validity can change after preview.
+When joining returns HTTP 409 with `school_quota_exceeded`, identify the full
+student or teacher quota and direct the user to the owner. Keep confirmation
+available and preserve the current identity and school.
 
 A rejected, expired or revoked invitation can return 401 even after the account's
 refresh succeeds. Keep the authenticated session, show the invitation failure and

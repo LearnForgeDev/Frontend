@@ -8,6 +8,7 @@ School routes below start at `/app`. The workspace restores the signed-in accoun
 | --- | --- | --- |
 | [Authentication and session](auth-session.md) | Login, registration, restore, logout; `/auth/*` | Implemented |
 | [Schools and access](schools-access.md) | Membership, school switching, navigation, guards; `/app`, `/app/schools` | Implemented |
+| [Subscriptions](subscriptions.md) | Owner settings, school quota usage, server quotes and checkout at `/app/subscription` | Checkout requires payment configuration |
 | [Portable school links](school-links.md) | Authorized resource links across schools | Implemented |
 | [Onboarding](onboarding.md) | Request a school, wait for provisioning, join by invitation; `/onboarding/*` | Implemented |
 | [Students and invitations](students-invitations.md) | Student roster, groups and invitation lifecycle; `students` | Implemented |

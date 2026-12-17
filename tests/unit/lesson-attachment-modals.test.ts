@@ -97,6 +97,16 @@ it('retains the attachment modal on upload failure and retries through drag and 
   expect(screen.queryByText('Ошибка при загрузке файла')).toBeNull();
 });
 
+it('leaves the modal open with a storage action on a rejected multipart upload', async () => {
+  const data = { code: 'school_quota_exceeded', quota: 'storageBytes' };
+  endpoints.upload.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data } });
+  const { input, onClose } = renderFileModal();
+  fireEvent.change(input, { target: { files: [new File(['data'], 'lesson.txt')] } });
+  expect(await screen.findByText(/диске школы.*увеличить лимит/)).toBeTruthy();
+  expect(input.disabled).toBe(false);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
 it('rejects an attachment when no school is selected', async () => {
   school.id = '';
   const { input, onClose } = renderFileModal();

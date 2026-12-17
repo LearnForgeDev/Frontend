@@ -3,15 +3,16 @@ import { useHeader } from './hooks/useHeader';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
-import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation, useRoutes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
+import { routes } from '@/Router/RouteTree';
+import type { SchoolRole, UserSchoolInfo } from '@/Endpoints/schools/schools.contract.type';
 import SchoolAccessGuard from '@/Router/SchoolAccessGuard';
 import CoursePage from '@/Services/Courses/CoursePage';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import AppShell from './AppShell';
 
-const mocks = vi.hoisted(() => ({ schools: vi.fn(), course: vi.fn(), createLink: vi.fn(), resolveLink: vi.fn() }));
+const mocks = vi.hoisted(() => ({ schools: vi.fn(), showSubscription: vi.fn(), course: vi.fn(), createLink: vi.fn(), resolveLink: vi.fn() }));
 vi.mock('@/Services/Schools/hooks/useMySchools', () => ({ useMySchools: mocks.schools }));
 vi.mock('@/Services/Courses/hooks/useCoursePage', () => ({ useCoursePage: mocks.course }));
 vi.mock('@/Services/Courses/components/CourseEditorModal/CourseEditorModal', () => ({ default: () => null }));
@@ -20,8 +21,18 @@ vi.mock('@/Endpoints/SchoolLinks/schoolLinks', () => ({
   resolveSchoolLink: mocks.resolveLink,
 }));
 vi.mock('@/Services/Chat/components/ChatWidget/ChatWidget', () => ({ default: () => null }));
+vi.mock('@/Services/Auth/hooks/useUser', () => ({ useUser: () => ({ isRestoring: false, isRestoreError: false }) }));
+vi.mock('@/Services/Chat/components/ChatProvider/ChatProvider', () => ({ ChatProvider: () => null }));
+vi.mock('@/Services/Today/TodayPage', () => ({ default: () => <h1>Сегодня в школе</h1> }));
+vi.mock('@/Services/Schools/SubscriptionPage/SubscriptionPage', () => ({
+  default: () => {
+    mocks.showSubscription();
+    return <h1>Подписка школы</h1>;
+  },
+}));
 
 const school: UserSchoolInfo = { schoolPublicId: 'school', schoolName: 'Тестовая школа', roles: ['Teacher'] };
+const clients = new Set<QueryClient>();
 
 function CurrentPath() {
   const location = useLocation();
@@ -35,6 +46,23 @@ function renderShell(path = '/app/today') {
   </Routes></MemoryRouter>);
 }
 
+function RegisteredRoutes() {
+  return useRoutes(routes);
+}
+
+function renderWorkspace(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  clients.add(client);
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <CurrentPath />
+        <Suspense fallback={null}><RegisteredRoutes /></Suspense>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.schools.mockReturnValue({ data: [school] });
@@ -46,6 +74,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
+  clients.forEach(client => client.clear());
+  clients.clear();
   useGlobalContext.getState().auth.logout();
   localStorage.clear();
 });
@@ -198,4 +228,42 @@ it('lists the payment catalogue and leaves unpaid sections out of navigation', (
   expect(within(navigation).queryByTestId('nav-desktop-schedule')).toBeNull();
   fireEvent.click(within(navigation).getByTestId('nav-desktop-payments'));
   expect(screen.getByTestId('current-path').textContent).toBe('/app/payments');
+});
+
+describe('School subscription access', () => {
+  it.each(['desktop', 'mobile'])('opens school settings for the owner from %s navigation', async navigation => {
+    mocks.schools.mockReturnValue({ data: [{ ...school, roles: ['Owner'] }] });
+    renderWorkspace('/app/today');
+    await screen.findByRole('heading', { name: 'Сегодня в школе' });
+
+    let menu = screen.getByRole('complementary');
+    if (navigation === 'mobile') {
+      fireEvent.click(screen.getByTestId('nav-mobile-more'));
+      menu = await screen.findByRole('dialog', { name: 'Разделы' });
+    }
+    fireEvent.click(within(menu).getByRole('button', { name: 'Настройки школы', hidden: navigation === 'desktop' }));
+
+    expect(await screen.findByRole('heading', { name: 'Подписка школы' })).toBeTruthy();
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/subscription');
+  });
+
+  it.each(['Teacher', 'Student'] satisfies SchoolRole[])('redirects a %s who owns a different school', async role => {
+    mocks.schools.mockReturnValue({
+      data: [
+        { ...school, roles: [role] },
+        { schoolPublicId: 'other', schoolName: 'Другая школа', roles: ['Owner'] },
+      ],
+    });
+    useGlobalContext.getState().auth.setActiveSchoolPublicId(school.schoolPublicId);
+    renderWorkspace('/app/subscription');
+
+    expect(await screen.findByRole('heading', { name: 'Сегодня в школе' })).toBeTruthy();
+    expect(screen.getByTestId('current-path').textContent).toBe('/app/today');
+    expect(mocks.showSubscription).not.toHaveBeenCalled();
+    const sidebar = screen.getByRole('complementary');
+    expect(within(sidebar).queryByRole('button', { name: 'Настройки школы', hidden: true })).toBeNull();
+    fireEvent.click(screen.getByTestId('nav-mobile-more'));
+    const menu = await screen.findByRole('dialog', { name: 'Разделы' });
+    expect(within(menu).queryByRole('button', { name: 'Настройки школы' })).toBeNull();
+  });
 });

@@ -7,6 +7,13 @@ account-keyed session boundary. Server rendering does not share a module singlet
 between requests. Account replacement creates a fresh store; late responses can
 only update their original account's store.
 
+[Subscription](subscriptions.md) queries and checkout results use RTK Query inside
+this store. Reads include school identity and any verified return order ID. The
+order is checked before reloading the school in one query. Quotes include the plan and all
+three limits. Unused data is evicted on exit. Only the unsaved control values and
+the current payment retry key live in the editor. The backend owns the pending
+order and restores it on reload, including in the subscription mock environment.
+
 The homework module uses this store for confirmed definitions, immutable-version
 attempts, histories and unsaved business drafts. Entities and recovery snapshots
 also include school/resource scope. Public feature hooks expose data and operations;

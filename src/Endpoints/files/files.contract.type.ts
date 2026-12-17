@@ -11,7 +11,7 @@ export interface ApiFile {
 
 export interface RequestDirectUploadUrlRequest {
   fileName: string;
-  sizeBytes?: number;
+  sizeBytes: number;
   mimeType?: string;
   contentMd5: string;
   bucketType?: string;
@@ -25,7 +25,7 @@ export interface PresignResponseDto {
 export interface CompleteDirectUploadRequest {
   storageKey: string;
   fileName: string;
-  sizeBytes?: number;
+  sizeBytes: number;
   mimeType?: string;
   allowedUserPublicIds?: string[];
   allowedGroupIds?: number[];

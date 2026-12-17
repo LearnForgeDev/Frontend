@@ -1,3 +1,4 @@
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import { useCallback, useEffect } from 'react';
 import { isAxiosError } from 'axios';
@@ -31,9 +32,9 @@ export function useHomeworkScope() {
         404: 'Задание или работа недоступны. Обновите страницу.',
         409: 'Данные изменились или действие сейчас недоступно. Сохраните нужный текст и обновите работу.',
       };
-      const message = status && messages[status] ? messages[status] : error instanceof Error && /[А-Яа-яЁё]/.test(error.message)
+      const fallback = status && messages[status] ? messages[status] : error instanceof Error && /[А-Яа-яЁё]/.test(error.message)
         ? error.message : 'Не удалось выполнить действие. Повторите попытку.';
-      dispatch(homeworkActions.requestFailed({ scope, error: message }));
+      dispatch(homeworkActions.requestFailed({ scope, error: schoolQuotaMessage(error) ?? fallback }));
       return null;
     }
   }, [dispatch, scope]);

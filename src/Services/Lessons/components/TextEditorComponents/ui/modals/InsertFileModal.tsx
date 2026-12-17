@@ -1,3 +1,4 @@
+import { schoolQuotaMessage } from '@/Assets/schoolQuota.errors';
 import { useSchoolId } from '@/Services/Schools/hooks/useSchoolId';
 import type { DragEvent, ChangeEvent } from 'react';
 import { Modal } from '@/Assets/Components/Modal/Modal';
@@ -60,7 +61,7 @@ export default function InsertFileModal({onClose}: {onClose: () => void}) {
         handleInsert(url, file.name, file.size);
       } catch (error) {
         logger.logEventForDebug(DebugSeverity.DANGER, 'Failed to upload file', error);
-        setFileUrlError('Ошибка при загрузке файла');
+        setFileUrlError(schoolQuotaMessage(error) ?? 'Ошибка при загрузке файла');
       } finally {
         setIsUploading(false);
       }

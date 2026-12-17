@@ -146,6 +146,13 @@ export interface HomeworkAnswerInput {
   selectedOptionIds?: number[];
   tabId?: string;
 }
+export interface HomeworkPresignInput {
+  questionId: number;
+  fileName: string;
+  sizeBytes: number;
+  contentMd5: string;
+}
+
 export interface HomeworkUploadInput {
   questionId: number;
   storageKey: string;

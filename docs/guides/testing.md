@@ -6,7 +6,11 @@ otherwise CI creates its temporary backend. This keeps new homework contracts an
 tenant migrations under test before deployment, without relying on an older shared
 server. The frontend and companion backend draft PRs must retain matching revisions.
 The seed preserves tenant profiles already created by school provisioning instead
-of inserting duplicate owners.
+of inserting duplicate owners. CI School starts with an active subscription so
+invitation tests can add students and teachers. CI Other School uses free limits.
+Subscription browser checks require server-side mock mode on an isolated test
+database. They verify the mode before creating or confirming a renewal.
+Keep the shared test backend on the same contract as the temporary backend.
 
 Executable details belong in [package.json](../../package.json), the
 [verification workflow](../../.github/workflows/test.yml) and the

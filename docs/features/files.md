@@ -26,6 +26,16 @@ After a failure or cancellation, users can select the same file again without
 reloading. The upload queue processes each file in order, even if an earlier
 upload fails or is cancelled. An empty selection starts no upload.
 
+Every direct upload reserves the actual file size at presign. Each transfer needs
+its own storage key, even for simultaneous uploads of identical files. On HTTP 409
+with `upload_reservation_expired` or `upload_size_exceeds_reservation`, repeat
+presign, byte transfer and completion once with a fresh key. Cancellation stops
+that retry. A second reservation failure asks the user to upload again.
+A `school_quota_exceeded` conflict on direct or multipart upload explains how to
+free space or request more storage from the owner. The server counts outstanding
+reservations. Existing authorized files remain usable and other conflicts retain
+their usual behavior.
+
 Lists use a school and category/bucket scope. Download obtains authorized file bytes.
 An absent school disables listing without showing an error or a confirmed empty list.
 Errors describe the HTTP outcome: denied access is not presented as a connection
