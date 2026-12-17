@@ -63,7 +63,11 @@ hidden on the call page to keep meeting controls accessible.
 ## Existing behavior and gaps
 
 History is read from the backend and realtime notifications trigger history
-refresh. Message sends use the realtime transport. The full chat page and the
+refresh. Full and quick chat show loading and retry separately from a confirmed
+empty history. Transient failures keep the last successful history for that
+account, school and conversation in memory. An authorization denial or missing
+thread clears those messages. Message sends use the realtime transport.
+The full chat page and the
 bottom-right quick chat use the same account- and school-scoped member list.
 Only other confirmed school members appear as direct contacts. Selecting one
 opens the existing backend history immediately, including messages received
