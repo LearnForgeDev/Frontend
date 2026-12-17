@@ -177,7 +177,7 @@ test('SCHEDULE-16: широкая сетка недели открывается
   const main = page.getByRole('main');
   const sidebar = page.getByRole('complementary', { name: 'Навигация по календарю' });
   const calendar = page.getByTestId('schedule-calendar');
-  await chooseScheduleView(page, 'Неделя');
+  await expect(page.getByRole('combobox', { name: 'Вид расписания' })).toHaveText('Неделя');
   const grid = calendar.getByRole('region', { name: 'Временная сетка недели' });
   const firstSlot = grid.getByTestId(`schedule-slot-${week.days[0].slotDate}-8`);
   await expect(firstSlot).toBeInViewport();
@@ -196,11 +196,10 @@ test('SCHEDULE-16: широкая сетка недели открывается
   await expect(grid).toHaveCSS('overflow', 'visible');
   await expect(sidebar).toHaveCSS('position', 'sticky');
   await expect(sidebar).toHaveCSS('overflow', 'visible');
-  await expect(page.getByRole('listbox')).toHaveCount(0);
   const initialScroll = 8 * 64;
   await expect(main).toHaveJSProperty('scrollTop', initialScroll);
-  const hourBounds = (await firstHour.boundingBox())!;
-  await page.mouse.move(hourBounds.x + hourBounds.width / 2, hourBounds.y + hourBounds.height / 2);
+  await firstHour.hover();
+  await expect.poll(() => firstHour.evaluate(element => element.matches(':hover'))).toBe(true);
   await expect(main).toHaveJSProperty('scrollTop', initialScroll);
   await page.mouse.wheel(0, 320);
   await expect.poll(() => main.evaluate(element => element.scrollTop)).toBeGreaterThan(initialScroll);
