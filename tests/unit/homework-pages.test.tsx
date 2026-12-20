@@ -364,6 +364,10 @@ describe('Teacher review', () => {
     view.rerender(<HomeworkReviewPage />);
     fireEvent.click(screen.getByRole('button', { name: 'К очереди проверки' }));
     expect(navigate).toHaveBeenLastCalledWith('/app/homework/review-queue');
+    search = new URLSearchParams({ from: 'review-queue', homework: 'id+1&2' });
+    view.rerender(<HomeworkReviewPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'К очереди проверки' }));
+    expect(navigate).toHaveBeenLastCalledWith('/app/homework/review-queue?homework=id%2B1%262');
   });
   it('renders objective answer keys and locks released reviews', () => {
     const question = homeworkQuestion({ questionType: 1, options: [{ id: 9, position: 0, text: 'Правильный вариант', value: null, isCorrect: true }] });

@@ -1,17 +1,8 @@
-import type { HomeworkDto } from '@/Endpoints/Homework/homework.type';
 import type { useHomework } from './hooks/useHomework';
+
+export type CatalogueLayout = 'list' | 'cards' | 'calendar';
 
 export interface HomeworkCatalogueProps {
   view: Pick<ReturnType<typeof useHomework>, 'schoolPublicId' | 'userPublicId' | 'homeworks' | 'status' | 'error' | 'refresh'>;
   canTeach: boolean;
-}
-
-export interface HomeworkListProps {
-  homeworks: HomeworkDto[];
-  showPublication: boolean;
-}
-
-export interface HomeworkRowProps {
-  homework: HomeworkDto;
-  showPublication: boolean;
 }

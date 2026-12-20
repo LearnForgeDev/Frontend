@@ -19,7 +19,9 @@ export default function HomeworkReviewPage() {
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const fromQueue = search.get('from') === 'review-queue';
-  const backPath = fromQueue ? HOMEWORK_REVIEW_QUEUE_PATH
+  const homework = search.get('homework');
+  const queuePath = homework ? `${HOMEWORK_REVIEW_QUEUE_PATH}?homework=${encodeURIComponent(homework)}` : HOMEWORK_REVIEW_QUEUE_PATH;
+  const backPath = fromQueue ? queuePath
     : attempt ? `/app/homework/${encodeURIComponent(attempt.homeworkPublicId)}` : '/app/homework';
   useHeader({
     title: attempt?.homework.title ?? 'Проверка работы',

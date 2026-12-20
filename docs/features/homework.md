@@ -17,6 +17,15 @@ The school catalogue links each assignment to its detail page and shows its
 question count, maximum points and deadline when supplied. School teaching access
 controls creation. An assignment's manage permission controls its publication label.
 
+The list opens in deadline order. Cards and the calendar share its search and
+filters. List and cards can also sort by title, newest creation or, for teachers,
+number of waiting submissions. The calendar groups work by local day and always
+uses chronological order. Changing the month moves the date picker. Selecting a
+marked day narrows the agenda and result count until filters reset, the day
+is cleared, the view or month changes or that day has no matches. Missing and unreadable deadlines remain in separate groups at the
+end. Illustrations are decorative, chosen locally from the title with a notebook
+fallback. They do not define a subject or change the assignment.
+
 Search matches the title or description without regard to case or surrounding
 whitespace. The publication filter appears when the catalogue includes assignments
 the user can manage. All assignments remain available under the default option.
@@ -37,6 +46,12 @@ submissions or open the shared **На проверку** queue.
 
 Teachers and owners see submitted and in-review work for the active school, oldest
 submission first. The backend checks the same school permission as the review page.
+The catalogue reads this same queue only with teaching access. Counts refer to
+waiting submissions, independent of publication. A failed refresh offers its own
+retry and leaves the catalogue usable. The header opens the school queue. An
+assignment count opens the queue filtered by its public ID, with a way back to
+all work. The review back action preserves that filter.
+
 The queue opens in the active school without a share token. Each row opens the
 actual attempt, and the review back button returns to the queue.
 The queue refreshes on entry, focus and reconnection, and periodically while visible.
