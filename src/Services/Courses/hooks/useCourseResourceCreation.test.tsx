@@ -125,7 +125,7 @@ it('does not expose creation outside the active teacher scope and reports blocke
   expect(mocks.warning).toHaveBeenCalledOnce();
 });
 
-it('refreshes only the matching course editor after a single event and a completed series without a focus change', async () => {
+it('refreshes only the matching course editor once after creation without a focus change', async () => {
   const refresh = vi.fn();
   const closed = vi.fn();
   renderHook(() => useCourseResourceCreation('school', refresh));
@@ -147,14 +147,7 @@ it('refreshes only the matching course editor after a single event and a complet
     await result.current.createEvent.mutateAsync(input);
   });
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-  await act(async () => {
-    await result.current.createSeries.mutateAsync({
-      events: [input, { ...input, startUtc: '2027-01-08T10:00:00Z', endUtc: '2027-01-08T11:00:00Z' }],
-      confirmed: 0, retry: false, onProgress: vi.fn(),
-    });
-  });
-  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
-  expect(mocks.createEvent).toHaveBeenCalledTimes(3);
+  expect(mocks.createEvent).toHaveBeenCalledOnce();
   expect(closed).not.toHaveBeenCalled();
 });
 

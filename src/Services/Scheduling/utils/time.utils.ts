@@ -44,6 +44,13 @@ export function isSameDay(a: Date, b: Date): boolean {
 }
 export const isSameUtcDay = isSameDay;
 
+export function getScheduleOverviewRange(today = new Date()) {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 365);
+  return { fromUtc: start.toISOString(), toUtc: end.toISOString(), includeAllNonRecurring: true };
+}
+
 export function getWeekStart(date: Date): Date {
   const base = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const dow = (base.getDay() + 6) % 7;

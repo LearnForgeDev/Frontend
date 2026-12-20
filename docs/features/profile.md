@@ -28,8 +28,9 @@ profile loop falls back to the selected confirmed school's Today page, or `/app`
 without a school. Back does not depend on external browser history.
 
 The route is outside a school URL. It selects the available stored active school,
-otherwise the first teaching membership, otherwise the first membership. The schedule
-query and event link both use that confirmed school. Opening the event records
+otherwise the first teaching membership, otherwise the first membership. The
+[schedule overview](scheduling.md#data-and-dependencies) and event link both use
+that confirmed school. Opening the event records
 that selection before navigating into the calendar. With no memberships, no schedule
 request or event-creation action is available. [Mock payment builds](payments.md)
 also require a Schedule receipt for the school.

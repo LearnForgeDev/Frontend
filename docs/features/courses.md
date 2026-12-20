@@ -43,7 +43,9 @@ during an earlier read queues one more refresh. Teachers can also use «Обно
 without losing the draft, search or selection. Returning focus to the course tab
 refreshes classes and articles after opening their editor. The homework list
 refreshes through the homework hook. Classes show
-their local start date and time to distinguish repeated sessions. Homework must have
+their local start date and time to distinguish repeated sessions. The picker uses
+the [schedule overview](scheduling.md#data-and-dependencies) and links one stable
+occurrence ID per call block. Homework must have
 an active published version. The teacher selects the source to add it. Creation and
 publication do not save the course or add a block automatically. The file picker excludes
 article-content files identified by a linked file ID, an article filename or the

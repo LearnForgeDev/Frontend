@@ -1,5 +1,5 @@
-import { buildEventSeries, MAX_OCCURRENCES } from '../../utils/recurrence.utils';
-import { useReducer, useRef, useState } from 'react';
+import { buildRecurrence, MAX_OCCURRENCES } from '../../utils/recurrence.utils';
+import { useReducer, useRef } from 'react';
 import { useSchoolStudents } from '../useSchoolStudents/useSchoolStudents';
 import { useScheduleMutations } from '../useScheduleMutations/useScheduleMutations';
 import { validateScheduleEventForm } from '../../components/CreateEventModal/CreateEventModal.validation';
@@ -11,12 +11,10 @@ export function useEventEditor(options: EventEditorOptions) {
   const { event, onClose } = options;
   const [form, dispatch] = useReducer(eventEditorReducer, options, createEventEditorForm);
   const students = useSchoolStudents();
-  const { createEvent, createSeries, updateEvent } = useScheduleMutations();
+  const { createEvent, updateEvent } = useScheduleMutations();
   const repeating = !event && form.frequency !== 'none';
-  const mutation = event ? updateEvent : repeating ? createSeries : createEvent;
-  const [confirmed, setConfirmed] = useState(0);
+  const mutation = event ? updateEvent : createEvent;
   const saving = useRef(false);
-  const retrySeries = repeating && createSeries.isError;
   const attendeeOptions = getEventAttendeeOptions(students.students, event?.attendees);
   const selectedAttendees = attendeeOptions.filter(attendee => form.attendeeIds.includes(attendee.userPublicId));
   const isAudienceUnavailable = students.isLoading || students.isError;
@@ -25,10 +23,15 @@ export function useEventEditor(options: EventEditorOptions) {
     if (saving.current || mutation.isPending || isAudienceUnavailable) {
       return;
     }
-    const validation = validateScheduleEventForm(form);
+    const validation = validateScheduleEventForm(form, event);
     const error = validation.error ?? (!form.attendeeIds.length && !form.withoutAttendees ? ERROR_EMPTY_AUDIENCE : null);
     dispatch({ type: 'error', error });
     if (error || validation.error !== null) {
+      return;
+    }
+    const recurrence = repeating ? buildRecurrence(validation.startUtc, form.frequency, Number(form.count)) : undefined;
+    if (recurrence === null) {
+      dispatch({ type: 'error', error: `Укажите от 2 до ${MAX_OCCURRENCES} занятий и проверьте дату начала.` });
       return;
     }
     const input = {
@@ -39,31 +42,22 @@ export function useEventEditor(options: EventEditorOptions) {
       room: event?.room,
       attendeeUserPublicIds: form.attendeeIds,
     };
+    saving.current = true;
+    const callbacks = {
+      onSuccess: onClose,
+      onSettled: () => {
+        saving.current = false;
+      },
+    };
     if (event) {
-      updateEvent.mutate({ eventId: event.id, input }, { onSuccess: onClose });
-    }
-    else if (repeating) {
-      const events = retrySeries ? createSeries.variables.events : buildEventSeries(input, form.frequency, Number(form.count));
-      if (!events) {
-        dispatch({ type: 'error', error: `Укажите от 2 до ${MAX_OCCURRENCES} занятий и проверьте время на выбранных датах.` });
-        return;
-      }
-      saving.current = true;
-      createSeries.mutate({ events, confirmed, retry: retrySeries, onProgress: setConfirmed }, {
-        onSuccess: onClose,
-        onSettled: () => {
-          saving.current = false;
-        },
-      });
-    }
-    else {
-      createEvent.mutate(input, { onSuccess: onClose });
+      updateEvent.mutate({ eventId: event.id, input }, callbacks);
+    } else {
+      createEvent.mutate(recurrence ? { ...input, ...recurrence } : input, callbacks);
     }
   };
 
   return {
-    form, attendeeOptions, selectedAttendees, submit, repeating, retrySeries, confirmed,
-    fieldsDisabled: mutation.isPending || retrySeries,
+    form, attendeeOptions, selectedAttendees, submit, repeating,
     isEdit: Boolean(event), isSaving: mutation.isPending, isAudienceUnavailable,
     studentsLoading: students.isLoading, studentsError: students.isError, retryStudents: students.refetch,
     hasStudents: students.studentIds.length > 0,

@@ -71,6 +71,7 @@ describe('Course editor recovery', () => {
     await act(() => result.current.submit());
     expect(mocks.save).not.toHaveBeenCalled();
     expect(setup.store.getState().courses.requests.options).toMatchObject({ status: 'error', denied: false });
+    expect(mocks.listEvents).toHaveBeenCalledWith('school', expect.objectContaining({ includeAllNonRecurring: true }));
     act(() => result.current.retry());
     await waitFor(() => expect(result.current.studentOptions).toEqual([{ userPublicId: 'student', displayName: 'Ученик' }]));
     expect(result.current.isError).toBe(false);

@@ -61,7 +61,7 @@ describe('Profile actions and school scope', () => {
   it('uses the teaching fallback for event reads, calendar navigation and event creation', async () => {
     renderProfile();
     await waitFor(() => expect(screen.getByText(event.title)).toBeTruthy());
-    expect(mocks.listEvents).toHaveBeenCalledWith(teacher.schoolPublicId);
+    expect(mocks.listEvents).toHaveBeenCalledWith(teacher.schoolPublicId, expect.objectContaining({ includeAllNonRecurring: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Открыть в календаре' }));
     expect(screen.getByTestId('current-path').textContent).toBe('/app/schedule?eventId=event');
     expect(useGlobalContext.getState().auth.user?.activeSchoolPublicId).toBe(teacher.schoolPublicId);
@@ -79,7 +79,7 @@ describe('Profile actions and school scope', () => {
     useGlobalContext.getState().auth.setActiveSchoolPublicId(student.schoolPublicId);
     renderProfile();
     await waitFor(() => expect(screen.getByText(event.title)).toBeTruthy());
-    expect(mocks.listEvents).toHaveBeenCalledWith(student.schoolPublicId);
+    expect(mocks.listEvents).toHaveBeenCalledWith(student.schoolPublicId, expect.objectContaining({ includeAllNonRecurring: true }));
     expect(screen.queryByRole('button', { name: 'Создать занятие' })).toBeNull();
   });
 

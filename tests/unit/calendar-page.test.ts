@@ -18,7 +18,7 @@ const data = vi.hoisted(() => {
   return { issueLink: vi.fn(), events, canManage: true, loading: false, error: false, retry: vi.fn(), create: mutation(), update: mutation(), remove: mutation() };
 });
 vi.mock('@/Endpoints/SchoolLinks/schoolLinks', () => ({ createSchoolLink: data.issueLink }));
-vi.mock('@/Services/Scheduling/hooks/useScheduleEvents/useScheduleEvents', () => ({ useScheduleEvents: () => ({ events: data.events, isLoading: data.loading, isError: data.error, isSuccess: !data.loading && !data.error, refetch: data.retry }) }));
+vi.mock('@/Services/Scheduling/hooks/useScheduleEvents/useScheduleEvents', () => ({ useScheduleEvents: () => ({ events: data.events, isLoading: data.loading, isError: data.error, isLinkReady: !data.loading && !data.error, refetch: data.retry }) }));
 vi.mock('@/Services/Scheduling/hooks/useScheduleMutations/useScheduleMutations', () => ({ useScheduleMutations: () => ({ createEvent: data.create, updateEvent: data.update, deleteEvent: data.remove }) }));
 vi.mock('@/Services/Scheduling/hooks/useIsTeacherOrOwner/useIsTeacherOrOwner', () => ({ useIsTeacherOrOwner: () => data.canManage }));
 vi.mock('@/Services/Scheduling/hooks/useSchoolStudents/useSchoolStudents', () => ({ useSchoolStudents: () => ({ students: [], studentIds: [], isLoading: false, isError: false, refetch: vi.fn() }) }));
@@ -186,7 +186,13 @@ it('opens desktop Week at 08:00 after scrolling Events and preserves scroll acro
   fireEvent.click(screen.getByRole('option', { name: 'Неделя' }));
   expect(workspace.scrollTop).toBe(8 * 64);
   workspace.scrollTop = 160;
+  data.loading = true;
   fireEvent.click(screen.getByTestId('schedule-next'));
+  expect(screen.getByLabelText('Загрузка расписания')).toBeTruthy();
+  expect(workspace.scrollTop).toBe(160);
+  data.loading = false;
+  fireEvent.click(screen.getByTestId('schedule-next'));
+  expect(screen.getByTestId('schedule-calendar')).toBeTruthy();
   expect(workspace.scrollTop).toBe(160);
 });
 
@@ -316,6 +322,28 @@ it('keeps student selection readable while hiding management and creation shortc
   expect(within(dialog).queryByTestId('schedule-event-edit')).toBeNull();
   expect(within(dialog).queryByTestId('schedule-event-delete')).toBeNull();
   expect(within(dialog).getByTestId('schedule-event-title').textContent).toBe(event.title);
+});
+
+it.each(['edit', 'delete'])('keeps the %s dialog when dismissing a link and the week fails to load', async action => {
+  const { router } = renderCalendar('/app/schedule?eventId=event-2');
+  const button = await screen.findByTestId(`schedule-event-${action}`);
+  data.events = [];
+  data.error = true;
+  fireEvent.click(button);
+  await waitFor(() => expect(router.state.location.search).toBe(''));
+  if (action === 'edit') {
+    const field = await screen.findByTestId('schedule-form-title');
+    expect(field).toHaveProperty('value', 'Занятие 2');
+    fireEvent.change(field, { target: { value: 'Сохранить черновик' } });
+    fireEvent.click(screen.getByTestId('schedule-form-submit'));
+    expect(data.update.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ eventId: 'event-2', input: expect.objectContaining({ title: 'Сохранить черновик' }) }),
+      expect.anything(),
+    );
+  } else {
+    fireEvent.click(await screen.findByTestId('schedule-delete-confirm'));
+    expect(data.remove.mutate).toHaveBeenCalledWith('event-2', expect.anything());
+  }
 });
 
 it('opens deep-link details and clears the event URL after explicit close', async () => {

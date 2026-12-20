@@ -5,7 +5,7 @@ export interface UseScheduleEventsReturn {
   events: ScheduleEvent[];
   isLoading: boolean;
   isError: boolean;
-  isSuccess: boolean;
+  isLinkReady: boolean;
   error: AppError | null;
   refetch: () => void;
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getSchoolCapabilities } from '../../src/Services/AppShell/utils/getSchoolCapabilities';
 import { getVisibleNavigationItems } from '../../src/Services/AppShell/utils/getVisibleNavigationItems';
 import { validateScheduleEventForm } from '../../src/Services/Scheduling/components/CreateEventModal/CreateEventModal.validation';
+import { isoToLocalDateInput, isoToLocalTimeInput } from '../../src/Services/Scheduling/utils/time.utils';
 import { validateSchoolName } from '../../src/Services/Onboarding/validation/onboarding.validation';
 import { splitChatMessageText, parseChatCallInvite } from '../../src/Services/Chat/components/ChatThreadView/ChatThreadView.utils';
 import { haveSameNonEmptyIds } from '../../src/Services/Scheduling/utils/audience.utils';
@@ -35,6 +36,21 @@ describe('Права доступа и формы', () => {
     const result = validateScheduleEventForm({ title: 'Урок', date: '2026-10-18', startTime: '10:00', endTime: '11:00' });
     expect(result.error).toBeNull();
     expect(new Date(result.endUtc!).getTime() - new Date(result.startUtc!).getTime()).toBe(3_600_000);
+  });
+
+  it.each([
+    ['2030-11-03T06:30:00Z', '2030-11-03T07:30:00Z'],
+    ['2030-03-11T03:30:00Z', '2030-03-11T04:30:00Z'],
+    ['2027-01-01T10:30:17Z', '2027-01-01T11:30:17Z'],
+  ])('preserves unchanged instants for a metadata edit at %s', (start, end) => {
+    const form = {
+      title: 'Новое название', date: isoToLocalDateInput(start),
+      startTime: isoToLocalTimeInput(start), endTime: isoToLocalTimeInput(end),
+    };
+    expect(validateScheduleEventForm(form, { start, end })).toEqual({ error: null, startUtc: start, endUtc: end });
+    expect(validateScheduleEventForm({ ...form, title: ' ' }, { start, end }).error).toBeTruthy();
+    expect(validateScheduleEventForm({ ...form, date: '2031-02-01', startTime: '10:00', endTime: '11:00' }, { start, end }))
+      .toEqual({ error: null, startUtc: new Date(2031, 1, 1, 10).toISOString(), endUtc: new Date(2031, 1, 1, 11).toISOString() });
   });
 
   it('проверяет название школы', () => {
