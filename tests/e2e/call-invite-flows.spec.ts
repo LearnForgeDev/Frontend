@@ -37,10 +37,12 @@ test('CALL-09: приглашение до входа преподавателя
 });
 
 function installConferenceStub() {
+  let joins = 0;
   Object.defineProperty(window, 'JitsiMeetExternalAPI', {
     value: class {
       constructor(_domain: string, { parentNode, jwt, configOverwrite }: JitsiMeetExternalAPIOptions) {
         const payload = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        parentNode.dataset.joinCount = String(++joins);
         parentNode.dataset.screenSharing = JSON.parse(atob(payload)).context.features['screen-sharing'];
         parentNode.dataset.toolbarOverride = String('toolbarButtons' in configOverwrite);
       }
@@ -86,8 +88,12 @@ test('CALL-10: student reconnects with permission in a fresh Jitsi token after t
   const reconnect = student.page.getByRole('button', { name: 'Переподключиться' });
   await expect(reconnect).toBeVisible();
   await expect(client).toHaveAttribute('data-screen-sharing', 'false');
+  await expect(client).toHaveAttribute('data-join-count', '1');
   await reconnect.click();
   await expect(client).toHaveAttribute('data-screen-sharing', 'true');
   await expect(client).toHaveAttribute('data-toolbar-override', 'false');
   await expect(reconnect).toHaveCount(0);
+  await expect(client).toHaveAttribute('data-join-count', '2');
+  await expect(teacher.page).toHaveURL(/[?&]share=[^&]+/);
+  await expect(hostClient).toHaveAttribute('data-join-count', '1');
 });
