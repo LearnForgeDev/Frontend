@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Alert, Button, Dialog, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import PasswordField from '@/Services/Auth/Components/PasswordField';
+import { MIN_PASSWORD_LENGTH } from '@/Services/Auth/validation/auth.validation';
 import { ACCOUNT_METHOD_NAMES, OAUTH_PROVIDERS, PROVIDER_NAMES } from '../../accountSecurity.const';
 import { EmailCodeForm } from '../EmailCodeForm/EmailCodeForm';
 import type { SecurityActionDialogProps } from './SecurityActionDialog.type';
@@ -11,7 +13,7 @@ export function SecurityActionDialog({ state, methods, flow }: SecurityActionDia
   const [proofChoice, setProofChoice] = useState<'password' | 'email' | null>(null);
   const [emailPending, setEmailPending] = useState(false);
   const { action, phase } = state;
-  const provider = action.method === 'email' ? null : action.method;
+  const provider = action.method === 'email' || action.method === 'password' ? null : action.method;
   const emailProof = phase === 'proof' && proofChoice === 'email';
   const emailEnrollment = phase === 'apply' && action.kind === 'setEmail';
 
@@ -20,6 +22,16 @@ export function SecurityActionDialog({ state, methods, flow }: SecurityActionDia
     const value = new FormData(event.currentTarget).get('password');
     if (typeof value === 'string' && value) {
       flow.confirmPassword(action, value);
+    }
+  }
+
+  function setPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const password = form.get('password');
+    const confirmation = form.get('confirmPassword');
+    if (typeof password === 'string' && typeof confirmation === 'string') {
+      flow.setPassword(action.actionId, password, confirmation);
     }
   }
 
@@ -78,6 +90,26 @@ export function SecurityActionDialog({ state, methods, flow }: SecurityActionDia
             onCancel={close}
             onPendingChange={setEmailPending}
           />}
+          {phase === 'apply' && action.kind === 'setPassword' && (
+            <Stack component="form" method="post" spacing={2} onSubmit={setPassword}>
+              <PasswordField
+                label="Новый пароль"
+                name="password"
+                autoComplete="new-password"
+                disabled={flow.isPending}
+                helperText={`Не менее ${MIN_PASSWORD_LENGTH} символов, хотя бы одна буква и одна цифра.`}
+                toggleTestId="security-password-toggle"
+              />
+              <PasswordField
+                label="Подтвердите пароль"
+                name="confirmPassword"
+                autoComplete="new-password"
+                disabled={flow.isPending}
+                toggleTestId="security-confirmation-toggle"
+              />
+              <Button type="submit" variant="contained" disabled={flow.isPending}>Сохранить пароль</Button>
+            </Stack>
+          )}
           {phase === 'apply' && action.kind === 'link' && provider && (
             <Button type="button" variant="contained" disabled={flow.isPending} onClick={() => flow.startProvider(action, provider, 'link')}>
               Подключить {PROVIDER_NAMES[provider]}

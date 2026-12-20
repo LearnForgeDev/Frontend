@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { accountSecurity } from '@/Endpoints/AccountSecurity/accountSecurity';
 import type { AccountAction, AccountMethod, EmailCompletion, OAuthProvider } from '@/Endpoints/AccountSecurity/accountSecurity.type';
+import { validateNewPassword } from '@/Services/Auth/validation/auth.validation';
 import type { SecurityAction, SecurityReturn } from '../accountSecurity.navigation.type';
 import { OAUTH_PROVIDERS } from '../accountSecurity.const';
 import { redirectToProvider } from '../accountSecurity.navigation';
@@ -21,9 +22,10 @@ export function useSecurityMethods(accountId: string, initialReturn: SecurityRet
     retry: false,
   });
   const request = useAccountSecurityRequest();
-  const [dialog, setDialog] = useState<SecurityDialogState | null>(() =>
+  const [dialogState, setDialog] = useState<SecurityDialogState | null>(() =>
     initialReturn?.kind === 'confirmed' ? { action: initialReturn.action, phase: 'apply' } : null,
   );
+  const dialog = dialogState?.action.kind === 'setPassword' && methods.data?.password ? null : dialogState;
   const [notice, setNotice] = useState(() => {
     if (initialReturn?.kind === 'updated') {
       return 'Способ входа подключён.';
@@ -35,6 +37,8 @@ export function useSecurityMethods(accountId: string, initialReturn: SecurityRet
   });
 
   const connectedMethods = [...OAUTH_PROVIDERS, 'email' as const].filter((method) => methods.data?.[method]);
+
+  const canConfirm = Boolean(methods.data?.password || connectedMethods.some((method) => availability?.[method]?.signIn));
 
   function canRemove(method: AccountMethod) {
     return Boolean(methods.data?.password || connectedMethods.some((other) => other !== method && availability?.[other]?.signIn));
@@ -49,12 +53,19 @@ export function useSecurityMethods(accountId: string, initialReturn: SecurityRet
     }
   }
 
+  function handlePasswordConflict({ status }: { status: number | undefined }) {
+    if (status === 409) {
+      setDialog(null);
+      void queryClient.invalidateQueries({ queryKey: methodsKey });
+    }
+  }
+
   function start(action: AccountAction) {
     void request.run(async () => {
       setNotice('');
       const actionId = await accountSecurity.createAction(accountId, action);
       setDialog({ phase: 'proof', action: { kind: action.kind, method: action.method, actionId } });
-    });
+    }, action.kind === 'setPassword' ? handlePasswordConflict : undefined);
   }
 
   function confirmPassword(action: SecurityAction, password: string) {
@@ -62,6 +73,22 @@ export function useSecurityMethods(accountId: string, initialReturn: SecurityRet
       await accountSecurity.confirmPassword(action.actionId, password);
       setDialog({ phase: 'apply', action });
     });
+  }
+
+  function setPassword(actionId: string, password: string, confirmPassword: string) {
+    const error = validateNewPassword(password, confirmPassword);
+    if (error) {
+      request.setError(error);
+      return;
+    }
+    void request.run(async (isActive) => {
+      const updated = await accountSecurity.setPassword(accountId, actionId, password, confirmPassword);
+      if (isActive()) {
+        queryClient.setQueryData(methodsKey, updated);
+        setDialog(null);
+        setNotice('Пароль добавлен.');
+      }
+    }, handlePasswordConflict);
   }
 
   function startProvider(action: SecurityAction, provider: OAuthProvider, intent: 'link' | 'reauth') {
@@ -97,5 +124,5 @@ export function useSecurityMethods(accountId: string, initialReturn: SecurityRet
   }
 
   return { availability, methods, enabled, dialog, notice, error: request.error, isPending: request.isPending,
-    start, close, confirmPassword, startProvider, finishEmail, remove, canRemove, removalBlocked };
+    start, close, confirmPassword, setPassword, startProvider, finishEmail, remove, canConfirm, canRemove, removalBlocked };
 }

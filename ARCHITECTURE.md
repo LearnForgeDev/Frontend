@@ -143,6 +143,11 @@ clients apply the backend origin, cookies, timeouts, error handling, and credent
 refresh. Browser requests use a configured backend origin or the frontend's
 same-origin forwarding paths. The backend decides whether a write is accepted.
 
+The [account security](docs/features/account-security.md) dialog collects a
+first password only after fresh proof. The account-bound action survives
+provider navigation. The password stays out of navigation state, shared stores
+and browser storage. The methods cache receives the backend's updated list.
+
 The persisted browser session contains access and refresh credentials. Cold-start
 restoration confirms saved credentials with the backend after browser mount.
 Public forms remain available during pending or failed restoration. Invalid or

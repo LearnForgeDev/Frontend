@@ -98,8 +98,8 @@ it('rejects provider navigation if the initiating tab cannot store the flow', ()
   expect(clearOAuthAttempt).not.toThrow();
 });
 
-it('resumes saved profile actions for their original account only', () => {
-  const confirmed = { kind: 'confirmed', accountId: ACCOUNT, action: ACTION };
+it.each([ACTION, { kind: 'setPassword', method: 'password', actionId: 'proof' }])('resumes $kind only for the original account', (action) => {
+  const confirmed = { kind: 'confirmed', accountId: ACCOUNT, action };
   expect(readSecurityReturn(confirmed, ACCOUNT)).toEqual(confirmed);
   expect(readSecurityReturn(confirmed, 'different-account')).toBeNull();
   expect(readSecurityReturn({ kind: 'updated', accountId: ACCOUNT }, ACCOUNT)).toEqual({
@@ -108,6 +108,6 @@ it('resumes saved profile actions for their original account only', () => {
   expect(readSecurityReturn({ kind: 'cancelled', accountId: ACCOUNT }, ACCOUNT)).toEqual({
     kind: 'cancelled', accountId: ACCOUNT,
   });
-  expect(readSecurityReturn({ ...confirmed, action: { ...ACTION, method: 'email' } }, ACCOUNT)).toBeNull();
+  expect(readSecurityReturn({ ...confirmed, action: { ...action, method: 'email' } }, ACCOUNT)).toBeNull();
   expect(readSecurityReturn(null, ACCOUNT)).toBeNull();
 });

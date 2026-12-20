@@ -48,7 +48,7 @@ function sessionWithExpiry(seconds: number) {
 function expectRequest({
   method, path, body, signal, accountId, authenticated = false,
 }: {
-  method: 'get' | 'post' | 'delete';
+  method: 'get' | 'post' | 'put' | 'delete';
   path: string;
   body?: unknown;
   signal?: AbortSignal;
@@ -103,6 +103,20 @@ it('creates an action and encodes its opaque id in password confirmation and rem
   reply(METHODS);
   await expect(accountSecurity.removeMethod(actionId)).resolves.toEqual(METHODS);
   expectRequest({ method: 'delete', path: '/methods/actions/action%2Fopaque%3F%23', authenticated: true });
+});
+
+it('binds first-password creation and its authenticated PUT to the expected account', async () => {
+  useGlobalContext.getState().auth.setUser(sessionWithExpiry(3600));
+  const accountId = SESSION.userPublicId;
+  const action = { kind: 'setPassword', method: 'password' } as const;
+  reply({ actionId: 'proof/?#' });
+  const actionId = await accountSecurity.createAction(accountId, action);
+  expectRequest({ method: 'post', path: '/methods/actions', body: action, accountId, authenticated: true });
+
+  reply(METHODS);
+  const body = { password: 'NewPassword123', confirmPassword: 'NewPassword123' };
+  await expect(accountSecurity.setPassword(accountId, actionId, body.password, body.confirmPassword)).resolves.toEqual(METHODS);
+  expectRequest({ method: 'put', path: '/methods/actions/proof%2F%3F%23/password', body, accountId, authenticated: true });
 });
 
 it('starts provider sign-in and completes it through the browser cookie', async () => {

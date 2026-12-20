@@ -33,6 +33,12 @@ export const accountSecurity = {
     await sessionRequest.post<void>(actionPath(actionId) + '/password', { password });
   },
 
+  async setPassword(accountId: string, actionId: string, password: string, confirmPassword: string) {
+    const headers = { [ACCOUNT_HEADER]: accountId };
+    const body = { password, confirmPassword };
+    return (await sessionRequest.put<AccountMethods>(actionPath(actionId) + '/password', body, { headers })).data;
+  },
+
   async removeMethod(actionId: string) {
     return (await sessionRequest.delete<AccountMethods>(actionPath(actionId))).data;
   },

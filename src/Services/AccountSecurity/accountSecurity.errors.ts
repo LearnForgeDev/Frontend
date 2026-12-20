@@ -13,6 +13,7 @@ const SECURITY_MESSAGES: Record<string, string> = {
   last_method: 'Сначала добавьте другой способ входа.',
   confirmation_required: 'Подтвердите действие выбранным способом.',
   invalid_password: 'Неверный пароль.',
+  password_exists: 'Для этого аккаунта уже задан пароль.',
   invalid_credentials: 'Не удалось подтвердить выбранный способ входа.',
   unauthorized: 'Сеанс завершён. Войдите снова.',
   unavailable: SECURITY_UNAVAILABLE,

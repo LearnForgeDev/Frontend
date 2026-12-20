@@ -7,7 +7,7 @@ import { readSecurityReturn } from '../../accountSecurity.navigation';
 import { useSecurityMethods } from '../../hooks/useSecurityMethods';
 import { SecurityActionDialog } from '../SecurityActionDialog/SecurityActionDialog';
 
-export function SecuritySection({ accountId }: { accountId: string }) {
+export function SecuritySection({ accountId, userName }: { accountId: string; userName?: string }) {
   const location = useLocation();
   const flow = useSecurityMethods(accountId, readSecurityReturn(location.state, accountId));
   const section = useRef<HTMLElement>(null);
@@ -48,12 +48,26 @@ export function SecuritySection({ accountId }: { accountId: string }) {
           {SECURITY_UNAVAILABLE}
         </Alert>}
         {methods && <>
+          {!flow.canConfirm && <Alert severity="warning">Подключённые способы входа временно недоступны. Подтвердить изменения пока нельзя.</Alert>}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+            <Typography>{methods.password ? 'Пароль · Подключён' : 'Пароль · Не задан'}</Typography>
+            {methods.password && userName && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+              Имя для входа — {userName}
+            </Typography>}
+            {!methods.password && <Button
+              type="button"
+              disabled={flow.isPending || !flow.canConfirm}
+              onClick={() => flow.start({ kind: 'setPassword', method: 'password' })}
+            >
+              Добавить пароль
+            </Button>}
+          </Stack>
           {OAUTH_PROVIDERS.filter((provider) => methods[provider] || flow.availability?.[provider]?.enroll).map((provider) => (
             <Stack key={provider} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
               <Typography>{PROVIDER_NAMES[provider]} · {methods[provider] ? 'Подключён' : 'Можно подключить'}</Typography>
               <Button
                 type="button"
-                disabled={flow.isPending || (methods[provider] && !flow.canRemove(provider))}
+                disabled={flow.isPending || !flow.canConfirm || (methods[provider] && !flow.canRemove(provider))}
                 aria-label={(methods[provider] ? 'Отключить ' : 'Подключить ') + PROVIDER_NAMES[provider]}
                 onClick={() => flow.start({ kind: methods[provider] ? 'remove' : 'link', method: provider })}
               >
@@ -83,16 +97,16 @@ export function SecuritySection({ accountId }: { accountId: string }) {
                   size="small"
                   required
                 />
-                <Button type="submit" variant="outlined" disabled={flow.isPending}>
+                <Button type="submit" variant="outlined" disabled={flow.isPending || !flow.canConfirm}>
                   {methods.email ? 'Изменить почту' : 'Подтвердить почту'}
                 </Button>
               </Stack>
             )}
           </Stack>}
-          {flow.removalBlocked && <Typography variant="body2" color="text.secondary">
+          {flow.canConfirm && flow.removalBlocked && <Typography variant="body2" color="text.secondary">
             Чтобы отключить последний доступный способ входа, сначала добавьте другой.
           </Typography>}
-          {flow.dialog && <SecurityActionDialog key={flow.dialog.action.actionId} state={flow.dialog} methods={methods} flow={flow} />}
+          {flow.dialog && (flow.canConfirm || flow.dialog.phase === 'apply') && <SecurityActionDialog key={flow.dialog.action.actionId} state={flow.dialog} methods={methods} flow={flow} />}
         </>}
       </Stack>
     </Paper>
