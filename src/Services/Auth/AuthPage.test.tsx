@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { accountSecurity } from '@/Endpoints/AccountSecurity/accountSecurity';
 import { AuthFlowProvider } from './contexts/AuthFlowContext';
 import LoginPage from './Pages/LoginPage/LoginPage';
 import RegisterPage from './Pages/RegisterPage/RegisterPage';
@@ -38,9 +39,32 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('Login submission and password saving', () => {
+  it.each(['/auth/login', '/auth/register'])('keeps email dialog events out of the %s password form', async (path) => {
+    const disabled = { signIn: false, enroll: false };
+    vi.spyOn(accountSecurity, 'getAvailability').mockResolvedValue({
+      yandex: disabled, vk: disabled, email: { signIn: true, enroll: false },
+    });
+    vi.spyOn(accountSecurity, 'startEmail').mockResolvedValue({ challengeId: 'challenge', retryAfterSeconds: 60 });
+    renderAuth(path);
+    if (path === '/auth/register') {
+      const field = { target: { value: 'Registration123' } };
+      fireEvent.change(screen.getByLabelText(/^Пароль/), field);
+      fireEvent.change(screen.getByLabelText(/^Подтвердите пароль/), field);
+    }
+    fireEvent.click(await screen.findByRole('button', { name: 'Войти по коду из письма' }));
+    const address = screen.getByLabelText(/^Электронная почта/);
+    fireEvent.change(address, { target: { value: 'learner@example.test' } });
+    expect(fireEvent.keyDown(address, { key: 'Enter' })).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Получить код' }));
+    await screen.findByLabelText(/^Код из письма/);
+    expect(mocks.login).not.toHaveBeenCalled();
+    expect(mocks.register).not.toHaveBeenCalled();
+  });
+
   it.each(['', 'old'])('moves Enter from username to password without submitting with password %j', (value) => {
     renderAuth();
     const name = screen.getByLabelText(/^Имя/);

@@ -46,15 +46,15 @@ export default function RegisterPage() {
   const visibleComponents = currentStep?.components ?? [];
 
   return (
-    <>
     <Box component="form" method="post" onSubmit={handleSubmit} noValidate sx={S.formContainer}>
-      <Typography variant="h5" component="h1" align="center" sx={S.title}>
+      <Typography variant="h5" component="h1" sx={S.title}>
         {currentStep?.title ?? "Регистрация"}
       </Typography>
-      <Typography align="center" sx={S.subtitle}>
-        Создайте аккаунт — школу можно выбрать после регистрации.
+      <Typography sx={S.subtitle}>
+        Создайте аккаунт. Школу можно выбрать после регистрации.
       </Typography>
 
+      <AlternateSignIn mode="register" disabled={isLoading} />
       {error && <Alert severity="error">{error}</Alert>}
 
       {visibleComponents.map((componentConfig) => {
@@ -81,7 +81,5 @@ export default function RegisterPage() {
         </MuiLink>
       </Typography>
     </Box>
-    <AlternateSignIn mode="register" disabled={isLoading} />
-    </>
   );
 }

@@ -49,7 +49,7 @@ it('adds the first password only after Yandex reauthentication and updates the c
   const { client, router } = renderSecurity();
 
   fireEvent.click(await screen.findByRole('button', { name: 'Добавить пароль' }));
-  const confirm = await screen.findByRole('button', { name: 'Подтвердить через Яндекс ID' });
+  const confirm = await screen.findByRole('button', { name: 'Войти с Яндекс ID для подтверждения действия' });
   expect(accountSecurity.createAction).toHaveBeenCalledExactlyOnceWith('account', action);
   expect(screen.queryByLabelText(/^Новый пароль/)).toBeNull();
   fireEvent.click(confirm);
@@ -105,5 +105,5 @@ it('keeps new methods disabled while the only connected provider is unavailable'
   renderSecurity();
   expect(await screen.findByText(/Подключённые способы входа временно недоступны/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Добавить пароль' })).toHaveProperty('disabled', true);
-  expect(screen.getByRole('button', { name: 'Подключить Яндекс ID' })).toHaveProperty('disabled', true);
+  expect(screen.getByRole('button', { name: 'Войти с Яндекс ID для привязки к аккаунту' })).toHaveProperty('disabled', true);
 });
