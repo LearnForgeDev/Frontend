@@ -8,6 +8,10 @@ issues a separate media room name and signed credentials for each conference.
 Links carry the logical room and an opaque school locator. They never carry the
 media credentials. The backend rechecks membership when issuing each token.
 
+A scheduled call can open without a share link. After joining, the call page
+adds the link to the address without restarting Jitsi. Each tab keeps one client
+for the current admission. A failed link request can be retried during the call.
+
 Students wait outside Jitsi while the backend reports that no teacher is present.
 The visible page checks every five seconds until the teacher joins or the student
 cancels. Students enter with camera and microphone off. Other access failures offer

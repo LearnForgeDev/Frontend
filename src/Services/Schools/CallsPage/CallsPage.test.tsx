@@ -2,13 +2,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import NextRouterBridge from '@/Router/NextRouterBridge';
 import WorkspaceFrame from '@/Services/AppShell/components/WorkspaceFrame/WorkspaceFrame';
 import CallsPage from './CallsPage';
 import type { JitsiMeetExternalAPIOptions } from './CallsPage.type';
 
 const mocks = vi.hoisted(() => ({
-  token: vi.fn(), load: vi.fn(), presence: vi.fn(), requests: vi.fn(), approve: vi.fn(),
+  router: vi.fn(), token: vi.fn(), load: vi.fn(), presence: vi.fn(), requests: vi.fn(), approve: vi.fn(),
   request: vi.fn(), sharing: vi.fn(), status: vi.fn(), account: 'teacher',
+}));
+vi.mock('next/router', () => ({ useRouter: mocks.router }));
+vi.mock('@/Endpoints/SchoolLinks/schoolLinks', () => ({
+  createSchoolLink: async () => ({ id: 'link', schoolPublicId: 'school', target: 'call/math' }),
 }));
 vi.mock('@/Endpoints', () => ({ meetEndpoints: { getMeetToken: mocks.token, setPresence: mocks.presence, getRoomStatus: mocks.status } }));
 vi.mock('@/Endpoints/meet', () => ({ meetEndpoints: {
@@ -52,6 +57,37 @@ it('cancels waiting without creating an iframe or leaking meeting actions', asyn
   expect(screen.queryByTestId('call-invite-open')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Прекратить ожидание' }));
   expect(screen.getByText('Звонок не выбран')).toBeTruthy();
+});
+
+it('keeps one Jitsi client when the joined call gets its share URL and leaves through the current router', async () => {
+  const events = new Map<string, (event: object) => void>();
+  const dispose = vi.fn();
+  const jitsi = vi.fn(function () {
+    return { addEventListener: events.set.bind(events), dispose, executeCommand: vi.fn() };
+  });
+  vi.stubGlobal('JitsiMeetExternalAPI', jitsi);
+  mocks.token.mockResolvedValue({
+    roomUrl: 'https://meeting.invalid/physical-room?jwt=test', permissions: { moderator: true }, presenceId: 'session',
+  });
+  const path = '/app/calls?room=math';
+  const router = { asPath: path, replace: vi.fn(), push: vi.fn(), events: { on: vi.fn(), off: vi.fn() } };
+  mocks.router.mockReturnValue(router);
+  const client = new QueryClient();
+  const page = () => <QueryClientProvider client={client}>
+    <NextRouterBridge initialPath={path}><CallsPage /></NextRouterBridge>
+  </QueryClientProvider>;
+  const view = render(page());
+  await waitFor(() => expect(events.has('videoConferenceJoined')).toBe(true));
+  await act(async () => events.get('videoConferenceJoined')?.({ id: 'teacher' }));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`${path}&share=link`, undefined, expect.anything()));
+
+  const push = vi.fn();
+  mocks.router.mockReturnValue({ ...router, asPath: `${path}&share=link`, push });
+  await act(async () => view.rerender(page()));
+  expect(jitsi).toHaveBeenCalledOnce();
+  expect(dispose).not.toHaveBeenCalled();
+  act(() => events.get('videoConferenceLeft')?.({}));
+  expect(push).toHaveBeenCalledWith('/app/today', undefined, expect.anything());
 });
 
 const pending = {

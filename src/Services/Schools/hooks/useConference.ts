@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ToastSeverity, useToastStore } from '@/Storage/useToastStore';
 import { meetEndpoints } from '@/Endpoints';
@@ -9,6 +9,7 @@ import { CALL_CONNECTION_ERROR, CALL_FULLSCREEN_ERROR, JITSI_CONFIG, JITSI_INTER
 
 export function useConference(access: CallAccess | undefined, schoolPublicId: string, room: string) {
   const navigate = useNavigate();
+  const returnToToday = useEffectEvent(() => navigate('/app/today'));
   const containerRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState<CallAccess>();
   const [joined, setJoined] = useState<Conference>();
@@ -91,7 +92,7 @@ export function useConference(access: CallAccess | undefined, schoolPublicId: st
         if (document.fullscreenElement) {
           void document.exitFullscreen().catch(() => addToast(CALL_FULLSCREEN_ERROR, ToastSeverity.ERROR));
         }
-        navigate('/app/today');
+        returnToToday();
       });
     }).catch(fail);
     return () => {
@@ -101,7 +102,7 @@ export function useConference(access: CallAccess | undefined, schoolPublicId: st
       client?.dispose();
       container.replaceChildren();
     };
-  }, [access, addToast, navigate, hasFailed, schoolPublicId, room]);
+  }, [access, addToast, hasFailed, schoolPublicId, room]);
 
   return { containerRef, hasFailed, conference };
 }
