@@ -1,5 +1,7 @@
-import { Box, Button, Typography } from '@mui/material';
+import { useId, useState } from 'react';
+import { Box, Button, IconButton, Popover, Typography } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import FileUploadProgress from '@/Assets/Components/FileUploadProgress/FileUploadProgress';
 import { useFilesPage } from '../hooks/useFilesPage';
 import { formatQuotaSize } from '../FilesPage.utils';
@@ -8,6 +10,32 @@ import FilesToolbar from './FilesToolbar';
 import FilesList from './FilesList';
 import FileDeleteDialog from './FileDeleteDialog';
 import FilePreviewDialog from './FilePreviewDialog/FilePreviewDialog';
+
+function StorageDetails({ files, reserved, free }: { files: number; reserved: number; free: string }) {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const id = useId();
+  return <>
+    <IconButton
+      aria-label="Как учитывается место на диске" aria-haspopup="dialog"
+      aria-expanded={Boolean(anchor)} aria-controls={anchor ? id : undefined}
+      onClick={event => setAnchor(event.currentTarget)} sx={styles.quotaInfo}
+    >
+      <InfoOutlinedIcon fontSize="inherit" />
+    </IconButton>
+    <Popover
+      open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      transformOrigin={{ vertical: 'top', horizontal: 'center' }}
+      slotProps={{ paper: { id, role: 'dialog', 'aria-label': 'Место на диске школы' } }}
+    >
+      <Box component="dl" sx={styles.quotaDetails}>
+        <dt>Файлы</dt><dd>{formatQuotaSize(files)}</dd>
+        <dt>В резерве</dt><dd>{formatQuotaSize(reserved)}</dd>
+        <dt>Свободно</dt><dd>{free}</dd>
+      </Box>
+    </Popover>
+  </>;
+}
 
 function StorageQuota({ quota }: Pick<ReturnType<typeof useFilesPage>, 'quota'>) {
   if (!quota) {
@@ -22,12 +50,29 @@ function StorageQuota({ quota }: Pick<ReturnType<typeof useFilesPage>, 'quota'>)
   if (!usage || !limits) {
     return <Typography variant="body2" color="text.secondary">Проверяем свободное место…</Typography>;
   }
-  const free = Math.max(0, limits.storageBytes - usage.storageBytes - usage.reservedBytes);
-  return <Typography variant="body2" color={free ? 'text.secondary' : 'error.main'}>
-    Диск школы — {formatQuotaSize(limits.storageBytes)} · Файлы — {formatQuotaSize(usage.storageBytes)}
-    {usage.reservedBytes > 0 && ` · В резерве — ${formatQuotaSize(usage.reservedBytes)}`}
-    {' · '}Свободно — {formatQuotaSize(free)}
-  </Typography>;
+  const used = usage.storageBytes + usage.reservedBytes;
+  const free = Math.max(0, limits.storageBytes - used);
+  const percent = used === 0 ? 0 : free === 0 ? 100 : used * 100 / limits.storageBytes;
+  const limitLabel = formatQuotaSize(limits.storageBytes);
+  const usedLabel = formatQuotaSize(used);
+  const remaining = formatQuotaSize(free);
+  const freeLabel = used > 0 && free > 0 && remaining === limitLabel ? `≈ ${remaining}` : remaining;
+  return <Box sx={styles.quota}>
+    <Box sx={styles.quotaTitle}>
+      Диск школы
+      <StorageDetails files={usage.storageBytes} reserved={usage.reservedBytes} free={freeLabel} />
+    </Box>
+    <Box
+      role="meter" aria-label="Диск школы" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
+      aria-valuetext={`${usedLabel} из ${limitLabel}. Свободно ${freeLabel}`} sx={styles.quotaTrack}
+    >
+      <Box sx={{ height: '100%', borderRadius: 'inherit', bgcolor: free ? 'primary.main' : 'error.main' }}
+        style={{ width: `${percent}%`, minWidth: used ? 6 : 0 }} />
+    </Box>
+    <Box sx={{ ...styles.quotaAmount, color: free ? 'var(--app-text-muted)' : 'error.main' }}>
+      <Box component="b" sx={{ color: free ? 'var(--app-text)' : 'inherit' }}>{usedLabel}</Box> из {limitLabel}
+    </Box>
+  </Box>;
 }
 
 export default function FilesWorkspace({ schoolPublicId }: { schoolPublicId: string }) {

@@ -61,13 +61,38 @@ it('loads storage independently and refreshes the remaining space after upload a
   render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
   await screen.findByText('lesson.txt');
   fireEvent.click(await screen.findByRole('button', { name: 'Обновить лимит' }));
-  await screen.findByText('Диск школы — 1 ГБ · Файлы — 750 МБ · В резерве — 50 МБ · Свободно — 200 МБ');
+  const disk = await screen.findByRole('meter', { name: 'Диск школы' });
+  expect(disk.getAttribute('aria-valuenow')).toBe('80');
+  expect(disk.getAttribute('aria-valuetext')).toBe('800 МБ из 1 ГБ. Свободно 200 МБ');
+  fireEvent.click(screen.getByRole('button', { name: 'Как учитывается место на диске' }));
+  const details = screen.getByRole('dialog', { name: 'Место на диске школы' });
+  expect(within(details).getByText('750 МБ')).toBeTruthy();
+  expect(within(details).getByText('50 МБ')).toBeTruthy();
+  expect(within(details).getByText('200 МБ')).toBeTruthy();
+  fireEvent.keyDown(details, { key: 'Escape' });
+  await waitFor(() => expect(details.isConnected).toBe(false));
   expect(quota.get).toHaveBeenCalledWith('school', expect.anything());
   fireEvent.drop(screen.getByTestId('files-dropzone'), { dataTransfer: { files: [new File(['data'], 'new.txt')] } });
-  await screen.findByText(/Свободно — 0 Б/);
+  await waitFor(() => expect(disk.getAttribute('aria-valuenow')).toBe('100'));
+  expect(disk.getAttribute('aria-valuetext')).toBe('1,01 ГБ из 1 ГБ. Свободно 0 Б');
   fireEvent.click(screen.getByTestId('file-delete'));
   fireEvent.click(screen.getByTestId('file-delete-confirm'));
-  await screen.findByText('Диск школы — 1 ГБ · Файлы — 0 Б · Свободно — 1 ГБ');
+  await waitFor(() => expect(disk.getAttribute('aria-valuenow')).toBe('0'));
+  expect(disk.getAttribute('aria-valuetext')).toBe('0 Б из 1 ГБ. Свободно 1 ГБ');
+});
+
+it('keeps sub-percent school disk usage visible without rounding it to zero', async () => {
+  quota.owner = true;
+  const limits = { storageBytes: 5_000_000_000 };
+  const usage = { storageBytes: 1_880_000, reservedBytes: 0 };
+  quota.get.mockResolvedValue({ data: { limits, usage } });
+  mocks.listFiles.mockResolvedValue([]);
+  const { wrapper } = makeScope();
+  render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
+  const disk = await screen.findByRole('meter', { name: 'Диск школы' });
+  expect(disk.getAttribute('aria-valuenow')).toBe('0.0376');
+  expect(disk.getAttribute('aria-valuetext')).toBe('1,88 МБ из 5 ГБ. Свободно ≈ 5 ГБ');
+  expect(screen.getByText('1,88 МБ')).toBeTruthy();
 });
 
 it('keeps the subscription private when the user cannot manage the school', async () => {
@@ -76,6 +101,7 @@ it('keeps the subscription private when the user cannot manage the school', asyn
   render(createElement(FilesWorkspace, { schoolPublicId: 'school' }), { wrapper });
   await screen.findByText('Файлы не найдены');
   expect(screen.getByText(/Лимит диска можно уточнить/)).toBeTruthy();
+  expect(screen.queryByRole('meter')).toBeNull();
   expect(quota.get).not.toHaveBeenCalled();
 });
 
