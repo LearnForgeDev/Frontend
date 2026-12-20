@@ -7,6 +7,22 @@ That account starts without a password. Existing users connect providers from
 their signed-in profile. Providers are matched by the backend's stable provider
 identifier. A provider email cannot link or recover a LearnForge account.
 
+Login, registration, provider linking and identity confirmation use the same
+filled [Yandex ID](https://yandex.ru/dev/id/doc/ru/codes/buttons-design) and
+[VK ID OneTap](https://github.com/VKCOM/vkid-web-sdk/blob/master/src/widgets/oneTap/template.ts)
+buttons. LearnForge serves the original artwork with the application. No provider
+script or network request is needed to display the buttons. The VK mark comes
+from `@vkid/sdk` 2.6.12 under the [SDK license](../../public/vkid-license.txt).
+
+Two available choices use short labels in one row when both fit. A single
+provider or a narrow layout gets a full-width button. Accessible names include the
+visible label and the purpose for signup, linking and confirmation. Unlinking
+stays a separate account action. Pending operations disable the provider buttons.
+Provider buttons never submit password forms. The email dialog handles Enter
+and submission independently. The server-rendered password forms keep their
+headings and invitation links when JavaScript is unavailable.
+Method availability and the existing authentication proofs still govern access.
+
 Signed-in users can open Profile → Security before joining a school. A user
 without a password can add one for their existing LearnForge username. The
 backend must support the `setPassword` action. A linked provider or verified

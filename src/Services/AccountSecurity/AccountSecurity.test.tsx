@@ -98,7 +98,7 @@ afterEach(() => {
 describe('Additional sign-in methods', () => {
   it.each([
     ['/auth/login', 'login', 'yandex', 'Войти с Яндекс ID'],
-    ['/auth/register', 'register', 'vk', 'Зарегистрироваться с VK ID'],
+    ['/auth/register', 'register', 'vk', 'Войти с VK ID для регистрации'],
   ] as const)('starts %s for %s with the original invitation', async (route, mode, provider, label) => {
     const returnTo = '/onboarding?invite=invitation#join';
     const authorizationUrl = provider === 'yandex' ? 'https://oauth.yandex.ru/authorize' : 'https://id.vk.ru/authorize';
@@ -301,7 +301,7 @@ describe('OAuth completion and account changes', () => {
     mocks.getMethods.mockResolvedValue({ password: true, yandex: true, vk: false, email: null });
     mocks.startOAuth.mockResolvedValue({ authorizationUrl: 'https://id.vk.ru/authorize', flowId: FLOW_ID });
     renderAt('/auth/complete', <OAuthCompletionPage />, <SecuritySection accountId="account" />);
-    const link = await screen.findByRole('button', { name: 'Подключить VK ID' });
+    const link = await screen.findByRole('button', { name: 'Войти с VK ID для привязки к аккаунту' });
     fireEvent.click(link);
     await waitFor(() => expect(mocks.startOAuth).toHaveBeenCalledWith(
       'vk', { intent: 'link', actionId: action.actionId },
@@ -384,8 +384,8 @@ describe('Profile security', () => {
     mocks.createAction.mockResolvedValue('action');
     mocks.startOAuth.mockResolvedValue({ authorizationUrl: 'https://oauth.yandex.ru/authorize', flowId: FLOW_ID });
     renderAt('/app/profile', <SecuritySection accountId="account" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Подключить VK ID' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить через Яндекс ID' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Войти с VK ID для привязки к аккаунту' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Войти с Яндекс ID для подтверждения действия' }));
     await waitFor(() => expect(mocks.startOAuth).toHaveBeenCalledWith('yandex', { intent: 'reauth', actionId: 'action' }));
   });
 

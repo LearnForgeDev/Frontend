@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef } from 'react';
 import type { FormEvent } from 'react';
-import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Card, Divider, Stack, TextField, Typography } from '@mui/material';
 import { useLocation } from 'react-router-dom';
 import { OAUTH_PROVIDERS, PROVIDER_NAMES, SECURITY_UNAVAILABLE } from '../../accountSecurity.const';
 import { readSecurityReturn } from '../../accountSecurity.navigation';
 import { useSecurityMethods } from '../../hooks/useSecurityMethods';
+import { ProviderButtons } from '../ProviderButtons/ProviderButtons';
 import { SecurityActionDialog } from '../SecurityActionDialog/SecurityActionDialog';
 
 export function SecuritySection({ accountId, userName }: { accountId: string; userName?: string }) {
@@ -14,6 +15,7 @@ export function SecuritySection({ accountId, userName }: { accountId: string; us
   const emailId = useId();
   const titleId = useId();
   const methods = flow.methods.data;
+  const linkProviders = OAUTH_PROVIDERS.filter((provider) => !methods?.[provider] && flow.availability?.[provider]?.enroll);
   const focusSection = flow.enabled && location.hash === '#security' && !flow.dialog;
 
   useEffect(() => {
@@ -35,9 +37,14 @@ export function SecuritySection({ accountId, userName }: { accountId: string; us
   }
 
   return (
-    <Paper ref={section} id="security" component="section" tabIndex={-1} aria-labelledby={titleId} elevation={0} sx={{ p: 2, scrollMarginTop: 16 }}>
+    <Card ref={section} id="security" component="section" tabIndex={-1} aria-labelledby={titleId} sx={{ p: { xs: 2, sm: 3 }, scrollMarginTop: 16 }}>
       <Stack spacing={2}>
-        <Typography id={titleId} component="h2" variant="h6">Безопасность</Typography>
+        <Stack spacing={0.75}>
+          <Typography id={titleId} component="h2" variant="h6" sx={{ fontWeight: 800 }}>Безопасность</Typography>
+          {methods && linkProviders.length > 0 && flow.canConfirm && <Typography variant="body2" color="text.secondary">
+            Подключите ещё один способ входа в этот аккаунт.
+          </Typography>}
+        </Stack>
         {flow.notice && <Alert severity="info" role="status">{flow.notice}</Alert>}
         {!flow.dialog && flow.error && <Alert severity="error">{flow.error}</Alert>}
         {flow.methods.isPending && <Typography role="status">Загружаем способы входа…</Typography>}
@@ -48,9 +55,10 @@ export function SecuritySection({ accountId, userName }: { accountId: string; us
           {SECURITY_UNAVAILABLE}
         </Alert>}
         {methods && <>
+          <Divider />
           {!flow.canConfirm && <Alert severity="warning">Подключённые способы входа временно недоступны. Подтвердить изменения пока нельзя.</Alert>}
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
-            <Typography>{methods.password ? 'Пароль · Подключён' : 'Пароль · Не задан'}</Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+            <Typography sx={{ fontWeight: 700 }}>{methods.password ? 'Пароль · Подключён' : 'Пароль · Не задан'}</Typography>
             {methods.password && userName && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
               Имя для входа — {userName}
             </Typography>}
@@ -62,19 +70,26 @@ export function SecuritySection({ accountId, userName }: { accountId: string; us
               Добавить пароль
             </Button>}
           </Stack>
-          {OAUTH_PROVIDERS.filter((provider) => methods[provider] || flow.availability?.[provider]?.enroll).map((provider) => (
-            <Stack key={provider} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
-              <Typography>{PROVIDER_NAMES[provider]} · {methods[provider] ? 'Подключён' : 'Можно подключить'}</Typography>
+          {OAUTH_PROVIDERS.filter((provider) => methods[provider]).map((provider) => (
+            <Stack key={provider} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+              <Typography>{PROVIDER_NAMES[provider]} · Подключён</Typography>
               <Button
                 type="button"
-                disabled={flow.isPending || !flow.canConfirm || (methods[provider] && !flow.canRemove(provider))}
-                aria-label={(methods[provider] ? 'Отключить ' : 'Подключить ') + PROVIDER_NAMES[provider]}
-                onClick={() => flow.start({ kind: methods[provider] ? 'remove' : 'link', method: provider })}
+                color="inherit"
+                disabled={flow.isPending || !flow.canConfirm || !flow.canRemove(provider)}
+                aria-label={'Отключить ' + PROVIDER_NAMES[provider]}
+                onClick={() => flow.start({ kind: 'remove', method: provider })}
               >
-                {methods[provider] ? 'Отключить' : 'Подключить'}
+                Отключить
               </Button>
             </Stack>
           ))}
+          <ProviderButtons
+            providers={linkProviders}
+            intent="link"
+            disabled={flow.isPending || !flow.canConfirm}
+            onSelect={(provider) => flow.start({ kind: 'link', method: provider })}
+          />
           {(methods.email || flow.availability?.email?.enroll) && <Stack spacing={1.5}>
             <Typography>{methods.email ? 'Подтверждённая почта · ' + methods.email : 'Электронная почта не подтверждена'}</Typography>
             {methods.email && <Button
@@ -109,6 +124,6 @@ export function SecuritySection({ accountId, userName }: { accountId: string; us
           {flow.dialog && (flow.canConfirm || flow.dialog.phase === 'apply') && <SecurityActionDialog key={flow.dialog.action.actionId} state={flow.dialog} methods={methods} flow={flow} />}
         </>}
       </Stack>
-    </Paper>
+    </Card>
   );
 }

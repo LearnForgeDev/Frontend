@@ -1,0 +1,84 @@
+.providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  max-width: 366px;
+  container-type: inline-size;
+}
+
+.providers button {
+  flex: 1 1 158px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  color: white;
+  padding: 0;
+  cursor: pointer;
+}
+
+.providers button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.providers button:focus-visible {
+  outline: 3px solid var(--app-primary, #2859d8);
+  outline-offset: 3px;
+}
+
+.yandex {
+  background: black url('../../../../Assets/Art/images/signIn/yandex-full.svg') center no-repeat;
+}
+
+.providers .vk {
+  background: #0077ff;
+  justify-content: space-between;
+  padding: 8px;
+  font: 500 16px -apple-system, system-ui, 'Helvetica Neue', Roboto, sans-serif;
+  white-space: nowrap;
+}
+
+.vk::before,
+.vk::after {
+  content: '';
+  width: 28px;
+  height: 28px;
+}
+
+.vk::before {
+  background: url('../../../../Assets/Art/images/signIn/vk.svg') center / contain no-repeat;
+}
+
+.vk:enabled:is(:hover, :focus-visible) {
+  background: #0071f2;
+}
+
+.vk:enabled:active {
+  background: #0069e1;
+}
+
+@container (min-width: 328px) {
+  .yandex:not(:only-child) {
+    background-image: url('../../../../Assets/Art/images/signIn/yandex-short.svg');
+  }
+
+  .vk:not(:only-child) .prefix {
+    display: none;
+  }
+}
+
+@container (width < 220px) {
+  .yandex {
+    background-image: url('../../../../Assets/Art/images/signIn/yandex-short.svg');
+  }
+
+  .prefix {
+    display: none;
+  }
+}

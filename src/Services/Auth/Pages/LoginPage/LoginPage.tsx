@@ -18,7 +18,6 @@ export default function LoginPage() {
   }
 
   return (
-    <>
     <Box
       component="form"
       method="post"
@@ -48,7 +47,7 @@ export default function LoginPage() {
       >
         {isLoading ? 'Вход...' : 'Войти'}
       </Button>
-
+      <AlternateSignIn mode="login" disabled={isLoading} />
       <Typography variant="body2" align="center" sx={S.linkText}>
         Нет аккаунта?{' '}
         <MuiLink component={Link} to={alternatePath} underline="hover">
@@ -56,7 +55,5 @@ export default function LoginPage() {
         </MuiLink>
       </Typography>
     </Box>
-    <AlternateSignIn mode="login" disabled={isLoading} />
-    </>
   );
 }

@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { Alert, Button, Dialog, DialogContent, DialogTitle, Divider, Stack } from '@mui/material';
-import { OAUTH_PROVIDERS, PROVIDER_NAMES } from '../../accountSecurity.const';
+import { OAUTH_PROVIDERS } from '../../accountSecurity.const';
 import { useAlternateSignIn } from '../../hooks/useAlternateSignIn';
 import { useMethodAvailability } from '../../hooks/useMethodAvailability';
 import { EmailCodeForm } from '../EmailCodeForm/EmailCodeForm';
+import { ProviderButtons } from '../ProviderButtons/ProviderButtons';
 import type { AlternateSignInProps } from './AlternateSignIn.type';
 
 export function AlternateSignIn({ mode, disabled }: AlternateSignInProps) {
@@ -27,26 +28,33 @@ export function AlternateSignIn({ mode, disabled }: AlternateSignInProps) {
   }
 
   return (
-    <Stack spacing={1.5} sx={{ mt: 2 }} aria-busy={flow.isPending}>
-      <Divider>Другие способы входа</Divider>
+    <Stack
+      spacing={2}
+      aria-busy={flow.isPending}
+      sx={{ '& .MuiDivider-root': { typography: 'body2', color: 'var(--app-text-muted)' } }}
+    >
+      <Divider>Войти с помощью</Divider>
       {flow.error && <Alert severity="error">{flow.error}</Alert>}
-      {providers.map((provider) => (
-        <Button
-          key={provider}
-          type="button"
-          variant="outlined"
-          disabled={disabled || flow.isPending}
-          onClick={() => flow.startProvider(provider)}
-        >
-          {mode === 'login' ? 'Войти с ' : 'Зарегистрироваться с '}{PROVIDER_NAMES[provider]}
-        </Button>
-      ))}
+      <ProviderButtons
+        providers={providers}
+        intent={mode}
+        disabled={disabled || flow.isPending}
+        onSelect={flow.startProvider}
+      />
       {hasEmail && <Button type="button" variant="outlined" disabled={disabled || flow.isPending} onClick={() => setEmailOpen(true)}>
         Войти по коду из письма
       </Button>}
+      {mode === 'register' && <Divider>или</Divider>}
       {hasEmail && <Dialog open={emailOpen} fullWidth maxWidth="xs" onClose={closeEmail} aria-labelledby={dialogTitle}>
         <DialogTitle id={dialogTitle}>Вход по коду из письма</DialogTitle>
-        <DialogContent>
+        <DialogContent
+          onSubmit={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.stopPropagation();
+            }
+          }}
+        >
           <Stack spacing={2} sx={{ pt: 1 }}>
             <EmailCodeForm
               kind="signIn"
