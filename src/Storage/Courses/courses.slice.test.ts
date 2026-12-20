@@ -81,7 +81,10 @@ describe('Course domain state', () => {
       { ...file, publicId: 'legacy-lesson', fileName: 'lesson::Title::10.lesson' },
       { ...file, publicId: 'stored-lesson', fileName: 'document.json', storageKey: 'Lessons:key' },
     ]);
-    vi.spyOn(scheduleEndpoints, 'listEvents').mockResolvedValue([{ id: 'event-guid', schoolPublicId: 'school', title: 'Занятие', description: null, startUtc: '2026-12-17T10:00:00Z', endUtc: '2026-12-17T11:00:00Z', room: '', hostUserPublicId: 'teacher', attendees: [] }]);
+    vi.spyOn(scheduleEndpoints, 'listEvents').mockResolvedValue([{
+      id: 'event-guid', schoolPublicId: 'school', title: 'Занятие', description: null, isRecurring: false, seriesId: null,
+      startUtc: '2026-12-17T10:00:00Z', endUtc: '2026-12-17T11:00:00Z', room: '', hostUserPublicId: 'teacher', attendees: [],
+    }]);
     vi.spyOn(studentsEndpoints, 'getStudentsSimple').mockResolvedValue([{ publicId: 'student', name: 'Ученик' }]);
     vi.spyOn(studentsEndpoints, 'getStudentGroups').mockResolvedValue([{ id: 1, name: 'Группа' }]);
     const base = { scope: 'teacher/school', schoolPublicId: 'school' };

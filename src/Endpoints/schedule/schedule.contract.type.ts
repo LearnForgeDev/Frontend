@@ -1,4 +1,4 @@
-import type { AttendeeRole } from '@/Services/Scheduling/Scheduling.type';
+import type { AttendeeRole, CreateScheduleEventInput } from '@/Services/Scheduling/Scheduling.type';
 
 export interface AttendeeDto {
   userPublicId: string;
@@ -7,9 +7,17 @@ export interface AttendeeDto {
   avatarUrl: string | null;
 }
 
+export interface ScheduleRange {
+  fromUtc: string;
+  toUtc: string;
+  includeAllNonRecurring?: boolean;
+}
+
 export interface ScheduleEventDto {
   id: string;
   schoolPublicId: string;
+  isRecurring: boolean;
+  seriesId: string | null;
   title: string;
   description: string | null;
   startUtc: string;
@@ -19,12 +27,4 @@ export interface ScheduleEventDto {
   attendees: AttendeeDto[];
 }
 
-export interface CreateScheduleEventModel {
-  title?: string | null;
-  description?: string | null;
-  startUtc: string;
-  endUtc: string;
-  room?: string | null;
-  attendeeUserPublicIds?: string[] | null;
-  schoolPublicId?: string | null;
-}
+export type CreateScheduleEventModel = CreateScheduleEventInput;

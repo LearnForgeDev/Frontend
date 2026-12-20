@@ -16,7 +16,8 @@ depend on school capabilities. The owner summary requests students only when sch
 management is available. The loaded count links to the current school's student roster.
 In [mock payment builds](payments.md), each widget and shortcut additionally
 requires the matching Schedule, Articles or Students receipt.
-The upcoming event's calendar action navigates to the schedule's event link.
+The upcoming event comes from the [schedule overview](scheduling.md#data-and-dependencies).
+Its calendar action opens the selected occurrence by ID.
 Creating a lesson uses the existing lesson-creation flow and opens that editor.
 
 Today includes events overlapping the local day. Events that cross midnight are

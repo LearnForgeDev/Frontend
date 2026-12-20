@@ -37,3 +37,9 @@ export interface TestEvent {
   room: string;
   attendees: Array<{ userPublicId: string; displayName: string }>;
 }
+
+export interface TestRecurringEvent extends TestEvent {
+  seriesId: string;
+  occurrenceStartUtc: string;
+  recurrenceEndUtc: string;
+}

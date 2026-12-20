@@ -6,6 +6,6 @@ export interface EventDetailModalProps {
   isDeleting: boolean;
   onClose: () => void;
   onEdit?: (event: ScheduleEvent) => void;
-  onDelete: (id: string) => void;
+  onDelete: (event: ScheduleEvent) => void;
   onRetryLink?: () => void;
 }

@@ -18,13 +18,13 @@ import { DEFAULT_EVENT_DURATION_MS } from './useSchedulePage.const';
 import type { ScheduleDialog } from './useSchedulePage.type';
 
 export function useSchedulePage() {
-  const schedule = useScheduleEvents();
   const context = useSchedulingContext();
   const canManage = useIsTeacherOrOwner();
   const { deleteEvent } = useScheduleMutations();
   const [search, setSearch] = useSearchParams();
   const client = useQueryClient();
   const schoolId = useSchoolId();
+  const schedule = useScheduleEvents(schoolId, context.selectedDate, search.get('eventId'));
   const userId = useGlobalContext(state => state.auth.user?.userPublicId);
   const issuance = useMutation({
     networkMode: 'always',
@@ -46,15 +46,13 @@ export function useSchedulePage() {
   const [localDialog, setDialog] = useState<ScheduleDialog>(null);
   const linkedCreate = canManage && search.get('create') === '1';
   const dialog: ScheduleDialog = localDialog ?? (linkedCreate ? { type: 'create', date: context.selectedDate } : null);
-  const link = useHandleEventIdParam(schedule.events, schedule.isSuccess);
+  const link = useHandleEventIdParam(schedule.events, schedule.isLinkReady);
   const selectedEvent = schedule.events.find(event => event.id === context.selectedEventId) ?? null;
   const agendaEvents = getAgendaEvents(schedule.events, context.selectedDate);
   const weekAgendaEvents = getWeekAgendaEvents(schedule.events, context.selectedDate);
   const { reset: resetIssuance } = issuance;
   const period = context.selectedDate.getTime();
   useEffect(() => resetIssuance, [resetIssuance, period, context.view, userId, schoolId, search]);
-  const dialogEvent = dialog && dialog.type !== 'create'
-    ? schedule.events.find(event => event.id === dialog.eventId) ?? null : null;
   const closeDialog = () => {
     setDialog(null);
     if (linkedCreate) {
@@ -90,23 +88,23 @@ export function useSchedulePage() {
   };
   const openEdit = (event: ScheduleEvent) => {
     closeDetails();
-    setDialog({ type: 'edit', eventId: event.id });
+    setDialog({ type: 'edit', event });
   };
-  const requestDelete = (eventId: string) => {
+  const requestDelete = (event: ScheduleEvent) => {
     closeDetails();
     deleteEvent.reset();
-    setDialog({ type: 'delete', eventId });
+    setDialog({ type: 'delete', event });
   };
   const confirmDelete = () => {
     if (dialog?.type !== 'delete' || deleteEvent.isPending) {
       return;
     }
-    deleteEvent.mutate(dialog.eventId, { onSuccess: closeDialog });
+    deleteEvent.mutate(dialog.event.id, { onSuccess: closeDialog });
   };
 
   return {
-    ...schedule, canManage, dialog, selectedEvent, dialogEvent, closeDialog, openCreate, openEdit,
-    deleteDateLabel: dialogEvent ? formatEventFullDateTime(dialogEvent.start, dialogEvent.end) : '',
+    ...schedule, canManage, dialog, selectedEvent, closeDialog, openCreate, openEdit,
+    deleteDateLabel: dialog?.type === 'delete' ? formatEventFullDateTime(dialog.event.start, dialog.event.end) : '',
     requestDelete, confirmDelete, isDeleting: deleteEvent.isPending, deleteFailed: deleteEvent.isError,
     isLinkUnavailable: link.isUnavailable, dismissLink: link.dismiss,
     closeDetails,

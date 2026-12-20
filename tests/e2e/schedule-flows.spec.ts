@@ -1,7 +1,7 @@
 import { chooseScheduleView } from './schedule-view.utils';
 import { test, expect } from './fixtures';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
-import type { Actor, TestEvent } from './flows.type';
+import type { Actor, TestEvent, TestRecurringEvent } from './flows.type';
 import { createEvent, openEvent, readEvent, readJson, uniqueName } from './flows.utils';
 import { EVENT_DURATION_MS, HOUR_MS, MINUTE_MS, ERROR_RESPONSE } from './flows.const';
 import { STUDENT_JOIN_WINDOW_MINUTES } from '../../src/Services/Scheduling/hooks/useJoinWindow/useJoinWindow.const';
@@ -237,30 +237,113 @@ test('CALL-04: пустая комната и ошибка токена оста
   await expect(page.getByText('Звонок не выбран')).toBeVisible();
 });
 
-test('SCHEDULE-17: повтор по неделям создаёт отдельные занятия и комнаты', async ({ actors }) => {
-  const { page, cleanup } = await actors('teacher');
+test('SCHEDULE-17: one weekly series keeps UTC times across DST and supports cancelling one occurrence', async ({ actors }) => {
+  const { page, cleanup } = await actors('teacher', { timezoneId: 'America/New_York' });
   const title = uniqueName('Еженедельное занятие');
   const endpoint = `/api/ApiSchedule/${SCHOOL_ID}/events`;
-  const byTitle = async () => (await readJson<TestEvent[]>(await page.request.get(endpoint))).filter(event => event.title === title);
-  cleanup.push(async () => {
-    for (const event of await byTitle()) {
-      expect((await page.request.delete(`${endpoint}/${event.id}`)).ok()).toBe(true);
-    }
-  });
+  const start = Date.parse('2030-10-27T06:30:00Z');
+  const week = 7 * 24 * HOUR_MS;
+  const rule = { isRecurring: true, recurrenceFrequency: 'Week', recurrenceInterval: 1 };
+  const readSeries = async () => (await readJson<TestRecurringEvent[]>(await page.request.get(endpoint, {
+    params: { fromUtc: new Date(start).toISOString(), toUtc: new Date(start + 4 * week).toISOString() },
+  }))).filter(event => event.title === title);
+
   await page.goto(`${SCHOOL_PATH}/schedule?create=1`);
   const dialog = page.getByRole('dialog');
   await dialog.getByTestId('schedule-form-title').fill(title);
+  await dialog.getByTestId('schedule-form-date').fill('2030-10-27');
+  await dialog.getByTestId('schedule-form-start-time').fill('02:30');
+  await dialog.getByTestId('schedule-form-end-time').fill('03:30');
   await dialog.getByRole('combobox', { name: 'Повтор' }).selectOption('weekly');
   await dialog.getByRole('spinbutton').fill('3');
   await dialog.getByRole('checkbox', { name: 'Занятие без учеников' }).check();
+  let posts = 0;
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === endpoint && request.method() === 'POST') {
+      posts++;
+    }
+  });
+  const created = page.waitForResponse(response => new URL(response.url()).pathname === endpoint && response.request().method() === 'POST');
   await dialog.getByTestId('schedule-form-submit').click();
+  const response = await created;
+  expect(response.ok()).toBe(true);
+  const series = await response.json() as TestRecurringEvent;
+  expect(series.seriesId).toBeTruthy();
+  cleanup.push(async () => {
+    expect((await page.request.delete(`/api/ApiSchedule/${SCHOOL_ID}/series/${series.seriesId}`)).ok()).toBe(true);
+  });
   await expect(dialog).toBeHidden();
-  const events = (await byTitle()).sort((a, b) => Date.parse(a.startUtc) - Date.parse(b.startUtc));
+  expect(posts).toBe(1);
+  expect(response.request().postDataJSON()).toMatchObject(rule);
+  const events = await readSeries();
   expect(events).toHaveLength(3);
+  expect(events[0].id).toBe(series.id);
+  expect(new Set(events.map(event => event.id)).size).toBe(3);
   expect(new Set(events.map(event => event.room)).size).toBe(3);
-  const start = new Date(events[0].startUtc);
-  for (const event of events) {
-    expect(Date.parse(event.startUtc)).toBe(start.getTime());
-    start.setDate(start.getDate() + 7);
+  for (const [index, event] of events.entries()) {
+    expect(event).toMatchObject({ ...rule, seriesId: series.seriesId });
+    expect(event.id).toBeTruthy();
+    expect(event.room).toBeTruthy();
+    expect(Date.parse(event.startUtc)).toBe(start + index * week);
+    expect(Date.parse(event.occurrenceStartUtc)).toBe(start + index * week);
+    expect(Date.parse(event.endUtc)).toBe(start + index * week + HOUR_MS);
+    expect(Date.parse(event.recurrenceEndUtc)).toBe(start + 2 * week);
   }
+
+  const middle = await openEvent(page, events[1].id);
+  await middle.getByTestId('schedule-event-edit').click();
+  await expect(page.getByTestId('schedule-form-start-time')).toHaveValue('01:30');
+  await page.getByTestId('schedule-form-description').fill('Вторая встреча');
+  const saved = page.waitForResponse(result => new URL(result.url()).pathname === `${endpoint}/${events[1].id}`
+    && result.request().method() === 'PATCH');
+  await page.getByTestId('schedule-form-submit').click();
+  expect((await saved).ok()).toBe(true);
+  await expect(page.getByTestId('schedule-form-submit')).toBeHidden();
+  expect((await readSeries())[1]).toMatchObject({
+    id: events[1].id, room: events[1].room, startUtc: events[1].startUtc, endUtc: events[1].endUtc, description: 'Вторая встреча',
+  });
+  const edited = await openEvent(page, events[1].id);
+  await edited.getByTestId('schedule-event-delete').click();
+  const removed = page.waitForResponse(result => new URL(result.url()).pathname === `${endpoint}/${events[1].id}`
+    && result.request().method() === 'DELETE');
+  await page.getByTestId('schedule-delete-confirm').click();
+  expect((await removed).ok()).toBe(true);
+  expect((await page.request.get(`${endpoint}/${events[1].id}`)).status()).toBe(404);
+  expect(await readSeries()).toMatchObject([events[0], events[2]].map(({ id, room, startUtc }) => ({ id, room, startUtc })));
+});
+
+test('SCHEDULE-18: a shared recurring lesson opens beyond this month and stays visible after week navigation', async ({ actors }) => {
+  const { page, cleanup } = await actors('teacher');
+  const endpoint = `/api/ApiSchedule/${SCHOOL_ID}/events`;
+  const start = new Date();
+  start.setUTCDate(start.getUTCDate() + 70);
+  start.setUTCHours(12, 0, 0, 0);
+  const next = new Date(start);
+  next.setUTCDate(next.getUTCDate() + 7);
+  const title = uniqueName('Повторяющееся занятие');
+  const series = await readJson<TestEvent & { seriesId: string }>(await page.request.post(endpoint, {
+    data: {
+      title, startUtc: start.toISOString(), endUtc: new Date(start.getTime() + HOUR_MS).toISOString(),
+      isRecurring: true, recurrenceFrequency: 'Week', recurrenceInterval: 1, recurrenceEndUtc: next.toISOString(),
+    },
+  }));
+  cleanup.push(async () => {
+    expect((await page.request.delete(`/api/ApiSchedule/${SCHOOL_ID}/series/${series.seriesId}`)).ok()).toBe(true);
+  });
+  const occurrences = await readJson<TestEvent[]>(await page.request.get(endpoint, {
+    params: { fromUtc: next.toISOString(), toUtc: new Date(next.getTime() + HOUR_MS).toISOString() },
+  }));
+  const target = occurrences.find(event => event.title === title);
+  expect(target?.id).toBeTruthy();
+  const dialog = await openEvent(page, target!.id);
+  await expect(dialog.getByTestId('schedule-event-title')).toHaveText(title);
+  await dialog.getByTestId('schedule-event-close').click();
+  await chooseScheduleView(page, 'События');
+  const calendar = page.getByTestId('schedule-calendar');
+  await expect(calendar.getByText(title, { exact: true })).toBeVisible();
+  await page.getByTestId('schedule-next').click();
+  await expect(calendar).toBeVisible();
+  await expect(calendar.getByText(title, { exact: true })).toHaveCount(0);
+  await page.getByTestId('schedule-previous').click();
+  await expect(calendar.getByText(title, { exact: true })).toBeVisible();
 });

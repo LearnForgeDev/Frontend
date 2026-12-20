@@ -46,7 +46,7 @@ export function EventDetailModal({
           <Tooltip title={DELETE_TOOLTIP}>
             <IconButton
               size="small"
-              onClick={() => onDelete(event.id)}
+              onClick={() => onDelete(event)}
               disabled={isDeleting}
               data-testid="schedule-event-delete"
               aria-label={DELETE_TOOLTIP}

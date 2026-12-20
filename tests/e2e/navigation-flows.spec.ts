@@ -188,11 +188,12 @@ for (const viewport of VIEWPORTS) {
 
 test('TODAY-05: ошибка расписания отделена от остальных блоков и исчезает после восстановления', { tag: '@ui-errors' }, async ({ actors }) => {
   const { page } = await actors();
-  await page.route(`**/api/ApiSchedule/${SCHOOL_ID}/events`, route => route.fulfill(ERROR_RESPONSE));
+  const schedule = (url: URL) => url.pathname === `/api/ApiSchedule/${SCHOOL_ID}/events`;
+  await page.route(schedule, route => route.fulfill(ERROR_RESPONSE));
   await page.goto(`${SCHOOL_PATH}/today`);
   await expect(page.getByRole('alert').filter({ hasText: /заняти|расписани/ }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Последние статьи', exact: true })).toBeVisible();
-  await page.unroute(`**/api/ApiSchedule/${SCHOOL_ID}/events`);
+  await page.unroute(schedule);
   await page.reload();
   await expect(page.getByRole('alert').filter({ hasText: /заняти|расписани/ })).toHaveCount(0);
 });

@@ -46,20 +46,25 @@ The create action uses the selected date. Teachers can also open the create form
 
 Event forms require a title, date and valid start/end time with start before end.
 Local form time is converted to UTC for transport and formatted locally for display.
-The current form uses one date, so it cannot directly create a cross-midnight range.
+The form uses one date and cannot directly create a cross-midnight range.
+Editing only the title, description or audience keeps the original instants,
+including repeated clock hours and meetings that span local midnight.
 
-When creating a lesson, the teacher or owner can schedule 2–52 occurrences,
-including the first, daily, weekly, every two weeks or monthly. Each occurrence
-uses the original local times, title, description and attendees with a unique
-room. A missing day of the month falls back to the last day of that month.
-Later months use the original day again. Only the scheduled dates need valid local times. Editing and deletion apply individually.
+Teachers and owners can schedule 2–52 lessons, including the first, daily,
+weekly, every two weeks or monthly. The editor sends a single creation request
+with the frequency, interval and inclusive UTC start of the final lesson. The
+backend stores the rule atomically and supplies each occurrence ID and room.
+One-off creation omits the rule. Editing or deleting a lesson targets only that
+occurrence by its stable ID. A detached lesson retains its ID.
 
-The API accepts one event at a time. The editor validates all dates before
-sending, then saves them in order in the original account and school. On failure
-the open form keeps the confirmed count and room IDs. Continue reads the schedule
-first to reconcile a lost response and skips saved rooms. Closing the form leaves
-saved events in place and discards the retry state. The API has no atomic batch
-or idempotency guarantee for requests still in flight.
+The server repeats the original UTC time. Local time can shift when clocks change.
+Monthly series use the original UTC day, clamped to the last day of shorter months.
+The count controls the end date and has no billing effect.
+
+A failed request keeps the form editable. No automatic creation retry runs.
+If the response was lost, check the calendar before trying again because the
+server may already have saved the series. A response confirming only a single
+lesson when repeats were requested triggers a warning.
 
 A successful single creation or completed series sends one refresh signal to open
 [course editors](courses.md) for the same account and school. Browsers without
@@ -73,6 +78,9 @@ Event details URLs include the event ID and a school-verified share token. The c
 opens details immediately and adds the URL parameters once the link is ready. If link
 creation fails, the dialog remains usable and offers a retry. Incoming links check
 school access and wait for event loading before reporting an unavailable event.
+If the week fails to load or lacks a linked occurrence, the calendar requests its
+stable ID directly and opens the returned local date. A missing or cancelled
+meeting stays unavailable. A failed request offers retry.
 Calendar navigation allows past days and supports returning to Today.
 
 Deletion opens a confirmation dialog. Cancel keeps the event; successful deletion
@@ -89,6 +97,18 @@ The same event data feeds [Today](today.md) and [Profile](profile.md). Server da
 are authoritative instants; view selection and form input are local UI state.
 Room names in a URL are references, not a grant of meeting access.
 
+All three calendar views request the selected week from local Monday midnight
+to the next Monday midnight, exclusive. UTC query bounds follow local clock
+changes. Cache keys include account, school and range or occurrence ID. Writes
+invalidate every range and linked occurrence in that school.
+
+Today, Profile, the dashboard and the course picker request the next 365 days
+of repeats from local midnight with `includeAllNonRecurring=true`. This keeps all
+one-off and detached lessons available. Later virtual occurrences remain available
+by navigating to their week or opening a direct link. A request over the server's
+50,000-result limit shows a load error.
+See the [backend schedule contract](https://github.com/LearnForgeDev/Backend-General/blob/b744f3510cddda04289a9cc99eb69e340f86bfa0/docs/schedule.md).
+
 The shared schedule reader accepts an explicit school scope for account-level pages;
 otherwise it uses the existing route/active-school scope. An explicit empty scope
 disables the query. Profile chooses its school from confirmed memberships and sets
@@ -97,15 +117,19 @@ that same active scope before opening the existing event form.
 ## Failure handling and limitations
 
 Do not interpret a failed event query as an empty schedule. Keep forms available
-after failed writes and allow explicit retry/cancel. Preserve attendee choices when
-changing an event. Server-side participation/time-window rules must be checked
+after failed writes and allow explicit retry/cancel. Edit and delete dialogs keep
+the event selected when opened, even if the shared link is dismissed or refreshing
+the week fails. An uncached week requested offline shows an error with retry.
+Preserve attendee choices when changing an event. Server-side participation/time-window rules must be checked
 against the backend, not inferred from a frontend join button.
 
 ## Verification
 
 - Schedule rules, time/audit boundaries and form/access validation.
 - Attendee selection, offline delete and deep-link recovery.
-- Core browser creation, permissions and mobile navigation.
+- Browser creation against the schedule API, including a weekly series across a
+  clock change, cancellation of its middle occurrence and a future shared link.
+- Permissions and mobile navigation.
 - Day/week/agenda composition, overlap positioning and period boundaries.
 - Browser scenarios cover all seven narrow-week dates, untruncated controls and direct
   event details on desktop and at 320px and 444px.

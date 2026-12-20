@@ -25,11 +25,18 @@ export interface Member {
   displayName: string;
 }
 
-export interface CreateScheduleEventInput {
+export interface ScheduleRecurrence {
+  isRecurring: true;
+  recurrenceFrequency: 'Day' | 'Week' | 'Month';
+  recurrenceInterval: number;
+  recurrenceEndUtc: string;
+}
+
+export type CreateScheduleEventInput = {
   title: string;
   description: string | null;
   startUtc: string;
   endUtc: string;
   room?: string;
   attendeeUserPublicIds: string[];
-}
+} & (ScheduleRecurrence | { isRecurring?: false });

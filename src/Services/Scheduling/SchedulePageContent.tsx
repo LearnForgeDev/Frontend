@@ -18,20 +18,22 @@ export function SchedulePageContent() {
         {page.isLinkUnavailable && <Alert severity="info" onClose={page.dismissLink}>{UNAVAILABLE_EVENT_TEXT}</Alert>}
         {page.isError ? (
           <Alert severity="error" action={<Button color="inherit" onClick={() => { void page.refetch(); }}>{RETRY_BUTTON_TEXT}</Button>}>{ERROR_ALERT_TEXT}</Alert>
-        ) : page.isLoading ? (
-          <Skeleton variant="rectangular" sx={styles.loading} aria-label="Загрузка расписания" />
         ) : (
-          <Box component="section" sx={styles.calendar} aria-label="Календарь занятий" data-testid="schedule-calendar">
-            {page.view === 'week' ? <WeekGrid {...page.gridProps} /> : page.view === 'day' ? (
-              <Box sx={styles.list}><ScheduleEventList events={page.agendaEvents} dateLabel={page.agendaDateLabel} onSelectEvent={page.gridProps.onSelectEvent} /></Box>
-            ) : <Box sx={styles.list}><ScheduleEventList events={page.weekAgendaEvents} dateLabel="Занятия на неделю" emptyText="На эту неделю занятий нет." onSelectEvent={page.gridProps.onSelectEvent} /></Box>}
-          </Box>
+          <>
+            {page.isLoading && <Skeleton variant="rectangular" sx={styles.loading} aria-label="Загрузка расписания" />}
+            <Box component="section" sx={styles.calendar(page.isLoading)} aria-label="Календарь занятий" aria-busy={page.isLoading}
+              data-testid={page.isLoading ? 'schedule-loading' : 'schedule-calendar'}>
+              {page.view === 'week' ? <WeekGrid {...page.gridProps} /> : page.view === 'day' ? (
+                <Box sx={styles.list}><ScheduleEventList events={page.agendaEvents} dateLabel={page.agendaDateLabel} onSelectEvent={page.gridProps.onSelectEvent} /></Box>
+              ) : <Box sx={styles.list}><ScheduleEventList events={page.weekAgendaEvents} dateLabel="Занятия на неделю" emptyText="На эту неделю занятий нет." onSelectEvent={page.gridProps.onSelectEvent} /></Box>}
+            </Box>
+          </>
         )}
       </Box>
       <EventDetailModal event={page.selectedEvent} canManage={page.canManage} isDeleting={page.isDeleting} onClose={page.closeDetails} onEdit={page.openEdit} onDelete={page.requestDelete} onRetryLink={page.retryDetailsLink} />
       {page.dialog?.type === 'create' && <CreateEventModal initialDate={page.dialog.date} initialStartTime={page.dialog.startTime} initialEndTime={page.dialog.endTime} onClose={page.closeDialog} />}
-      {page.dialog?.type === 'edit' && page.dialogEvent && <CreateEventModal event={page.dialogEvent} onClose={page.closeDialog} />}
-      {page.dialog?.type === 'delete' && page.dialogEvent && <DeleteEventDialog title={page.dialogEvent.title} dateLabel={page.deleteDateLabel} isPending={page.isDeleting} hasError={page.deleteFailed} onCancel={page.closeDialog} onConfirm={page.confirmDelete} />}
+      {page.dialog?.type === 'edit' && <CreateEventModal event={page.dialog.event} onClose={page.closeDialog} />}
+      {page.dialog?.type === 'delete' && <DeleteEventDialog title={page.dialog.event.title} dateLabel={page.deleteDateLabel} isPending={page.isDeleting} hasError={page.deleteFailed} onCancel={page.closeDialog} onConfirm={page.confirmDelete} />}
     </Box>
   );
 }

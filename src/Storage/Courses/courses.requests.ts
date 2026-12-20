@@ -5,6 +5,7 @@ import { filesEndpoints, lessonsEndpoints, scheduleEndpoints, studentsEndpoints 
 import { isLessonFile } from '@/Endpoints/lessons/types';
 import type { CourseResourceOption } from '@/Services/Courses/Courses.type';
 import { parseLessonContent } from '@/Services/Courses/utils/lessonContent';
+import { getScheduleOverviewRange } from '@/Services/Scheduling/utils/time.utils';
 import type { CourseEditorOptions, CourseReadRequest, CourseReadResult, CoursesState } from './courses.type';
 
 export function courseRequestKey(request: CourseReadRequest) {
@@ -22,7 +23,7 @@ export function courseRequestKey(request: CourseReadRequest) {
 async function getEditorOptions(schoolPublicId: string): Promise<CourseEditorOptions> {
   const [lessons, files, events, students, groups] = await Promise.all([
     lessonsEndpoints.getLessons(schoolPublicId), filesEndpoints.listFiles(schoolPublicId),
-    scheduleEndpoints.listEvents(schoolPublicId), studentsEndpoints.getStudentsSimple(schoolPublicId),
+    scheduleEndpoints.listEvents(schoolPublicId, getScheduleOverviewRange()), studentsEndpoints.getStudentsSimple(schoolPublicId),
     studentsEndpoints.getStudentGroups(schoolPublicId),
   ]);
   const lessonFileIds = new Set(lessons.map(lesson => lesson.lessonJsonFile?.publicId));
