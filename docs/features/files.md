@@ -13,9 +13,11 @@ confirmed deletion. File storage is also used by lessons, chat attachments and
 The product names the file workspace `Файлы`; the navigation and page heading
 use the same name. This terminology change does not rename file APIs or routes.
 
-Owners see the current school disk limit, committed files, outstanding
-reservations and remaining space in decimal units. Free space cannot be
-negative. The [subscription](subscriptions.md) read refreshes after each
+Owners see a school disk meter. The used amount includes files and pending
+upload reservations. The info button shows both amounts and free space in
+decimal units. A small mark keeps nonzero usage visible. At or above the
+limit the bar fills red, free space stays at zero and the actual usage
+remains visible. The [subscription](subscriptions.md) read refreshes after each
 upload batch or deletion, including failures. A failed quota read can be
 retried independently of the files. Other roles see whom to ask for the
 limit. They cannot read the owner-only subscription endpoint, and the
