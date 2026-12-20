@@ -7,6 +7,19 @@ That account starts without a password. Existing users connect providers from
 their signed-in profile. Providers are matched by the backend's stable provider
 identifier. A provider email cannot link or recover a LearnForge account.
 
+Both login and registration offer code sign-in for existing accounts when
+the backend allows it. New password accounts can optionally enroll an email
+during [registration](auth-session.md). The browser starts a protected address
+change for the newly created account, proves it with the submitted password
+and requests the first code. The backend links the address only after successful
+verification. The cooldown applies to this first code too.
+
+The registration step survives the session remount in memory. It retains only
+the account ID, progress and opaque action and challenge data. It clears on
+account change, skip, completion or reload. Skipping stops subsequent setup
+requests but cannot recall a message already requested. Failure or reload
+leaves the password account usable. Profile offers another verification attempt.
+
 The profile Security section lists linked methods. Users can connect and remove
 providers, verify a new email, or remove or replace their verified address. The
 backend requires fresh proof using an enrolled method for each change and

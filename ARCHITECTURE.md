@@ -108,6 +108,7 @@ The workspace owns confirmation and runs the requested action after discard.
 | --- | --- |
 | Durable accounts, memberships, and business records | Backend services |
 | Browser identity, roles and decoded token expiry | Global auth store |
+| Optional [registration email](docs/features/account-security.md) verification | Account security keeps temporary, account-bound progress across the session remount |
 | Confirmed active school | School selection hook, backed by account-keyed local storage |
 | Session restoration, current credentials, and recovery status | Session query and user context, backed by the persisted browser session |
 | Loaded lessons, events, files, and conversations | Query caches observed through feature hooks |

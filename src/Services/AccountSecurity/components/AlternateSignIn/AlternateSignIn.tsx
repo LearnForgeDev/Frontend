@@ -15,7 +15,7 @@ export function AlternateSignIn({ mode, disabled }: AlternateSignInProps) {
   const providers = OAUTH_PROVIDERS.filter((provider) => mode === 'login'
     ? availability?.[provider]?.signIn
     : availability?.[provider]?.signIn && availability[provider].enroll);
-  const hasEmail = mode === 'login' && availability?.email?.signIn;
+  const hasEmail = availability?.email?.signIn;
   if (!providers.length && !hasEmail) {
     return null;
   }
@@ -41,7 +41,7 @@ export function AlternateSignIn({ mode, disabled }: AlternateSignInProps) {
           {mode === 'login' ? 'Войти с ' : 'Зарегистрироваться с '}{PROVIDER_NAMES[provider]}
         </Button>
       ))}
-      {hasEmail && <Button type="button" disabled={disabled || flow.isPending} onClick={() => setEmailOpen(true)}>
+      {hasEmail && <Button type="button" variant="outlined" disabled={disabled || flow.isPending} onClick={() => setEmailOpen(true)}>
         Войти по коду из письма
       </Button>}
       {hasEmail && <Dialog open={emailOpen} fullWidth maxWidth="xs" onClose={closeEmail} aria-labelledby={dialogTitle}>

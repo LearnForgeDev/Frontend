@@ -10,12 +10,15 @@ import { useAccountSecurityRequest } from './useAccountSecurityRequest';
 export function useEmailCode(
   startInput: (email: string) => EmailStart,
   onComplete: EmailCodeFormProps['onComplete'],
+  initialChallenge?: EmailCodeFormProps['initialChallenge'],
 ) {
   const request = useAccountSecurityRequest();
-  const [challenge, setChallenge] = useState<{ id: string; purpose: EmailStart['purpose']; accountId: string | null } | null>(null);
+  const [challenge, setChallenge] = useState<{ id: string; purpose: EmailStart['purpose']; accountId: string | null } | null>(
+    initialChallenge ? { id: initialChallenge.challengeId, purpose: 'setEmail', accountId: null } : null,
+  );
   const [exhausted, setExhausted] = useState(false);
-  const [nextSend, setNextSend] = useState(0);
-  const [waitSeconds, setWaitSeconds] = useState(0);
+  const [nextSend, setNextSend] = useState(() => initialChallenge ? Date.now() + initialChallenge.retryAfterSeconds * 1000 : 0);
+  const [waitSeconds, setWaitSeconds] = useState(initialChallenge?.retryAfterSeconds ?? 0);
 
   useEffect(() => {
     if (nextSend === 0) {

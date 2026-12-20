@@ -1,7 +1,8 @@
 import type { AuthCredentialsStepProps } from './CommonAuthStepComponents.type';
 import type { ChangeEvent } from 'react';
-import { Box, Button } from '@mui/material';
+import { Box, Button, TextField } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
+import { useMethodAvailability } from '@/Services/AccountSecurity/hooks/useMethodAvailability';
 
 import LoginField from './LoginField';
 import PasswordField from './PasswordField';
@@ -20,6 +21,7 @@ export function AuthCredentialsStep({
     onConfirmPasswordChange,
 }: AuthCredentialsStepProps) {
     const { confirmationError } = useAuthFlow();
+    const { data: availability } = useMethodAvailability();
     const canCompare = Boolean(password && confirmPassword);
     const passwordsMatch = password === confirmPassword;
     const { length, hasLetter, hasDigit } = getPasswordRequirements(password);
@@ -42,6 +44,16 @@ export function AuthCredentialsStep({
                 value={name}
                 onChange={(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onNameChange(event.target.value)}
             />
+
+            {availability?.email?.enroll && <TextField
+                type="email"
+                name="email"
+                autoComplete="email"
+                label="Электронная почта"
+                helperText="Необязательно. Подтвердите адрес после регистрации, чтобы входить по коду из письма."
+                disabled={isLoading}
+                fullWidth
+            />}
 
             <PasswordField
                 label="Пароль"

@@ -9,11 +9,11 @@ export function EmailCodeForm(props: EmailCodeFormProps) {
   const emailId = useId();
   const codeId = useId();
   const codeInput = useRef<HTMLInputElement>(null);
-  const flow = useEmailCode(props.startInput, props.onComplete);
+  const flow = useEmailCode(props.startInput, props.onComplete, props.initialChallenge);
   const { challengeId, error, exhausted, isPending, waitSeconds } = flow;
   const { onPendingChange } = props;
 
-  useEffect(() => onPendingChange(isPending), [isPending, onPendingChange]);
+  useEffect(() => onPendingChange?.(isPending), [isPending, onPendingChange]);
 
   useEffect(() => {
     if (challengeId && codeInput.current) {
@@ -80,7 +80,7 @@ export function EmailCodeForm(props: EmailCodeFormProps) {
       {challengeId && props.kind === 'signIn' && <Button type="button" disabled={isPending} onClick={flow.reset}>
         Изменить адрес
       </Button>}
-      <Button type="button" disabled={isPending} onClick={props.onCancel}>Отмена</Button>
+      <Button type="button" disabled={isPending} onClick={props.onCancel}>{props.cancelLabel ?? 'Отмена'}</Button>
     </Stack>
   );
 }

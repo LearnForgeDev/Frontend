@@ -23,34 +23,22 @@ const apiClient = createApiClient({ staleTime: 0 });
 const queryFn = createQueryFn();
 const protectedQueryFn = createQueryFnWithRefresh();
 
+async function submitCredentials(path: string, dto: LoginParams): Promise<UserIdentity> {
+    const response = await queryFn.post<UserIdentity>(path, dto);
+    const user = normalizeRestoredSession(response.data);
+    if (!user) {
+        throw createUnauthenticatedError();
+    }
+    return user;
+}
+
 export const authEndpoints = {
-    async register(dto: RegisterParams): Promise<UserIdentity> {
-        const queryKey = ['/api/ApiAuth/reg'];
-
-        const response = await apiClient.fetchQuery({
-            queryKey,
-            queryFn: () => queryFn.post<UserIdentity>(queryKey[0], dto)
-        });
-
-        const user = normalizeRestoredSession(response.data);
-        if (!user) {
-          throw createUnauthenticatedError();
-        }
-        return user;
+    register(dto: RegisterParams) {
+        return submitCredentials('/api/ApiAuth/reg', dto);
     },
 
-    async login(dto: LoginParams): Promise<UserIdentity> {
-        const queryKey = ['/api/ApiAuth/login'];
-        const response = await apiClient.fetchQuery({
-            queryKey,
-            queryFn: () => queryFn.post<UserIdentity>(queryKey[0], dto)
-        });
-
-        const user = normalizeRestoredSession(response.data);
-        if (!user) {
-          throw createUnauthenticatedError();
-        }
-        return user;
+    login(dto: LoginParams) {
+        return submitCredentials('/api/ApiAuth/login', dto);
     },
 
     async refreshToken(dto?: RefreshTokenParams): Promise<UserIdentity> {

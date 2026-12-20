@@ -75,6 +75,21 @@ the entered values available for correction and retry; public forms do not wait 
 a hydration gate to accept input.
 Both native forms use POST so named credentials are not appended to the URL if
 submission happens before JavaScript handles the event.
+Each login or registration submission sends a separate request. If someone
+leaves the form and submits it again while the first request is pending, the new
+submission can only use its own response for sign-in and email verification.
+
+When email enrollment is available, registration offers a separate optional
+email field. The username remains the public name. Registration sends only
+the username and password fields to the account creation endpoint. The optional
+address goes to [account security](account-security.md) after the session is
+installed. Verification, skipping and delivery failure all preserve the validated
+return destination. The account already exists at that point. A user who skips
+verification can sign in with their username and password and add email in
+Profile. If another tab changed accounts while password sign-in or registration
+was pending, the client discards the late result and skips email enrollment.
+This protects the in-memory session and browser storage. The browser may
+already have applied a session cookie from the server response.
 
 A refresh for the same account preserves the school already selected in that tab.
 The saved account preference is read when a session first opens. A protected
