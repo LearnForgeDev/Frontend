@@ -108,6 +108,7 @@ The workspace owns confirmation and runs the requested action after discard.
 | --- | --- |
 | Durable accounts, memberships, and business records | Backend services |
 | Browser identity, roles and decoded token expiry | Global auth store |
+| Optional [registration email](docs/features/account-security.md) verification | Account security keeps temporary, account-bound progress across the session remount |
 | Confirmed active school | School selection hook, backed by account-keyed local storage |
 | Session restoration, current credentials, and recovery status | Session query and user context, backed by the persisted browser session |
 | Loaded lessons, events, files, and conversations | Query caches observed through feature hooks |
@@ -186,6 +187,10 @@ establishes the usable file record. Metadata and access remain with the backend;
 object storage owns the bytes. Previews and downloads obtain authorized content.
 
 ## Realtime and meetings
+
+Scheduling signals successful creation through a browser channel scoped to the
+account and school. The course editor rereads authorized options through its own
+hook. The channel carries no event data and does not change the course draft.
 
 Chat history comes from backend endpoints. SignalR hubs deliver messages and notify
 the browser when history needs refreshing. Connections follow the selected school

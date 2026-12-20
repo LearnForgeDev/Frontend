@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { openScheduleChannel } from '../../utils/schedule.channel';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import type { EventSeries, UpdateScheduleEventVars, UseScheduleMutationsReturn } from './useScheduleMutations.type';
 export type { UpdateScheduleEventVars, UseScheduleMutationsReturn } from './useScheduleMutations.type';
@@ -17,6 +18,16 @@ export function useScheduleMutations(): UseScheduleMutationsReturn {
   const toast = useToast();
   const invalidateEvents = () => queryClient.invalidateQueries({ queryKey: ['schedule-events', schoolId] });
 
+  const [owner] = useState(() => useGlobalContext.getState().auth.user);
+  const notifyCreated = () => {
+    if (owner?.activeSchoolPublicId !== schoolId) {
+      return;
+    }
+    const channel = openScheduleChannel(owner.userPublicId, schoolId);
+    channel?.postMessage(null);
+    channel?.close();
+  };
+
   const createEvent = useMutation<ScheduleEvent, AppError, CreateScheduleEventInput>({
     networkMode: 'always',
     mutationFn: (input) =>
@@ -24,11 +35,11 @@ export function useScheduleMutations(): UseScheduleMutationsReturn {
         ...input,
         room: input.room ?? crypto.randomUUID(),
       }).then(scheduleEventDtoToEvent),
+    onSuccess: notifyCreated,
     onError: () => toast.error(SCHEDULE_MUTATION_ERRORS.create),
     onSettled: invalidateEvents,
   });
 
-  const [owner] = useState(() => useGlobalContext.getState().auth.user);
   const createSeries = useMutation<void, Error, EventSeries>({
     networkMode: 'always',
     retry: false,
@@ -51,6 +62,7 @@ export function useScheduleMutations(): UseScheduleMutationsReturn {
         onProgress(index + 1);
       }
     },
+    onSuccess: notifyCreated,
     onSettled: invalidateEvents,
   });
 

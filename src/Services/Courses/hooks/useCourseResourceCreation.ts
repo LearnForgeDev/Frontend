@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getIsPhoneDevice } from '@/Assets/device.utils';
 import { useCurrentSchool } from '@/Services/AppShell/hooks/useCurrentSchool';
 import { useCreateLessonFlow } from '@/Services/Lessons/hooks/useCreateLessonFlow/useCreateLessonFlow';
+import { openScheduleChannel } from '@/Services/Scheduling/utils/schedule.channel';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
 import { useToast } from '@/Storage/useToastStore';
 
@@ -37,6 +38,14 @@ export function useCourseResourceCreation(schoolPublicId: string, refreshResourc
     window.addEventListener('focus', refreshResources);
     return () => window.removeEventListener('focus', refreshResources);
   }, [hasOpenedEditor, canCreate, refreshResources]);
+  useEffect(() => {
+    if (!canCreate || !user?.userPublicId) {
+      return;
+    }
+    const channel = openScheduleChannel(user.userPublicId, schoolPublicId);
+    channel?.addEventListener('message', refreshResources);
+    return () => channel?.close();
+  }, [canCreate, user?.userPublicId, schoolPublicId, refreshResources]);
   const openTab = (url: string) => {
     const tab = window.open(url, '_blank');
     if (!tab) {
@@ -76,6 +85,7 @@ export function useCourseResourceCreation(schoolPublicId: string, refreshResourc
   };
   return {
     onOpenCreator: canCreate ? openCreator : undefined,
+    onRefreshEvents: refreshResources,
     onCreateArticle: canCreateArticle ? createArticle : undefined,
     isCreatingArticle: creation.isCreating,
   };

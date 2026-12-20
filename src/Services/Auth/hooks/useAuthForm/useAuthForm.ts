@@ -3,6 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authEndpoints } from '@/Endpoints';
 import { normalizeRestoredSession } from '@/Endpoints/auth/utils';
+import { assertSignInOwner } from '@/Services/AccountSecurity/hooks/useInstallSignIn';
+import { startRegistrationEmail } from '@/Services/AccountSecurity/hooks/useRegistrationEmail';
+import { readStoredSessionOwner } from '@/Storage/useGlobalContext/useGlobalContext.utils';
 import { useUser } from '@/Services/Auth/hooks/useUser';
 import { useToast } from '@/Storage/useToastStore';
 import { getAuthErrorMessage } from '../../contexts/AuthFlowContext.utils';
@@ -30,18 +33,14 @@ export function useAuthForm() {
   const redirectPath = getRedirectPath({ fromLocation: searchParams.get(AUTH_RETURN_PARAM) });
   const mutation = useMutation({
     networkMode: 'always',
-    mutationFn: async (values: AuthFormState) => {
+    mutationFn: async ({ values, owner }: { values: AuthFormState; owner: string | null }) => {
       const result = await authEndpoints[mode](values);
       const identity = normalizeRestoredSession(result);
       if (!identity) {
         throw new Error(AUTH_ERROR_MESSAGES[mode]);
       }
+      assertSignInOwner(owner);
       return identity;
-    },
-    onSuccess: (identity, values) => {
-      storePasswordCredential(values);
-      setUser(identity);
-      navigate(redirectPath, { replace: true });
     },
     onError: (error) => showErrorToast(getAuthErrorMessage(error, mode)),
   });
@@ -68,9 +67,25 @@ export function useAuthForm() {
     setForm(submittedForm);
     const error = validateAuthForm(mode, submittedForm);
     setValidationError(error);
-    if (!error) {
-      mutation.mutate(submittedForm);
+    if (error) {
+      return;
     }
+    const email = mode === 'register' ? element.elements.namedItem('email') : null;
+    if (email instanceof HTMLInputElement && !email.reportValidity()) {
+      return;
+    }
+    const address = email instanceof HTMLInputElement ? email.value.trim() : '';
+    mutation.mutate({ values: submittedForm, owner: readStoredSessionOwner() }, {
+      onSuccess: (identity) => {
+        storePasswordCredential(submittedForm);
+        setUser(identity);
+        if (address) {
+          void startRegistrationEmail(identity.userPublicId, address, submittedForm.password);
+          return;
+        }
+        navigate(redirectPath, { replace: true });
+      },
+    });
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

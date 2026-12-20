@@ -5,16 +5,17 @@ import { toCourseDetail } from '../utils/courseMapping';
 import { CourseCreationUncertainError } from './saveCourse.errors';
 import { useCourseEditor } from './useCourseEditor';
 
-const { save, read, toastError, toastSuccess } = vi.hoisted(() => ({ save: vi.fn(), read: vi.fn(), toastError: vi.fn(), toastSuccess: vi.fn() }));
+const { save, read, toastError, toastSuccess, options } = vi.hoisted(() => ({ options: { status: 'success' }, save: vi.fn(), read: vi.fn(), toastError: vi.fn(), toastSuccess: vi.fn() }));
 vi.mock('./useCourses', () => ({ useCourses: () => ({
   read, save, resources: [],
-  state: { requests: { options: { status: 'success' } }, options: { students: [], groups: [] }, operations: {} },
+  state: { requests: { options }, options: { students: [], groups: [] }, operations: {} },
   homework: { status: 'ready', refresh: vi.fn() },
 }) }));
 vi.mock('@/Storage/useToastStore', () => ({ useToast: () => ({ error: toastError, success: toastSuccess }) }));
 
 afterEach(cleanup);
 beforeEach(() => {
+  options.status = 'success';
   save.mockReset();
   read.mockReset();
 });
@@ -90,4 +91,18 @@ it.each([true, false])('asks whether earned completion should be kept before cha
   await act(() => result.current.submit(keepCompletion));
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ keepCompletion }), 'course', expect.any(Function), expect.any(Function));
   expect(onSaved).toHaveBeenCalledOnce();
+});
+
+it('coalesces notifications during a pending options request and rereads once after it settles', () => {
+  const { result, rerender } = renderHook(() => useCourseEditor('school', vi.fn()));
+  read.mockClear();
+  options.status = 'pending';
+  rerender();
+  result.current.refreshOptions();
+  result.current.refreshOptions();
+  expect(read).not.toHaveBeenCalled();
+  options.status = 'success';
+  rerender();
+  expect(read).toHaveBeenCalledOnce();
+  expect(read).toHaveBeenCalledWith({ kind: 'options', refresh: true });
 });

@@ -37,8 +37,12 @@ closing the document uses the browser's confirmation while the form is dirty or 
 Teachers and owners can open the schedule creation form or homework editor directly
 from the block picker. Article creation is available on supported devices. Each editor
 opens in a separate tab scoped to the course’s school. A blocked tab shows a warning
-and keeps the search intact. On return, course options refresh for scheduled classes
-and articles, and the homework list refreshes through the homework hook. Classes show
+and keeps the search intact. After a scheduled class or series is created, course
+editors in the same account and school reread the available options. A notification
+during an earlier read queues one more refresh. Teachers can also use «Обновить список»
+without losing the draft, search or selection. Returning focus to the course tab
+refreshes classes and articles after opening their editor. The homework list
+refreshes through the homework hook. Classes show
 their local start date and time to distinguish repeated sessions. Homework must have
 an active published version. The teacher selects the source to add it. Creation and
 publication do not save the course or add a block automatically. The file picker excludes
