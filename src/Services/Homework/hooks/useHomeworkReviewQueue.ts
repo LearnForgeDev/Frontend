@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { isAxiosError } from 'axios';
 import { homeworkEndpoints } from '@/Endpoints/Homework/homework';
-import { homeworkActions } from '@/Storage/Homework/homework.slice';
+import { emptyHomeworkScope, homeworkActions } from '@/Storage/Homework/homework.slice';
 import { useHomeworkScope } from './useHomeworkScope';
 
 const REFRESH_INTERVAL_MS = 60_000;
 
-export function useHomeworkReviewQueue() {
+export function useHomeworkReviewQueue(enabled = true) {
   const { dispatch, schoolPublicId, userPublicId, scope, state } = useHomeworkScope();
   const request = useRef<AbortController | null>(null);
   const refresh = useCallback(async () => {
-    if (!schoolPublicId || !userPublicId || request.current) {
+    if (!enabled || !schoolPublicId || !userPublicId || request.current) {
       return;
     }
     const controller = new AbortController();
@@ -31,8 +31,11 @@ export function useHomeworkReviewQueue() {
         request.current = null;
       }
     }
-  }, [dispatch, schoolPublicId, scope, userPublicId]);
+  }, [dispatch, enabled, schoolPublicId, scope, userPublicId]);
   useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
     void refresh();
     const update = () => {
       if (!document.hidden) {
@@ -49,6 +52,6 @@ export function useHomeworkReviewQueue() {
       window.removeEventListener('focus', update);
       window.removeEventListener('online', update);
     };
-  }, [refresh]);
-  return { ...state.reviewQueue, refresh };
+  }, [enabled, refresh]);
+  return { ...(enabled ? state : emptyHomeworkScope).reviewQueue, refresh };
 }
