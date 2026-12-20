@@ -17,7 +17,7 @@ const { read, save, state, homework, createArticle } = vi.hoisted(() => {
 });
 vi.mock('../../hooks/useCourses', () => ({ useCourses: () => ({ read, save, resources: [], state, homework }) }));
 vi.mock('../../hooks/useCourseResourceCreation', () => ({
-  useCourseResourceCreation: () => ({ onCreateArticle: createArticle, isCreatingArticle: false }),
+  useCourseResourceCreation: (_school: string, onRefreshEvents: () => void) => ({ onRefreshEvents, onCreateArticle: createArticle, isCreatingArticle: false }),
 }));
 vi.mock('@/Storage/useToastStore', () => ({ useToast: () => ({ error: vi.fn(), success: vi.fn() }) }));
 
@@ -118,4 +118,26 @@ describe('Рабочее место конструктора курса', () => 
     expect(screen.getByText(/Не удалось загрузить домашние задания/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Программа курса' })).toBeTruthy();
   });
+});
+
+it('refreshes scheduled classes without replacing the picker search or unsaved course title', () => {
+  const props = { schoolPublicId: 'school', onClose: vi.fn(), onSaved: vi.fn() };
+  const { rerender } = render(<CourseEditorWorkspace {...props} />);
+  fireEvent.change(screen.getByRole('textbox', { name: /Название курса/ }), { target: { value: 'Мой черновик' } });
+  fireEvent.click(screen.getByRole('tab', { name: 'Программа' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить блок' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Занятие' }));
+  const search = screen.getByRole('searchbox', { name: 'Поиск занятий' });
+  fireEvent.change(search, { target: { value: 'Физика' } });
+  read.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Обновить список' }));
+  expect(read).toHaveBeenCalledWith({ kind: 'options', refresh: true });
+  state.requests.options.status = 'pending';
+  rerender(<CourseEditorWorkspace {...props} />);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Обновляем список…' }).disabled).toBe(true);
+  state.requests.options.status = 'success';
+  rerender(<CourseEditorWorkspace {...props} />);
+  expect(screen.getByDisplayValue('Физика')).toBe(search);
+  expect(screen.getByDisplayValue('Мой черновик')).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
 });

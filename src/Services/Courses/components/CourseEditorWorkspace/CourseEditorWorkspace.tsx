@@ -80,7 +80,8 @@ export default function CourseEditorWorkspace({ schoolPublicId, course, onClose,
         {hasOptions && <>
           <Box role="tabpanel" id={`${id}-program-panel`} aria-labelledby={`${id}-program-tab`} hidden={tab !== 'program'}>
             {editor.homeworkError && <Alert severity="warning" sx={{ mb: 2 }} action={<Button type="button" onClick={editor.retry}>Повторить</Button>}>Не удалось загрузить домашние задания. Остальные блоки доступны.</Alert>}
-            <CourseProgramBuilder blocks={editor.form.blocks} resources={editor.resources} onChange={editor.setBlocks} disabled={editor.isSaving} {...resourceCreation} />
+            <CourseProgramBuilder blocks={editor.form.blocks} resources={editor.resources} onChange={editor.setBlocks}
+              disabled={editor.isSaving} isRefreshingEvents={editor.isRefreshingOptions} {...resourceCreation} />
           </Box>
           <Box role="tabpanel" id={`${id}-access-panel`} aria-labelledby={`${id}-access-tab`} hidden={tab !== 'access'}>
             <Box sx={styles.panel}>

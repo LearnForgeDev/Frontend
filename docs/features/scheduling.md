@@ -61,6 +61,10 @@ first to reconcile a lost response and skips saved rooms. Closing the form leave
 saved events in place and discards the retry state. The API has no atomic batch
 or idempotency guarantee for requests still in flight.
 
+A successful single creation or completed series sends one refresh signal to open
+[course editors](courses.md) for the same account and school. Browsers without
+cross-tab messaging can still save events and refresh the picker manually.
+
 Attendance is explicit: choose students or choose an event without students. An
 empty untouched selection must not silently invite the school. Existing event
 attendees remain available while editing even if not present in the simple roster.

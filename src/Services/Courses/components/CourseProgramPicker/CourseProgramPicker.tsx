@@ -15,7 +15,7 @@ const RESOURCE_TYPES = {
 
 const RESOURCE_TYPE_IDS = [0, 1, 2, 3] satisfies CourseResourceOption['reference']['itemType'][];
 
-export default function CourseProgramPicker({ resources, disabled, onAdd, onClose, onOpenCreator, onCreateArticle, isCreatingArticle }: CourseProgramPickerProps) {
+export default function CourseProgramPicker({ resources, disabled, onAdd, onClose, onOpenCreator, onRefreshEvents, isRefreshingEvents, onCreateArticle, isCreatingArticle }: CourseProgramPickerProps) {
   const headingId = useId();
   const [type, setType] = useState<CourseResourceOption['reference']['itemType']>(2);
   const [search, setSearch] = useState('');
@@ -76,6 +76,11 @@ export default function CourseProgramPicker({ resources, disabled, onAdd, onClos
             }
           }}>
             {type === 1 ? 'Создать занятие' : 'Создать задание'}
+          </Button>
+        )}
+        {type === 1 && onRefreshEvents && (
+          <Button type="button" disabled={disabled || isRefreshingEvents} onClick={onRefreshEvents}>
+            {isRefreshingEvents ? 'Обновляем список…' : 'Обновить список'}
           </Button>
         )}
         {type === 2 && onCreateArticle && (

@@ -187,6 +187,10 @@ object storage owns the bytes. Previews and downloads obtain authorized content.
 
 ## Realtime and meetings
 
+Scheduling signals successful creation through a browser channel scoped to the
+account and school. The course editor rereads authorized options through its own
+hook. The channel carries no event data and does not change the course draft.
+
 Chat history comes from backend endpoints. SignalR hubs deliver messages and notify
 the browser when history needs refreshing. Connections follow the selected school
 and conversation. The full chat page and quick chat share a member query scoped

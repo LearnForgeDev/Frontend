@@ -19,11 +19,24 @@ export function useCourseEditor(schoolPublicId: string, onSaved: (course: Course
   const feature = useCourses(schoolPublicId);
   const { read } = feature;
   const toast = useToast();
-  const refreshOptions = useCallback(() => {
+  const loadOptions = useCallback(() => {
     void read({ kind: 'options', refresh: true });
   }, [read]);
-  useEffect(refreshOptions, [refreshOptions]);
+  useEffect(loadOptions, [loadOptions]);
   const optionsRequest = feature.state.requests.options;
+  const isRefreshingOptions = optionsRequest?.status === 'pending';
+  const refreshQueued = useRef(false);
+  const refreshOptions = useCallback(() => {
+    refreshQueued.current = isRefreshingOptions;
+    if (!isRefreshingOptions) {
+      loadOptions();
+    }
+  }, [isRefreshingOptions, loadOptions]);
+  useEffect(() => {
+    if (refreshQueued.current && !isRefreshingOptions) {
+      refreshOptions();
+    }
+  }, [isRefreshingOptions, refreshOptions]);
   const studentOptions = getStudentOptions(feature.state.options?.students ?? [], course);
   const isSaving = feature.state.operations.save ?? false;
   const isLoading = !feature.state.options && optionsRequest?.status !== 'error';
@@ -66,7 +79,7 @@ export function useCourseEditor(schoolPublicId: string, onSaved: (course: Course
   return {
     form, resources: feature.resources, studentOptions,
     errorMessage: blockedMessage ?? form.error, groupOptions: feature.state.options?.groups ?? [],
-    isLoading, isError, hasOptionsError, isSaving, isSaveBlocked,
+    isLoading, isError, hasOptionsError, isSaving, isSaveBlocked, isRefreshingOptions,
     homeworkError: feature.homework.status === 'error',
     submit, needsCompletionChoice, cancelCompletionChoice: () => setNeedsCompletionChoice(false), refreshOptions, retry: () => {
       refreshOptions();

@@ -83,6 +83,8 @@ export interface CourseInput {
 }
 
 export interface CourseResourceActions {
+  onRefreshEvents?: () => void;
+  isRefreshingEvents?: boolean;
   onOpenCreator?: (type: 1 | 3) => boolean;
   onCreateArticle?: () => void;
   isCreatingArticle?: boolean;

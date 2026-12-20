@@ -1,14 +1,19 @@
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useScheduleMutations } from '@/Services/Scheduling/hooks/useScheduleMutations/useScheduleMutations';
+import { openScheduleChannel } from '@/Services/Scheduling/utils/schedule.channel';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useCourseResourceCreation } from './useCourseResourceCreation';
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
+  createEvent: vi.fn().mockResolvedValue({}),
   warning: vi.fn(),
   canTeach: true,
   isPhone: false,
   account: { auth: { user: { userPublicId: 'teacher', activeSchoolPublicId: 'school' } } },
 }));
+vi.mock('@/Endpoints', () => ({ scheduleEndpoints: { createEvent: mocks.createEvent }, scheduleEventDtoToEvent: vi.fn() }));
 vi.mock('@/Assets/device.utils', () => ({ getIsPhoneDevice: () => mocks.isPhone }));
 vi.mock('@/Services/AppShell/hooks/useCurrentSchool', () => ({
   useCurrentSchool: () => ({ capabilities: { canTeach: mocks.canTeach }, schoolPublicId: 'school' }),
@@ -118,4 +123,45 @@ it('does not expose creation outside the active teacher scope and reports blocke
   rerender('school');
   expect(result.current.onOpenCreator?.(1)).toBe(false);
   expect(mocks.warning).toHaveBeenCalledOnce();
+});
+
+it('refreshes only the matching course editor after a single event and a completed series without a focus change', async () => {
+  const refresh = vi.fn();
+  const closed = vi.fn();
+  renderHook(() => useCourseResourceCreation('school', refresh));
+  renderHook(() => useCourseResourceCreation('school', closed)).unmount();
+  for (const [user, school] of [['other', 'school'], ['teacher', 'other']]) {
+    const channel = openScheduleChannel(user, school);
+    channel?.postMessage(null);
+    channel?.close();
+  }
+  const client = new QueryClient();
+  const { result } = renderHook(() => useScheduleMutations(), {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
+  const input = {
+    title: 'Физика', description: null, attendeeUserPublicIds: [],
+    startUtc: '2027-01-01T10:00:00Z', endUtc: '2027-01-01T11:00:00Z',
+  };
+  await act(async () => {
+    await result.current.createEvent.mutateAsync(input);
+  });
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+  await act(async () => {
+    await result.current.createSeries.mutateAsync({
+      events: [input, { ...input, startUtc: '2027-01-08T10:00:00Z', endUtc: '2027-01-08T11:00:00Z' }],
+      confirmed: 0, retry: false, onProgress: vi.fn(),
+    });
+  });
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+  expect(mocks.createEvent).toHaveBeenCalledTimes(3);
+  expect(closed).not.toHaveBeenCalled();
+});
+
+it('keeps manual refresh available when cross-tab messaging is disabled', () => {
+  vi.stubGlobal('BroadcastChannel', undefined);
+  const refresh = vi.fn();
+  const { result } = renderHook(() => useCourseResourceCreation('school', refresh));
+  result.current.onRefreshEvents();
+  expect(refresh).toHaveBeenCalledOnce();
 });
