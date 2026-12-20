@@ -20,6 +20,7 @@ function isSecurityAction(value: unknown): value is SecurityAction {
     && 'kind' in value && 'method' in value
     && ((value.kind === 'link' && (value.method === 'yandex' || value.method === 'vk'))
       || (value.kind === 'setEmail' && value.method === 'email')
+      || (value.kind === 'setPassword' && value.method === 'password')
       || (value.kind === 'remove' && (value.method === 'yandex' || value.method === 'vk' || value.method === 'email'))));
 }
 

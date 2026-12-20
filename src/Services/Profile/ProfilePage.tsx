@@ -53,7 +53,7 @@ export default function ProfilePage() {
           emptyText={PROFILE_PAGE_TEXT.upcomingLessonEmpty}
         />}
       </Box>
-      <SecuritySection key={user.userPublicId} accountId={user.userPublicId} />
+      <SecuritySection key={user.userPublicId} accountId={user.userPublicId} userName={user.userName} />
       {profile.canCreateLesson && profile.isCreateLessonOpen && (
         <CreateEventModal onClose={profile.closeCreateLesson} />
       )}

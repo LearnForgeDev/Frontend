@@ -15,6 +15,7 @@ export interface AccountMethods {
 export type AccountAction =
   | { kind: 'link'; method: OAuthProvider }
   | { kind: 'setEmail'; method: 'email'; email: string }
+  | { kind: 'setPassword'; method: 'password' }
   | { kind: 'remove'; method: AccountMethod };
 
 export type OAuthStart =

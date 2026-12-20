@@ -7,6 +7,22 @@ That account starts without a password. Existing users connect providers from
 their signed-in profile. Providers are matched by the backend's stable provider
 identifier. A provider email cannot link or recover a LearnForge account.
 
+Signed-in users can open Profile → Security before joining a school. A user
+without a password can add one for their existing LearnForge username. The
+backend must support the `setPassword` action. A linked provider or verified
+email confirms that action before the form asks for a password and exact
+confirmation. Both fields use the [registration rules](auth-session.md#passwords-and-browser-saving)
+and stay in the form until submission or dismissal. The provider redirect
+carries only the account and action references in the tab's flow state.
+
+The backend binds the write to the account and confirmed action. A successful
+response updates the account's methods and keeps linked identities intact.
+If no connected method can confirm a change, the profile explains the
+interruption and disables new changes until proof is available again.
+If another tab has already set a password, the profile refreshes its methods
+and reports the conflict. An expired action requires a fresh confirmation.
+This flow cannot remove, reset or replace a password.
+
 Both login and registration offer code sign-in for existing accounts when
 the backend allows it. New password accounts can optionally enroll an email
 during [registration](auth-session.md). The browser starts a protected address

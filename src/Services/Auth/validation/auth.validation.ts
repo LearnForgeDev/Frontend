@@ -21,12 +21,16 @@ export function validateAuthForm(mode: AuthMode, form: AuthFormState): string | 
   if (mode === 'login') {
     return null;
   }
-  const { length, hasLetter, hasDigit } = getPasswordRequirements(form.password);
+  return validateNewPassword(form.password, form.confirmPassword);
+}
+
+export function validateNewPassword(password: string, confirmPassword: string): string | null {
+  const { length, hasLetter, hasDigit } = getPasswordRequirements(password);
   if (length < MIN_PASSWORD_LENGTH || !hasLetter || !hasDigit) {
     return AUTH_VALIDATION_MESSAGES.passwordRequirements;
   }
-  if (!form.confirmPassword) {
+  if (!confirmPassword) {
     return AUTH_VALIDATION_MESSAGES.confirmation;
   }
-  return form.password === form.confirmPassword ? null : AUTH_VALIDATION_MESSAGES.mismatch;
+  return password === confirmPassword ? null : AUTH_VALIDATION_MESSAGES.mismatch;
 }

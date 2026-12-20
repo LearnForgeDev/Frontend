@@ -1,8 +1,8 @@
-import type { AccountAction, AccountMethod } from '@/Endpoints/AccountSecurity/accountSecurity.type';
+import type { AccountAction } from '@/Endpoints/AccountSecurity/accountSecurity.type';
 
 export interface SecurityAction {
   kind: AccountAction['kind'];
-  method: AccountMethod;
+  method: AccountAction['method'];
   actionId: string;
 }
 
