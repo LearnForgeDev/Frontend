@@ -23,7 +23,12 @@ color only when the teacher changes it. Omitting color preserves the value store
 when the backend applies the edit.
 
 Teachers and owners can create and rename school groups and replace their member
-lists. A student's group label opens a menu to add or remove that student from
+lists. The button next to the group filter opens group management. The pencil
+beside each group in the filter opens the same editor directly for its name,
+color and members. “Без группы” is a filter only. Opening the editor leaves
+student search and selected group IDs intact. The roster reflects the saved
+membership, so a student can stop matching an active filter.
+A student's group label opens a menu to add or remove that student from
 individual groups. A roster change sends the group's other members as last read
 and leaves the student's other groups alone. The backend accepts active school
 members with tenant records. Changes refresh the roster group labels.
@@ -106,8 +111,10 @@ copying the current link, return paths and update validation. Browser invitation
 management, rotation/removal, concurrent last-use consumption, expiration and
 teacher restrictions. Additional browser journeys cover invitation lifecycle through
 the UI and role restrictions. Core checks cover student-management route access.
-Roster tests cover membership changes, overlapping directory reads, preservation
-of an unchanged color, retry and focus recovery after filtering.
+Roster tests cover direct group editing, filter retention, membership changes,
+overlapping directory reads, preservation of an unchanged color, retry and focus
+recovery after filtering. The browser test checks group membership after a rename
+and a reload.
 Invitation link tests cover URL and QR code visibility after reopening, failed
 refreshes, overlapping writes and school changes.
 

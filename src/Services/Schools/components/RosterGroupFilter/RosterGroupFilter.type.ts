@@ -1,8 +1,8 @@
-import type { ManagedStudentGroup } from '@/Endpoints/students/students.contract.type';
+import type { useStudentGroups } from '../../hooks/useStudentGroups';
 
 export interface RosterGroupFilterProps {
-  groups?: ManagedStudentGroup[];
+  directory: ReturnType<typeof useStudentGroups>;
   selected: string[];
   onChange: (selection: string[]) => void;
-  onManage: () => void;
+  onManage?: () => void;
 }

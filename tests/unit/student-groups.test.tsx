@@ -1,10 +1,12 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRef } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import type { PropsWithChildren } from 'react';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import StudentGroups from '@/Services/Schools/components/StudentGroups/StudentGroups';
+import StudentsPage from '@/Services/Schools/StudentsPage/StudentsPage';
 import { StudentsTable } from '@/Services/Schools/StudentsPage/Components/StudentsTable';
 import { useStudentGroups } from '@/Services/Schools/hooks/useStudentGroups';
 import { WITHOUT_GROUP } from '@/Services/Schools/utils/groupColor.utils';
@@ -14,6 +16,11 @@ const requests = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), 
 vi.mock('@/Endpoints/factory/factory', () => ({
   createApiClient: () => ({}),
   createQueryFnWithRefresh: () => requests,
+}));
+vi.mock('@/Services/Schools/SchoolOverview/Components/InviteTokenWidget', () => ({ InviteTokenWidget: () => null }));
+vi.mock('@/Services/Schools/StudentsPage/Components/InviteList', () => ({ default: () => null }));
+vi.mock('@/Services/AppShell/hooks/useCurrentSchool', () => ({
+  useCurrentSchool: () => ({ schoolPublicId: 'school', capabilities: { canTeach: true } }),
 }));
 vi.mock('@/Services/Schools/StudentsPage/hooks/useStudents', () => ({
   useStudents: () => ({ data: [{ publicId: 'member', displayName: 'Ирина' }] }),
@@ -55,6 +62,41 @@ function GroupRoster({ filters }: { filters?: string[] }) {
 function openGroups(filters?: string[]) {
   render(<QueryClientProvider client={client}><GroupRoster filters={filters} /></QueryClientProvider>);
 }
+
+it('edits a group from the filter without changing the selected groups or student search', async () => {
+  requests.put.mockResolvedValue({ data: { ...group, name: 'Среда' } });
+  render(<QueryClientProvider client={client}><MemoryRouter><StudentsPage /></MemoryRouter></QueryClientProvider>);
+  const search = screen.getByRole('searchbox', { name: 'Найти ученика' });
+  fireEvent.change(search, { target: { value: 'Ирин' } });
+  const filter = screen.getByRole('button', { name: 'Все группы' });
+  await waitFor(() => expect(filter).toHaveProperty('disabled', false));
+  filter.focus();
+  fireEvent.click(filter);
+  expect(screen.queryByRole('button', { name: 'Изменить группу Без группы' })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Найти группу'), { target: { value: 'Пон' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: group.name }));
+  fireEvent.click(screen.getByRole('button', { name: 'Изменить группу Понедельник' }));
+
+  const dialog = screen.getByRole('dialog', { name: 'Изменить группу' });
+  expect(within(dialog).getByLabelText('Название группы')).toHaveProperty('value', group.name);
+  fireEvent.change(within(dialog).getByLabelText('Название группы'), { target: { value: 'Среда' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+  expect(await screen.findByRole('button', { name: /Ирина.*Среда/ })).toBeTruthy();
+  expect(requests.put).toHaveBeenCalledWith(`${path}/group`, {
+    name: 'Среда', memberPublicIds: [student.userPublicId], color: undefined,
+  });
+  expect(search).toHaveProperty('value', 'Ирин');
+  expect(filter.textContent).toContain('Группы · 1');
+  expect(document.activeElement).toBe(filter);
+});
+
+it('opens group management directly from the roster toolbar', async () => {
+  render(<QueryClientProvider client={client}><MemoryRouter><StudentsPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Изменить группы' }));
+  const manager = screen.getByRole('dialog', { name: 'Управление группами' });
+  expect(await within(manager).findByRole('button', { name: 'Изменить группу Понедельник' })).toBeTruthy();
+  expect(within(manager).getByRole('button', { name: 'Создать группу' })).toBeTruthy();
+});
 
 it('retries loading and keeps the same group ID and selected members after a failed create', async () => {
   requests.get.mockRejectedValueOnce(new Error('offline'));

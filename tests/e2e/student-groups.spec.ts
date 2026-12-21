@@ -3,7 +3,7 @@ import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import { uniqueName } from './flows.utils';
 import type { ManagedStudentGroup } from '@/Endpoints/students/students.contract.type';
 
-test('a teacher creates a group with a member and sees the membership after reload', async ({ actors }) => {
+test('a teacher creates and renames a group without losing membership after reload', async ({ actors }) => {
   const teacher = await actors('teacher');
   const student = await actors('student');
   const { page } = teacher;
@@ -41,4 +41,17 @@ test('a teacher creates a group with a member and sees the membership after relo
   await page.getByRole('checkbox', { name: groupName, exact: true }).check();
   await page.keyboard.press('Escape');
   await expect(studentRow).toBeVisible();
+
+  await page.getByRole('button', { name: 'Группы · 1' }).click();
+  await page.getByLabel('Найти группу').fill(groupName);
+  await page.getByRole('button', { name: `Изменить группу ${groupName}`, exact: true }).click();
+  const edit = page.getByRole('dialog', { name: 'Изменить группу' });
+  const renamed = uniqueName('Новая группа');
+  await edit.getByLabel('Название группы').fill(renamed);
+  await edit.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(edit).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Группы · 1' })).toBeVisible();
+  await expect(studentRow).toContainText(renamed);
+  await page.reload();
+  await expect(studentRow).toContainText(renamed);
 });
