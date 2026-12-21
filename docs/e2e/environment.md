@@ -24,24 +24,15 @@ Use one independent browser context per user. A shared authenticated state is su
 only when deliberately testing another session of the same account. Include a real
 second school in isolation checks; a random missing school ID is not equivalent.
 
-## Reusing a test backend
+## CI backend
 
-CI can use a dedicated test backend through the repository variable `CI_BACKEND_URL`
-and secret `CI_ADMIN_TOTP_SECRET`. Leave the variable unset until an isolated test
-stand exists. Never point it at production. CI chooses the backend before building because server rewrites capture that target.
-A healthy configured stand skips backend checkout, startup and teardown; an unavailable stand uses the temporary CI backend.
-A healthy stand with missing credentials or incompatible fixtures fails explicitly.
-
-The stand must provide the fixture identities, memberships, schools and chat from
-the test backend seed, matching API contracts and administrative login. Its storage
-URLs must be reachable from the CI browser and permit the preview origin. Configure
-cookie behavior for requests proxied through the preview, including administrative
-login. Health alone does not establish fixture or storage compatibility.
-
-Shared-backend runs are serialized because the seeded accounts are shared. Each test
-still owns its created entities and cleanup. CI never tears down the shared stand;
-the stand owner maintains its baseline and removes residue after failed cleanup.
-Temporary backend infrastructure remains isolated to its job and is always removed.
+The protected backend job checks out the pinned private backend revision after approval
+and creates its own backend, database, storage and administrative TOTP secret. The
+frontend build targets the job-local backend because server rewrites capture the
+target at build time. The browser test summary gives only the exit status and test
+counts. The job deletes the private test output and tears down its temporary
+infrastructure. See [GitHub environment setup](../guides/development.md#github-environment-setup)
+for the access requirements.
 
 ## Observable outcomes
 

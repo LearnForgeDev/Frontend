@@ -66,6 +66,59 @@ afterEach(() => {
 });
 
 describe('Session recovery', () => {
+  it.each(['logout', 'replacement', 'clear'])('unmounts private content after another tab changes its session through %s', async (action) => {
+    const identity = makeIdentity();
+    useGlobalContext.getState().auth.setUser(identity);
+    renderRoute('/private');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Данные аккаунта' })).toBeTruthy());
+    const replacement = action === 'replacement' ? JSON.stringify({ ...identity, userPublicId: 'replacement-account' }) : null;
+    if (replacement) {
+      localStorage.setItem(USER_STORAGE_KEY, replacement);
+    } else {
+      localStorage.removeItem(USER_STORAGE_KEY);
+    }
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', {
+        storageArea: localStorage, key: action === 'clear' ? null : USER_STORAGE_KEY, newValue: replacement,
+      }));
+    });
+
+    expect(screen.queryByRole('heading', { name: 'Данные аккаунта' })).toBeNull();
+    expect(useGlobalContext.getState().auth.isAuthenticated).toBe(false);
+    expect(localStorage.getItem(USER_STORAGE_KEY)).toBe(replacement);
+  });
+
+  it.each(['rotation', 'queued logout'])('keeps the active view when %s leaves the same stored owner', async (action) => {
+    const identity = makeIdentity();
+    useGlobalContext.getState().auth.setUser(identity);
+    renderRoute('/private');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Данные аккаунта' })).toBeTruthy());
+    const newValue = JSON.stringify({ ...identity, refreshToken: 'rotated-token' });
+    localStorage.setItem(USER_STORAGE_KEY, newValue);
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', {
+        storageArea: localStorage, key: USER_STORAGE_KEY, newValue: action === 'rotation' ? newValue : null,
+      }));
+    });
+
+    expect(screen.getByRole('heading', { name: 'Данные аккаунта' })).toBeTruthy();
+    expect(mocks.refreshToken).not.toHaveBeenCalled();
+  });
+
+  it('discards a pending restore without removing a session saved by a different tab', async () => {
+    mocks.refreshToken.mockImplementation(() => new Promise(() => {}));
+    const { result } = renderHook(() => useRestoreSession(), { wrapper: makeWrapper() });
+    await waitFor(() => expect(mocks.refreshToken).toHaveBeenCalledOnce());
+    const replacement = JSON.stringify({ ...makeIdentity(), userPublicId: 'replacement-account' });
+    localStorage.setItem(USER_STORAGE_KEY, replacement);
+
+    act(() => result.current.clearUser());
+    useGlobalContext.getState().auth.logout();
+
+    expect(result.current.user).toBeNull();
+    expect(localStorage.getItem(USER_STORAGE_KEY)).toBe(replacement);
+  });
+
   it('restores a confirmed identity with a nonempty public-school role list', async () => {
     const identity = makeIdentity();
     mocks.refreshToken.mockResolvedValue(identity);

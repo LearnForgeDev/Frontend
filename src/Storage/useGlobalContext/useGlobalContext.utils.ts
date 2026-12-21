@@ -27,3 +27,13 @@ export function readStoredSessionOwner(): string | null {
   }
   return null;
 }
+
+export function discardStoredSession(expectedSnapshot: string | null): void {
+  try {
+    if (expectedSnapshot !== null && localStorage.getItem(USER_STORAGE_KEY) === expectedSnapshot) {
+      localStorage.removeItem(USER_STORAGE_KEY);
+    }
+  } catch {
+    return;
+  }
+}

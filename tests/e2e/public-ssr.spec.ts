@@ -17,6 +17,11 @@ test.describe('Public server rendering without JavaScript', { tag: '@public' }, 
       });
       expect(response.status()).toBe(200);
       expect(response.headers()['content-type']).toContain('text/html');
+      expect(response.headers()).toMatchObject({
+        'content-security-policy': "frame-ancestors 'none'",
+        'x-frame-options': 'DENY',
+        'x-content-type-options': 'nosniff',
+      });
       const html = await response.text();
       expect(html).toMatch(/<form\b[^>]*method="post"/);
       expect(html).toMatch(/<input\b[^>]*type="password"/);

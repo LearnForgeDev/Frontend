@@ -1,20 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authEndpoints } from '@/Endpoints';
 import { normalizeRestoredSession } from '@/Endpoints/auth/utils';
 import { assertSignInOwner } from '@/Services/AccountSecurity/hooks/useInstallSignIn';
 import { startRegistrationEmail } from '@/Services/AccountSecurity/hooks/useRegistrationEmail';
-import { readStoredSessionOwner } from '@/Storage/useGlobalContext/useGlobalContext.utils';
 import { useUser } from '@/Services/Auth/hooks/useUser';
 import { useToast } from '@/Storage/useToastStore';
+import { readStoredSessionOwner } from '@/Storage/useGlobalContext/useGlobalContext.utils';
 import { getAuthErrorMessage } from '../../contexts/AuthFlowContext.utils';
 import { AUTH_ERROR_MESSAGES } from '../../contexts/AuthFlowContext.const';
 import { getAuthPath, getRedirectPath } from '../../Pages/AuthLayout/AuthLayout.utils';
 import { AUTH_RETURN_PARAM } from '../../Pages/AuthLayout/AuthLayout.const';
 import { validateAuthForm } from '../../validation/auth.validation';
 import { storePasswordCredential } from '../../auth.credentials';
-import { AUTH_VALIDATION_MESSAGES, INITIAL_AUTH_FORM } from './useAuthForm.const';
+import { AUTH_FORM_MUTATION_KEY, AUTH_VALIDATION_MESSAGES, INITIAL_AUTH_FORM } from './useAuthForm.const';
 import type { AuthFormState, AuthMode } from './useAuthForm.type';
 
 function readTextField(value: FormDataEntryValue | null): string {
@@ -31,22 +31,36 @@ export function useAuthForm() {
   const { setUser } = useUser();
   const { error: showErrorToast } = useToast();
   const redirectPath = getRedirectPath({ fromLocation: searchParams.get(AUTH_RETURN_PARAM) });
+  const client = useQueryClient();
+  const mutationFilters = { mutationKey: AUTH_FORM_MUTATION_KEY, exact: true };
+  const isPending = useIsMutating(mutationFilters) > 0;
   const mutation = useMutation({
+    mutationKey: AUTH_FORM_MUTATION_KEY,
     networkMode: 'always',
-    mutationFn: async ({ values, owner }: { values: AuthFormState; owner: string | null }) => {
+    mutationFn: async ({ values }: { values: AuthFormState; owner: string | null; address: string }) => {
       const result = await authEndpoints[mode](values);
       const identity = normalizeRestoredSession(result);
       if (!identity) {
         throw new Error(AUTH_ERROR_MESSAGES[mode]);
       }
-      assertSignInOwner(owner);
       return identity;
+    },
+    onSuccess: (identity, { values, owner, address }) => {
+      assertSignInOwner(owner);
+      storePasswordCredential(values);
+      setUser(identity);
+      if (address) {
+        void startRegistrationEmail(identity.userPublicId, address, values.password);
+        navigate(getAuthPath('register', redirectPath), { replace: true });
+        return;
+      }
+      navigate(redirectPath, { replace: true });
     },
     onError: (error) => showErrorToast(getAuthErrorMessage(error, mode)),
   });
 
   const setField = (field: keyof AuthFormState, value: string) => {
-    if (mutation.isPending) {
+    if (isPending) {
       return;
     }
     setForm((previous) => ({ ...previous, [field]: value }));
@@ -55,7 +69,7 @@ export function useAuthForm() {
   };
 
   const submitForm = (element: HTMLFormElement) => {
-    if (mutation.isPending) {
+    if (client.isMutating(mutationFilters) > 0) {
       return;
     }
     const data = new FormData(element);
@@ -75,17 +89,7 @@ export function useAuthForm() {
       return;
     }
     const address = email instanceof HTMLInputElement ? email.value.trim() : '';
-    mutation.mutate({ values: submittedForm, owner: readStoredSessionOwner() }, {
-      onSuccess: (identity) => {
-        storePasswordCredential(submittedForm);
-        setUser(identity);
-        if (address) {
-          void startRegistrationEmail(identity.userPublicId, address, submittedForm.password);
-          return;
-        }
-        navigate(redirectPath, { replace: true });
-      },
-    });
+    mutation.mutate({ values: submittedForm, owner: readStoredSessionOwner(), address });
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -99,7 +103,7 @@ export function useAuthForm() {
     setField,
     handleSubmit,
     submitForm,
-    isLoading: mutation.isPending,
+    isLoading: isPending,
     confirmationError,
     error: confirmationError ? null : validationError ?? (mutation.error ? getAuthErrorMessage(mutation.error, mode) : null),
     alternatePath: getAuthPath(mode === 'login' ? 'register' : 'login', redirectPath),

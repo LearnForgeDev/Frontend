@@ -12,6 +12,7 @@
     "tests/**/*.tsx",
     "tests/**/*.mts",
     "tests/**/*.cts",
-    "src/**/*.type.ts"
+    "src/**/*.type.ts",
+    "src/**/*.d.ts"
   ]
 }
