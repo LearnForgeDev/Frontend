@@ -3,6 +3,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 export const styles = {
   panel: {
     minWidth: 0,
+    containerType: 'inline-size',
     display: 'grid',
     alignContent: 'start',
     gap: 2,
@@ -30,9 +31,27 @@ export const styles = {
   },
   toolbar: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 },
   search: { flex: '1 1 11rem', minWidth: 0 },
+  eventSort: { flex: { xs: '1 1 13rem', sm: '0 0 auto' }, maxWidth: '100%', fontSize: '0.9375rem', fontWeight: 600 },
+  eventActions: {
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5,
+    my: -1,
+    '& .MuiButton-endIcon > svg': { fontSize: 16 },
+    '@container (max-width: 365px)': {
+      '& .MuiButton-startIcon': { mx: 0 },
+      '& .MuiButton-root': { minWidth: 42, gap: 0.75 },
+      '& .MuiButton-endIcon': { ml: 0 },
+    },
+  },
+  refreshText: { '@container (max-width: 365px)': { display: 'none' } },
+  eventDetails: {
+    display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) max-content', alignItems: 'baseline',
+    flex: 1, columnGap: 1.5, minWidth: 0,
+    '@container (max-width: 425px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
+  },
+  eventDate: { fontVariantNumeric: 'tabular-nums' },
   list: {
     gap: 0.5,
-    maxHeight: 'min(315px, 42vh)',
+    maxHeight: 'min(352px, 46vh)',
     overflowY: 'auto',
     display: 'flex',
     flexWrap: 'nowrap',
@@ -42,12 +61,14 @@ export const styles = {
   resource: {
     m: 0,
     minHeight: 52,
+    flexShrink: 0,
+    py: 0.5,
     justifyContent: 'space-between',
     px: 1,
     gap: 1,
     borderRadius: '12px',
     border: '1px solid transparent',
-    '& .MuiFormControlLabel-label': { minWidth: 0 },
+    '& .MuiFormControlLabel-label': { minWidth: 0, flex: 1 },
     '&:has(.Mui-checked)': { backgroundColor: 'var(--app-primary-soft)', borderColor: 'var(--app-primary)' },
     '&:hover': { backgroundColor: 'var(--app-surface-subtle)' },
   },

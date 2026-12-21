@@ -118,6 +118,31 @@ it('переводит фокус к настройкам выбранного �
   }
 });
 
+it('keeps the selected occurrence when a new server order arrives and searches by its displayed date', () => {
+  const block = toCourseBlock(makeCourseItem({ itemType: 1, scheduleEventPublicId: 'early', lessonId: null, title: 'Алгебра' }));
+  if (block.kind !== 'supported' || block.input.itemType !== 1) {
+    throw new Error('Unsupported fixture');
+  }
+  const early = { key: 'call:early', title: 'Алгебра', startLabel: '15.12.2026, 12:00', reference: block.input };
+  const late = { ...early, key: 'call:late', startLabel: '22.12.2026, 12:00', reference: { ...block.input, scheduleEventPublicId: 'late' } };
+  const props = { blocks: [], disabled: false, onChange: vi.fn(), onSortEvents: vi.fn() };
+  const view = render(<CourseProgramBuilder {...props} resources={[early, late]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить блок' }));
+  expect(screen.queryByRole('combobox', { name: 'Сортировка занятий по дате' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Занятие' }));
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: '12.2026' } });
+  fireEvent.click(screen.getByRole('radio', { name: /Алгебра 15.12/ }));
+  view.rerender(<CourseProgramBuilder {...props} eventsDescending resources={[late, early]} />);
+  const radios = screen.getAllByRole<HTMLInputElement>('radio');
+  expect(radios.map(radio => radio.value)).toEqual(['call:late', 'call:early']);
+  expect(radios[1].checked).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить в программу' }));
+  expect(props.onChange).toHaveBeenCalledWith([expect.objectContaining({ input: block.input })]);
+  fireEvent.change(search, { target: { value: '22.12' } });
+  expect(screen.getByRole<HTMLInputElement>('radio').value).toBe('call:late');
+});
+
 it.each([
   { name: 'Занятие', action: 'Создать занятие', itemType: 1, scheduleEventPublicId: 'event' },
   { name: 'Домашнее задание', action: 'Создать задание', itemType: 3, homeworkId: 7 },

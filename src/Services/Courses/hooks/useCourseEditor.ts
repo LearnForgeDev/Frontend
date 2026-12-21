@@ -24,6 +24,9 @@ export function useCourseEditor(schoolPublicId: string, onSaved: (course: Course
   }, [read]);
   useEffect(loadOptions, [loadOptions]);
   const optionsRequest = feature.state.requests.options;
+  const sortEvents = (sortEventsDescending: boolean) => {
+    void read({ kind: 'options', refresh: true, sortEventsDescending });
+  };
   const isRefreshingOptions = optionsRequest?.status === 'pending';
   const refreshQueued = useRef(false);
   const refreshOptions = useCallback(() => {
@@ -80,9 +83,15 @@ export function useCourseEditor(schoolPublicId: string, onSaved: (course: Course
     form, resources: feature.resources, studentOptions,
     errorMessage: blockedMessage ?? form.error, groupOptions: feature.state.options?.groups ?? [],
     isLoading, isError, hasOptionsError, isSaving, isSaveBlocked, isRefreshingOptions,
+    eventsDescending: feature.state.options?.eventsDescending,
+    sortEvents: hasOptionsError && optionsRequest.sortEventsDescending === undefined ? undefined : sortEvents,
     homeworkError: feature.homework.status === 'error',
     submit, needsCompletionChoice, cancelCompletionChoice: () => setNeedsCompletionChoice(false), refreshOptions, retry: () => {
-      refreshOptions();
+      if (optionsRequest?.status === 'error' && optionsRequest.sortEventsDescending !== undefined) {
+        sortEvents(optionsRequest.sortEventsDescending);
+      } else {
+        refreshOptions();
+      }
       void feature.homework.refresh();
     },
     setField: (field: 'title' | 'description', value: string) => dispatch({ type: 'field', field, value }),

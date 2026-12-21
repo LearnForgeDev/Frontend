@@ -107,7 +107,10 @@ of repeats from local midnight with `includeAllNonRecurring=true`. This keeps al
 one-off and detached lessons available. Later virtual occurrences remain available
 by navigating to their week or opening a direct link. A request over the server's
 50,000-result limit shows a load error.
-See the [backend schedule contract](https://github.com/LearnForgeDev/Backend-General/blob/b744f3510cddda04289a9cc99eb69e340f86bfa0/docs/schedule.md).
+The [course picker](courses.md#catalogue-and-editor) can request
+`descending=true` to show the latest starts first. The server orders expanded
+occurrences by UTC start. Other schedule readers keep the default ascending order.
+See the [backend schedule contract](https://github.com/LearnForgeDev/Backend-General/blob/862c0ba91eceb53b67050c58d68b050559e6996d/docs/schedule.md).
 
 The shared schedule reader accepts an explicit school scope for account-level pages;
 otherwise it uses the existing route/active-school scope. An explicit empty scope

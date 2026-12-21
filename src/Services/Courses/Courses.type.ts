@@ -85,6 +85,8 @@ export interface CourseInput {
 export interface CourseResourceActions {
   onRefreshEvents?: () => void;
   isRefreshingEvents?: boolean;
+  eventsDescending?: boolean;
+  onSortEvents?: (descending: boolean) => void;
   onOpenCreator?: (type: 1 | 3) => boolean;
   onCreateArticle?: () => void;
   isCreatingArticle?: boolean;
@@ -93,6 +95,7 @@ export interface CourseResourceActions {
 export interface CourseResourceOption {
   key: string;
   title: string;
+  startLabel?: string;
   reference: CourseItemUpdateInput;
 }
 

@@ -42,10 +42,21 @@ editors in the same account and school reread the available options. A notificat
 during an earlier read queues one more refresh. Teachers can also use «Обновить список»
 without losing the draft, search or selection. Returning focus to the course tab
 refreshes classes and articles after opening their editor. The homework list
-refreshes through the homework hook. Classes show
-their local start date and time to distinguish repeated sessions. The picker uses
-the [schedule overview](scheduling.md#data-and-dependencies) and links one stable
-occurrence ID per call block. Homework must have
+refreshes through the homework hook.
+
+The class picker uses the [schedule overview](scheduling.md#data-and-dependencies).
+The server orders classes by occurrence start, earliest first by default.
+Switching direction requests only the schedule. The picker shows each local start
+date and time separately from the title, and search matches either. Sorting keeps
+the search and selected occurrence by its stable ID. A new direction takes effect
+only when the server responds successfully. Refreshes keep the confirmed order.
+A temporary failure preserves the previous list and offers a retry in the requested
+direction. If refreshing all editor options fails, changing the date order stays
+disabled until a full retry succeeds. A schedule-only response cannot clear a
+warning about other resources. Denied access clears the editor options.
+Sorting never moves program blocks.
+
+A call block links one stable occurrence ID. Homework must have
 an active published version. The teacher selects the source to add it. Creation and
 publication do not save the course or add a block automatically. The file picker excludes
 article-content files identified by a linked file ID, an article filename or the
@@ -163,7 +174,9 @@ Refreshing or returning to the course rereads backend progress after homework re
 
 Focused tests cover mixed reference mapping, duplicate identities, safe multi-stage
 saves, uncertainty, audience preservation, scoped Redux reads and editor recovery.
-Component tests exercise mixed program actions and block authoring controls.
+Component tests exercise mixed program actions, block authoring controls and
+call selection across server ordering changes. The browser check uses two
+same-title classes to verify the API request and selection by occurrence ID.
 Focused progression checks cover locked actions, completion-rule authoring,
 keep/reset confirmation and tab-time accumulation. Browser scenarios cover real
 teacher/student mixed paths, persisted independent
