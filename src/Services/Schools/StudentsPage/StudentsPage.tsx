@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Tab, Tabs, TextField } from '@mui/material';
+import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import { useNavigate } from 'react-router-dom';
 import { useCurrentSchool } from '@/Services/AppShell/hooks/useCurrentSchool';
 import { useHeader } from '@/Services/AppShell/hooks/useHeader';
@@ -21,6 +22,7 @@ export default function StudentsPage() {
   const [filters, setFilters] = useState<string[]>([]);
   const [manage, setManage] = useState(false);
   const groups = directory.data?.groups;
+  const openManager = capabilities.canTeach ? () => setManage(true) : undefined;
   const selection = groups ? filters.filter(id => id === WITHOUT_GROUP || groups.some(group => group.publicId === id)) : [];
   useHeader({ title: 'Ученики', padded: true, actions: schoolPublicId && <InviteTokenWidget key={schoolPublicId} schoolPublicId={schoolPublicId} /> });
 
@@ -30,9 +32,12 @@ export default function StudentsPage() {
     </Tabs>
     {view === 'invites' ? <InviteList schoolPublicId={schoolPublicId ?? ''} /> : <>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-        <TextField size="small" label="Найти ученика" type="search" inputRef={searchInput} value={search}
+        <TextField size="small" label="Найти ученика" type="search" inputRef={searchInput} value={search} sx={{ width: { xs: '100%', sm: 240 } }}
           onChange={event => setSearch(event.target.value)} />
-        <RosterGroupFilter groups={groups} selected={selection} onChange={setFilters} onManage={() => setManage(true)} />
+        <RosterGroupFilter key={schoolPublicId} directory={directory} selected={selection} onChange={setFilters} onManage={openManager} />
+        {openManager && <Button startIcon={<FolderOutlined />} aria-haspopup="dialog" disabled={directory.isWriting} onClick={openManager}>
+          Изменить группы
+        </Button>}
       </Stack>
       {directory.isError && <Alert severity="warning" action={
         <Button onClick={() => void directory.refetch()}>Повторить</Button>}>
@@ -43,7 +48,7 @@ export default function StudentsPage() {
         onGroupMenuRemoved={() => searchInput.current?.focus()}
         onOpenChat={id => navigate('/app/chats?user=' + encodeURIComponent(id))} />
     </>}
-    <Dialog open={manage} onClose={() => setManage(false)} fullWidth maxWidth="md" aria-labelledby="manage-groups-title">
+    <Dialog open={manage && capabilities.canTeach} onClose={() => setManage(false)} fullWidth maxWidth="md" aria-labelledby="manage-groups-title">
       <DialogTitle id="manage-groups-title">Управление группами</DialogTitle>
       <DialogContent><StudentGroups directory={directory} /></DialogContent>
       <DialogActions><Button onClick={() => setManage(false)}>Готово</Button></DialogActions>
