@@ -11,6 +11,7 @@ export interface ScheduleRange {
   fromUtc: string;
   toUtc: string;
   includeAllNonRecurring?: boolean;
+  descending?: boolean;
 }
 
 export interface ScheduleEventDto {

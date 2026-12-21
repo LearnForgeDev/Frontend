@@ -2,13 +2,43 @@ import { randomUUID } from 'node:crypto';
 import type { CourseDto, CourseProgressDto } from '@/Endpoints/Courses';
 import { test, expect } from './fixtures';
 import { storedSchool } from './auth.utils';
-import { LEGACY_OTHER_SCHOOL_PATH, OTHER_SCHOOL_ID } from './flows.const';
+import { HOUR_MS, LEGACY_OTHER_SCHOOL_PATH, OTHER_SCHOOL_ID } from './flows.const';
 import { SCHOOL_ID, SCHOOL_PATH } from './core.const';
 import { createEvent, createLesson, readJson, uploadFile } from './flows.utils';
 import { createCourse, createPublishedCourseHomework } from './courses.utils';
 
 const COURSE_API = `/api/ApiCourses/${SCHOOL_ID}`;
 const BLOCK_FIELDS = { description: null, isRequired: true, availableFromUtc: null, availableUntilUtc: null, requiredSeconds: null, completeAfterUtc: null };
+
+test('COURSE-22 orders the course picker by call date and keeps the selected occurrence', async ({ actors }) => {
+  const teacher = await actors('teacher');
+  const { page } = teacher;
+  const title = `Занятие ${randomUUID()}`;
+  const early = await createEvent(teacher, { title, attendees: [] });
+  const late = await createEvent(teacher, {
+    title, attendees: [],
+    startUtc: new Date(Date.parse(early.startUtc) + 24 * HOUR_MS).toISOString(),
+    endUtc: new Date(Date.parse(early.endUtc) + 24 * HOUR_MS).toISOString(),
+  });
+  await page.goto(`${SCHOOL_PATH}/courses`);
+  await page.getByRole('button', { name: 'Создать курс', exact: true }).first().click();
+  await page.getByRole('tab', { name: 'Программа' }).click();
+  await page.getByRole('button', { name: 'Добавить блок' }).click();
+  await page.getByRole('button', { name: 'Занятие', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Поиск занятий' }).fill(title);
+  const calls = page.getByRole('radiogroup', { name: 'Ресурсы школы' }).getByRole('radio');
+  await expect(calls).toHaveCount(2);
+  await expect(calls.first()).toHaveValue(`call:${early.id}`);
+  await calls.first().check();
+  const response = page.waitForResponse(result => {
+    const url = new URL(result.url());
+    return url.pathname === `/api/ApiSchedule/${SCHOOL_ID}/events` && url.searchParams.get('descending') === 'true';
+  });
+  await page.getByRole('combobox', { name: 'Сортировка занятий по дате' }).selectOption('desc');
+  expect((await response).ok()).toBe(true);
+  await expect(calls.first()).toHaveValue(`call:${late.id}`);
+  await expect(calls.last()).toBeChecked();
+});
 
 test('a copied course URL opens the originating school in another account', async ({ actors }) => {
   const author = await actors('owner');

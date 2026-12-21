@@ -5,12 +5,14 @@ import type { CourseResourceOption } from '@/Services/Courses/Courses.type';
 
 export interface CourseEditorOptions {
   resources: CourseResourceOption[];
+  eventsDescending: boolean;
   students: SimpleStudentDto[];
   groups: StudentGroupDto[];
 }
 
 export type CourseLocalReadRequest = { refresh?: boolean } & (
-  | { kind: 'catalogue' | 'options' }
+  | { kind: 'catalogue' }
+  | { kind: 'options'; sortEventsDescending?: boolean }
   | { kind: 'course' | 'progress' | 'roster'; coursePublicId: string }
   | { kind: 'lesson'; coursePublicId: string; itemPublicId: string; lessonId: number }
 );
@@ -29,7 +31,7 @@ export type CourseRequestStatus =
   | { status: 'idle' }
   | { status: 'pending'; requestId: string }
   | { status: 'success' }
-  | { status: 'error'; message: string; denied: boolean };
+  | { status: 'error'; message: string; denied: boolean; sortEventsDescending?: boolean };
 
 export interface CoursesState {
   scope: string;

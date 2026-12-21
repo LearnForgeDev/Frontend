@@ -37,6 +37,7 @@ groups and published articles. Basic fixtures alone do not prove all these contr
 | COURSE-19 | P0 | Change a completed block, cancel the save choice, then separately keep/reset completion; retry a partial save. | Cancel preserves the draft; keep retains completion; reset affects changed blocks only and retries do not reset already-saved blocks again. |
 | COURSE-20 | P0 | Configure submitted versus approved homework and review failing/passing attempts. | Submission completes the first mode; approval waits for a passing reviewed attempt. |
 | COURSE-21 | P1 | Delete homework that has attempts after checking course progress. | Deletion is rejected specifically for retained attempt history; history IDs, versions, scores and submissions remain unchanged. |
+| COURSE-22 | P1 | Search for two classes with the same title, select the earlier one and request latest first. | The schedule API receives the new direction, the later class appears first and the earlier occurrence stays selected. |
 
 Verify the backend-provided management capability and source permissions separately.
 Preserve assignments outside the editable student selection. Mixed-path browser

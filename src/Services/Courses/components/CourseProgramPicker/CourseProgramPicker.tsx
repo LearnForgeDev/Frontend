@@ -1,7 +1,12 @@
 import { useId, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Add, ArticleOutlined, AssignmentOutlined, Close, InsertDriveFileOutlined, Search, VideocamOutlined } from '@mui/icons-material';
-import { Box, Button, FormControlLabel, IconButton, InputAdornment, Radio, RadioGroup, TextField, ToggleButton, Typography } from '@mui/material';
+import {
+  Add, ArrowDownwardRounded, ArrowUpwardRounded, ArticleOutlined, AssignmentOutlined, Close, InsertDriveFileOutlined,
+  OpenInNewRounded, RefreshRounded, Search, VideocamOutlined,
+} from '@mui/icons-material';
+import {
+  Box, Button, FormControlLabel, IconButton, InputAdornment, NativeSelect, OutlinedInput, Radio, RadioGroup, TextField, ToggleButton, Typography,
+} from '@mui/material';
 import type { CourseResourceOption } from '../../Courses.type';
 import { styles } from './CourseProgramPicker.styles';
 import type { CourseProgramPickerProps } from './CourseProgramPicker.type';
@@ -15,7 +20,10 @@ const RESOURCE_TYPES = {
 
 const RESOURCE_TYPE_IDS = [0, 1, 2, 3] satisfies CourseResourceOption['reference']['itemType'][];
 
-export default function CourseProgramPicker({ resources, disabled, onAdd, onClose, onOpenCreator, onRefreshEvents, isRefreshingEvents, onCreateArticle, isCreatingArticle }: CourseProgramPickerProps) {
+export default function CourseProgramPicker({
+  resources, disabled, onAdd, onClose, onOpenCreator, onRefreshEvents, isRefreshingEvents,
+  eventsDescending, onSortEvents, onCreateArticle, isCreatingArticle,
+}: CourseProgramPickerProps) {
   const headingId = useId();
   const [type, setType] = useState<CourseResourceOption['reference']['itemType']>(2);
   const [search, setSearch] = useState('');
@@ -23,7 +31,9 @@ export default function CourseProgramPicker({ resources, disabled, onAdd, onClos
   const currentType = RESOURCE_TYPES[type];
   const options = resources.filter(option => option.reference.itemType === type);
   const query = search.trim().toLocaleLowerCase('ru');
-  const matches = options.filter(option => option.title.toLocaleLowerCase('ru').includes(query));
+  const matches = options.filter(option => option.title.toLocaleLowerCase('ru').includes(query) || option.startLabel?.includes(query));
+  const refreshLabel = isRefreshingEvents ? 'Обновляем список…' : 'Обновить список';
+  const DirectionIcon = eventsDescending ? ArrowDownwardRounded : ArrowUpwardRounded;
   const selected = matches.find(option => option.key === selectedKey);
   const emptyLabel = query && options.length ? 'Ничего не найдено' : type === 3 ? 'Нет опубликованных заданий с доступом для вас' : 'Нет доступных ресурсов';
   const selectType = (next: CourseResourceOption['reference']['itemType']) => {
@@ -31,6 +41,16 @@ export default function CourseProgramPicker({ resources, disabled, onAdd, onClos
     setSearch('');
     setSelectedKey('');
   };
+  const creator = (type === 1 || type === 3) && onOpenCreator && (
+    <Button type="button" variant={type === 1 ? 'text' : 'outlined'} startIcon={<Add />} endIcon={type === 1 && <OpenInNewRounded />}
+      disabled={disabled} title="Открыть в новой вкладке" onClick={() => {
+        if (onOpenCreator(type)) {
+          selectType(type);
+        }
+      }}>
+      {type === 1 ? 'Создать занятие' : 'Создать задание'}
+    </Button>
+  );
   return (
     <Box component="section" aria-labelledby={headingId} sx={styles.panel}>
       <Box sx={styles.header}>
@@ -69,33 +89,43 @@ export default function CourseProgramPicker({ resources, disabled, onAdd, onClos
             input: { startAdornment: <InputAdornment position="start"><Search fontSize="small" /></InputAdornment> },
           }}
         />
-        {(type === 1 || type === 3) && onOpenCreator && (
-          <Button type="button" variant="outlined" startIcon={<Add />} disabled={disabled} title="Открыть в новой вкладке" onClick={() => {
-            if (onOpenCreator(type)) {
-              selectType(type);
-            }
-          }}>
-            {type === 1 ? 'Создать занятие' : 'Создать задание'}
-          </Button>
+        {type === 1 && (
+          <NativeSelect
+            variant="outlined"
+            input={<OutlinedInput size="small" startAdornment={<InputAdornment position="start"><DirectionIcon fontSize="small" /></InputAdornment>} />}
+            inputProps={{ 'aria-label': 'Сортировка занятий по дате' }}
+            value={eventsDescending ? 'desc' : 'asc'}
+            disabled={disabled || isRefreshingEvents || !onSortEvents}
+            onChange={event => onSortEvents?.(event.target.value === 'desc')}
+            sx={styles.eventSort}
+          >
+            <option value="asc">Сначала ранние</option>
+            <option value="desc">Сначала поздние</option>
+          </NativeSelect>
         )}
-        {type === 1 && onRefreshEvents && (
-          <Button type="button" disabled={disabled || isRefreshingEvents} onClick={onRefreshEvents}>
-            {isRefreshingEvents ? 'Обновляем список…' : 'Обновить список'}
-          </Button>
-        )}
+        {type === 3 && creator}
         {type === 2 && onCreateArticle && (
           <Button type="button" variant="outlined" startIcon={<Add />} disabled={disabled || isCreatingArticle} title="Открыть редактор в новой вкладке" onClick={onCreateArticle}>
             {isCreatingArticle ? 'Создаём статью…' : 'Создать статью'}
           </Button>
         )}
       </Box>
-      {(type === 1 || type === 3) && onOpenCreator && (
+      {type === 1 && (onOpenCreator || onRefreshEvents) && (
+        <Box sx={styles.eventActions}>
+          {creator}
+          {onRefreshEvents && <Button type="button" startIcon={<RefreshRounded />} aria-label={refreshLabel} title={refreshLabel}
+            disabled={disabled || isRefreshingEvents} onClick={onRefreshEvents}>
+            <Box component="span" sx={styles.refreshText}>{refreshLabel}</Box>
+          </Button>}
+        </Box>
+      )}
+      {type === 3 && onOpenCreator && (
         <Typography variant="caption" color="text.secondary">
-          {type === 1 ? 'Создайте занятие' : 'Создайте и опубликуйте задание'} в новой вкладке, затем вернитесь и выберите его в списке.
+          Создайте и опубликуйте задание в новой вкладке, затем вернитесь и выберите его в списке.
         </Typography>
       )}
       {matches.length > 0 ? (
-        <RadioGroup aria-label="Ресурсы школы" value={selected?.key ?? ''} onChange={(_, key) => setSelectedKey(key)} sx={styles.list}>
+        <RadioGroup aria-label="Ресурсы школы" aria-busy={type === 1 && isRefreshingEvents} value={selected?.key ?? ''} onChange={(_, key) => setSelectedKey(key)} sx={styles.list}>
           {matches.map(option => <FormControlLabel
             key={option.key}
             value={option.key}
@@ -105,7 +135,10 @@ export default function CourseProgramPicker({ resources, disabled, onAdd, onClos
             sx={styles.resource}
             label={<Box component="span" sx={styles.resourceLabel}>
               <Box component="span" sx={styles.resourceIcon}><currentType.Icon fontSize="small" /></Box>
-              {option.title}
+              {option.startLabel ? <Box component="span" sx={styles.eventDetails}>
+                <span>{option.title}</span>{' '}
+                <Typography component="span" variant="body2" color="text.secondary" sx={styles.eventDate}>{option.startLabel}</Typography>
+              </Box> : option.title}
             </Box>}
           />)}
         </RadioGroup>

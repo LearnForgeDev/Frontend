@@ -94,7 +94,8 @@ describe('Course domain state', () => {
     expect(state.catalogue).toHaveLength(1);
     expect(state.options?.resources.map(option => option.reference.itemType)).toEqual([2, 0, 1]);
     expect(state.options?.resources[1].reference).toMatchObject({ filePublicId: file.publicId });
-    expect(state.options?.resources[2].title).toMatch(/^Занятие · .*\d{2}:\d{2}/);
+    expect(state.options?.resources[2].title).toBe('Занятие');
+    expect(state.options?.resources[2].startLabel).toMatch(/\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/);
     expect(state.options?.resources[2].reference).toMatchObject({ title: 'Занятие', scheduleEventPublicId: 'event-guid' });
     store.dispatch(courseSaved({ scope: base.scope, accessEpoch: 0, course: makeCourse({ title: 'Изменённый' }) }));
     expect(store.getState().courses.catalogue?.[0].title).toBe('Изменённый');
@@ -113,6 +114,37 @@ describe('Course domain state', () => {
     expect(store.getState().courses.details.course).toBeUndefined();
     expect(store.getState().courses.catalogue).toHaveLength(1);
     expect(courseRequestKey({ ...base, kind: 'lesson', coursePublicId: 'course', itemPublicId: 'item', lessonId: 10 })).toBe('lesson:course:item');
+  });
+
+  it('applies server call order without refetching unrelated resources and keeps the last confirmed order on failure', async () => {
+    const store = storeFor();
+    const request = { kind: 'options' as const, scope: 'teacher/school', schoolPublicId: 'school', refresh: true };
+    const early = {
+      id: 'early', schoolPublicId: 'school', title: 'Урок', description: null, isRecurring: true, seriesId: 'series',
+      startUtc: '2026-12-17T10:00:00Z', endUtc: '2026-12-17T11:00:00Z', room: '', hostUserPublicId: 'teacher', attendees: [],
+    };
+    const late = { ...early, id: 'late', startUtc: '2026-12-24T10:00:00Z', endUtc: '2026-12-24T11:00:00Z' };
+    const schedule = vi.spyOn(scheduleEndpoints, 'listEvents').mockResolvedValueOnce([early, late]).mockResolvedValue([late, early]);
+    const lessons = vi.spyOn(lessonsEndpoints, 'getLessons').mockResolvedValue([{ id: '10', publicId: 'lesson', title: 'Статья' }]);
+    const files = vi.spyOn(filesEndpoints, 'listFiles').mockResolvedValue([]);
+    const students = vi.spyOn(studentsEndpoints, 'getStudentsSimple').mockResolvedValue([]);
+    const groups = vi.spyOn(studentsEndpoints, 'getStudentGroups').mockResolvedValue([]);
+    await store.dispatch(fetchCourseResource(request));
+    expect(schedule).toHaveBeenLastCalledWith('school', expect.objectContaining({ includeAllNonRecurring: true, descending: false }));
+    await store.dispatch(fetchCourseResource({ ...request, sortEventsDescending: true }));
+    expect(schedule).toHaveBeenLastCalledWith('school', expect.objectContaining({ includeAllNonRecurring: true, descending: true }));
+    expect(store.getState().courses.options?.resources.map(option => option.key)).toEqual(['lesson:10', 'call:late', 'call:early']);
+    for (const endpoint of [lessons, files, students, groups]) {
+      expect(endpoint).toHaveBeenCalledOnce();
+    }
+    await store.dispatch(fetchCourseResource(request));
+    expect(schedule).toHaveBeenLastCalledWith('school', expect.objectContaining({ descending: true }));
+    const previous = store.getState().courses.options;
+    expect(previous?.eventsDescending).toBe(true);
+    schedule.mockRejectedValueOnce(new Error('offline'));
+    await store.dispatch(fetchCourseResource({ ...request, sortEventsDescending: false }));
+    expect(store.getState().courses.options).toBe(previous);
+    expect(store.getState().courses.requests.options).toMatchObject({ status: 'error', sortEventsDescending: false });
   });
 
   it('does not confuse denied catalogue with a confirmed empty catalogue', async () => {

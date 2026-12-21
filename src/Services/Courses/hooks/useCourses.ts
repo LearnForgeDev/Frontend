@@ -32,7 +32,7 @@ export function useCourses(schoolPublicId: string) {
     }
     const base = { scope, schoolPublicId, refresh: request.refresh };
     if (request.kind === 'catalogue' || request.kind === 'options') {
-      await dispatch(fetchCourseResource({ ...base, kind: request.kind }));
+      await dispatch(fetchCourseResource({ ...request, ...base }));
       return;
     }
     if (request.kind === 'lesson') {
