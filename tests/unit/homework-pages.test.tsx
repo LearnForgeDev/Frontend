@@ -76,6 +76,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Homework details', () => {
+  it('shows local deadlines, per-attempt versions and the difference between zero and a missing score', () => {
+    homeworkView.definition = homeworkDefinition({ canManage: true, version: 3, deadlineUtc: HOMEWORK_TEST_TIME, maxAttempts: 2 });
+    attemptsView.attempts = [homeworkAttempt({ version: 2, status: 3, score: 0, maxScore: 1 }), homeworkAttempt({ publicId: 'draft', attemptNumber: 2 })];
+    const view = render(<HomeworkDetailPage />);
+    const summary = screen.getByRole('region', { name: 'Условия задания' });
+    expect(summary.querySelector('time')?.dateTime).toBe(HOMEWORK_TEST_TIME);
+    expect(summary.textContent).toContain('Версия 3');
+    const [graded, draft] = screen.getAllByRole('listitem');
+    expect(graded.textContent).toContain('Попытка 1 · Версия 2');
+    expect(graded.textContent).toContain('0 / 1');
+    expect(draft.textContent).toContain('Черновик');
+    expect(draft.textContent).toContain('—');
+    homeworkView.definition = homeworkDefinition();
+    view.rerender(<HomeworkDetailPage />);
+    expect(screen.getByText('Без срока сдачи')).toBeTruthy();
+    expect(screen.getByText('Без лимита')).toBeTruthy();
+  });
   it('encodes the originating course and stable item while supporting a return without item context', () => {
     search = new URLSearchParams({ course: 'course/one?two', item: 'item?one&two' });
     const view = render(<HomeworkDetailPage />);
@@ -122,6 +139,7 @@ describe('Homework details', () => {
     view.rerender(<HomeworkDetailPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
     expect(homeworkView.load).toHaveBeenCalled();
+    expect(attemptsView.refresh).toHaveBeenCalledOnce();
   });
   it('blocks new attempts during publication but resumes an existing pinned attempt', async () => {
     homeworkView.definition = homeworkDefinition({ publicationState: 'Queued' });

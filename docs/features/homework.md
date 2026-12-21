@@ -42,6 +42,18 @@ with no matches. A failed refresh shows retry and retains the last loaded list i
 the current account and school. Teachers open an assignment to review its
 submissions or open the shared **На проверку** queue.
 
+## Assignment details
+
+The summary shows the current version, the deadline in local time, question count,
+total points, passing score and attempt limit. A missing deadline or attempt limit
+is explicit. Only managers see the publication state, editing and confirmed deletion.
+Students can start or resume their own work subject to the existing publication rules.
+
+The list counts attempts, including drafts, so one student can appear more than once.
+Each row keeps the version that student used, its status and any score. A dash means
+there is no score yet. Zero is a recorded score. Opening a row keeps the course
+context. A failed read offers a refresh of both the definition and the attempts.
+
 ## Review queue
 
 Teachers and owners see submitted and in-review work for the active school, oldest
