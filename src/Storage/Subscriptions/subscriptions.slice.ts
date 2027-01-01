@@ -1,5 +1,5 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
-import { confirmMock, getCheckout, getQuote, getSubscription, startCheckout } from '@/Endpoints/Subscriptions/subscriptions';
+import { getCheckout, getQuote, getSubscription, startCheckout } from '@/Endpoints/Subscriptions/subscriptions';
 import type { Checkout, CheckoutRequest, SchoolSubscription, SubscriptionError, SubscriptionQuote, SubscriptionSelection } from '@/Endpoints/Subscriptions/subscriptions.type';
 import type { SubscriptionScope, SubscriptionView } from './subscriptions.type';
 
@@ -31,10 +31,6 @@ export const subscriptions = createApi({
         return { data: { ...state.data, order: order?.data, orderError: order?.error } };
       },
       providesTags: (_result, _error, { schoolId }) => [{ type: 'Subscription', id: schoolId }],
-    }),
-    confirmMock: build.mutation<Checkout, { schoolId: string; orderId: string }>({
-      queryFn: ({ schoolId, orderId }, { signal }) => confirmMock(schoolId, orderId, signal),
-      invalidatesTags: (_result, _error, { schoolId }) => [{ type: 'Subscription', id: schoolId }],
     }),
     quote: build.query<SubscriptionQuote, { schoolId: string; selection: SubscriptionSelection }>({
       queryFn: ({ schoolId, selection }, { signal }) => getQuote(schoolId, selection, signal),

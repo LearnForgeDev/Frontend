@@ -288,17 +288,20 @@ describe('subscription settings', () => {
     client.get.mockResolvedValueOnce({ data: { ...FREE, paymentMode: 'mock', pendingOrderId: localId } })
       .mockResolvedValueOnce({ data: order });
     open(RETURN.replace('=school&', '=other&'));
-    const confirm = await screen.findByText('Я оплатил');
+    const refresh = await screen.findByText('Проверить статус');
+    expect(screen.queryByText('Я оплатил')).toBeNull();
+    expect(screen.getByText(/Ожидаем подтверждения оплаты администратором/)).toBeTruthy();
     expect(client.get.mock.calls.map(([url]) => url)).toEqual([PATH, PATH + '/checkout/' + localId]);
-    client.post.mockResolvedValueOnce({ data: { ...order, status: 'paid' } });
-    client.get.mockResolvedValueOnce({ data: { ...ACTIVE, paymentMode: 'mock' } });
-    fireEvent.click(confirm);
+    client.get.mockResolvedValueOnce({ data: { ...order, status: 'paid' } })
+      .mockResolvedValueOnce({ data: { ...ACTIVE, paymentMode: 'mock' } });
+    fireEvent.click(refresh);
     await screen.findByText('Оплата прошла. Подписка обновлена.');
     expect(screen.queryByText(/Не удалось проверить платёж/)).toBeNull();
-    expect(client.get.mock.calls.map(([url]) => url)).toEqual([PATH, PATH + '/checkout/' + localId, PATH]);
+    expect(client.get.mock.calls.map(([url]) => url)).toEqual([PATH, PATH + '/checkout/' + localId, PATH + '/checkout/' + localId, PATH]);
+    expect(client.post.mock.calls.every(([url]) => url === PATH + '/quote')).toBe(true);
   });
 
-  it('confirms only a mock order and refreshes the paid periods', async () => {
+  it('waits for administrator confirmation of a mock order and refreshes the paid periods', async () => {
     const mock = { ...FREE, paymentMode: 'mock' };
     const order = { id: ORDER, paymentMode: 'mock', status: 'pending', quote: quote(DEFAULTS).data, paymentUrl: null };
     client.get.mockResolvedValueOnce({ data: mock }).mockResolvedValueOnce({ data: order })
@@ -308,14 +311,14 @@ describe('subscription settings', () => {
     open();
     await ready();
     expect(screen.getByText(/Тестовая оплата/)).toBeTruthy();
-    client.post.mockResolvedValueOnce({ data: order }).mockResolvedValueOnce({ data: { ...order, status: 'paid' } });
+    client.post.mockResolvedValueOnce({ data: order });
     fireEvent.click(pay());
-    const confirm = await screen.findByText('Я оплатил');
-    fireEvent.click(confirm);
-    fireEvent.click(confirm);
+    const refresh = await screen.findByText('Проверить статус');
+    expect(screen.queryByText('Я оплатил')).toBeNull();
+    fireEvent.click(refresh);
     await screen.findByText('Оплата прошла. Подписка обновлена.');
     expect(screen.getByText(/начнут действовать оплаченные лимиты/)).toBeTruthy();
-    expect(client.post.mock.calls.filter(([url]) => url === PATH + '/checkout/' + ORDER + '/confirm-mock')).toHaveLength(1);
+    expect(client.post.mock.calls.filter(([url]) => url === PATH + '/checkout/' + ORDER + '/confirm-mock')).toHaveLength(0);
     expect(screen.queryByText('Я оплатил')).toBeNull();
   });
 

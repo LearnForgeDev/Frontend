@@ -48,11 +48,6 @@ export function startCheckout(schoolId: string, checkout: CheckoutRequest, signa
   return request(createQueryFnWithRefresh().post<Checkout>(`${subscriptionPath(schoolId)}/checkout`, checkout, { signal }));
 }
 
-export function confirmMock(schoolId: string, orderId: string, signal: AbortSignal) {
-  const path = `${subscriptionPath(schoolId)}/checkout/${encodeURIComponent(orderId)}/confirm-mock`;
-  return request(createQueryFnWithRefresh().post<Checkout>(path, null, { signal }));
-}
-
 export function getCheckout(schoolId: string, orderId: string, signal: AbortSignal) {
   const path = `${subscriptionPath(schoolId)}/checkout/${encodeURIComponent(orderId)}`;
   return request(createQueryFnWithRefresh().get<Checkout>(path, { signal }));

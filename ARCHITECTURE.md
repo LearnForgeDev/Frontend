@@ -13,7 +13,7 @@ browser interaction. The backend owns durable records and authorization.
 | Frontend server | Initial HTML, route redirects and HTTP status, browser assets, and configured backend forwarding |
 | Application backend | Accounts, memberships, school resources, accepted writes, provisioning, and meeting access |
 | Object storage | Uploaded file bytes, separate from backend metadata and access rules |
-| Subscription payments | The backend owns order recovery, provider verification, isolated mock confirmation and the schedule of paid limits |
+| Subscription payments | The backend owns order recovery, provider verification, mock confirmation by a TOTP-authenticated platform administrator and the schedule of paid limits |
 | Chat hubs | Realtime message delivery and change notifications |
 | Conference service | Conference rooms and media through an embedded browser client |
 
