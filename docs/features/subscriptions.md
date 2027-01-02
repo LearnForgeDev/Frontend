@@ -72,6 +72,8 @@ For a pending mock order, the owner sees that administrator confirmation is
 required and can refresh the status. Confirmation is performed by a TOTP-authenticated
 administrator in the backend's private `/Admin/Payments` page. The school subscription
 is refreshed when the owner checks the order again, including after a page reload.
+The status action checks the displayed pending order even if the return URL points
+to an older order for the same school.
 Hosted test payments still use provider confirmation. Use isolated databases
 for both modes. The separate [service demo](payments.md) uses browser storage
 and cannot change a school's subscription.

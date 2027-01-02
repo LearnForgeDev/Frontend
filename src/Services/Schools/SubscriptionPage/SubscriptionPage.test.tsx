@@ -301,6 +301,24 @@ describe('subscription settings', () => {
     expect(client.post.mock.calls.every(([url]) => url === PATH + '/quote')).toBe(true);
   });
 
+  it('checks the displayed pending order instead of a previous paid order in the URL', async () => {
+    const pendingId = '20ee365a-18ec-442f-841a-578c7d728888';
+    const previous = { id: ORDER, paymentMode: 'mock', status: 'paid', quote: quote(DEFAULTS).data, paymentUrl: null };
+    const pending = { ...previous, id: pendingId, status: 'pending' };
+    const active = { ...ACTIVE, paymentMode: 'mock' };
+    client.get.mockResolvedValueOnce({ data: previous })
+      .mockResolvedValueOnce({ data: { ...active, pendingOrderId: pendingId } })
+      .mockResolvedValueOnce({ data: pending });
+    open(RETURN);
+    const refresh = await screen.findByText('Проверить статус');
+    client.get.mockResolvedValueOnce({ data: { ...pending, status: 'declined' } })
+      .mockResolvedValueOnce({ data: active });
+    fireEvent.click(refresh);
+    await screen.findByText('Платёж отклонён. Действующий тариф сохранён.');
+    expect(screen.queryByText('Оплата прошла. Подписка обновлена.')).toBeNull();
+    expect(client.get.mock.calls.slice(-2).map(([url]) => url)).toEqual([PATH + '/checkout/' + pendingId, PATH]);
+  });
+
   it('waits for administrator confirmation of a mock order and refreshes the paid periods', async () => {
     const mock = { ...FREE, paymentMode: 'mock' };
     const order = { id: ORDER, paymentMode: 'mock', status: 'pending', quote: quote(DEFAULTS).data, paymentUrl: null };

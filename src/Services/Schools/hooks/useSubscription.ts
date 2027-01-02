@@ -23,7 +23,7 @@ export function useSubscription(schoolId: string) {
   const order = current?.order;
 
   function checkOrder() {
-    if (!orderId && order) {
+    if (order && orderId !== order.id) {
       void setParams({ schoolPublicId: schoolId, orderId: order.id }, { replace: true });
     } else {
       void state.refetch();
