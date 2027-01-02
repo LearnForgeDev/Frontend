@@ -62,6 +62,8 @@ persists the confirmed membership and starts full-page navigation, replacing the
 running browser application's transient scope.
 Full document requests receive the HTTP status for the matched route. Route state,
 query parameters, fragments, and relative navigation pass through the routing bridge.
+Frontend page responses disable framing and MIME sniffing. The backend and object
+storage own the response policy for the resources they serve.
 
 Forms register unsaved changes with the current routing bridge. The bridge asks
 once before changing paths or query parameters and tracks the position of each
@@ -164,8 +166,12 @@ authentication and omits cookies to isolate response-side cookie writes. For sch
 creation it can first pass a successful receipt to the submitting account's
 [onboarding](docs/features/onboarding.md) recovery storage.
 
-Logout clears credentials and the active account scope, then opens login through
-full-page navigation. School capabilities derive from memberships, while individual
+Logout clears the browser session and active account scope, then opens login through
+full-page navigation. Open tabs release the old account's state and live connections
+when the shared session is removed or replaced. A stale request cannot clear a
+different account's persisted session. Server-side logout and credential storage
+still depend on the [authentication contract](docs/features/auth-session.md#logout).
+School capabilities derive from memberships, while individual
 domains can apply narrower rights. Platform administration uses separate backend
 administrative authentication rather than the ordinary user's school role.
 

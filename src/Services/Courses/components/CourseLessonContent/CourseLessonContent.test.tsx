@@ -6,7 +6,7 @@ import LessonEditorContainer from '@/Services/Lessons/components/LessonEditorCon
 import CourseLessonContent from './CourseLessonContent';
 
 const logoutToLogin = vi.hoisted(() => vi.fn());
-vi.mock('@/Services/Auth/hooks/useLogout/useLogout', () => ({ logoutToLogin }));
+vi.mock('@/Services/Auth/hooks/useLogout/useLogout', () => ({ logoutToLogin, captureErrorSessionCleanup: () => vi.fn() }));
 vi.mock('@/Services/Lessons/components/TextEditor/TextEditor', () => {
   throw new Error('Editor chunk failed to download');
 });

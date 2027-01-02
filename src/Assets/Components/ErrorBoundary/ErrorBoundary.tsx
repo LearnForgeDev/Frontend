@@ -4,7 +4,7 @@ import { styles } from './ErrorBoundary.styles';
 import type { ErrorBoundaryProps, ErrorBoundaryState } from './ErrorBoundary.type';
 import { ERROR_BOUNDARY_DEFAULTS } from './ErrorBoundary.const';
 import { createDebugger, DebugSeverity } from '@/Assets/debugUtils';
-import { logoutToLogin } from '@/Services/Auth/hooks/useLogout/useLogout';
+import { captureErrorSessionCleanup, logoutToLogin } from '@/Services/Auth/hooks/useLogout/useLogout';
 const logger = createDebugger('ErrorBoundary');
 
 
@@ -18,7 +18,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     return { hasError: true, error };
   }
 
+  private clearSession!: () => void;
+
   public override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    this.clearSession = captureErrorSessionCleanup();
     logger.logEventForDebug(DebugSeverity.DANGER, 'ErrorBoundary caught an error:', error, errorInfo);
   }
 
@@ -39,7 +42,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
           <Button variant="contained" onClick={this.handleRetry} sx={styles.button}>
             {ERROR_BOUNDARY_DEFAULTS.retryButtonText}
           </Button>
-          <Button data-testid="error-boundary-login" onClick={() => logoutToLogin()} sx={styles.button}>
+          <Button data-testid="error-boundary-login" onClick={() => logoutToLogin(this.clearSession)} sx={styles.button}>
             Войти в другой аккаунт
           </Button>
         </Box>

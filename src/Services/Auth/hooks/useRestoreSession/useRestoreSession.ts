@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import type { UserIdentity } from '@/Assets/Types/commonTypes';
 import { authEndpoints } from '@/Endpoints/auth/auth.endpoints';
 import { useGlobalContext } from '@/Storage/useGlobalContext/useGlobalContext';
+import { discardStoredSession } from '@/Storage/useGlobalContext/useGlobalContext.utils';
 import { ToastSeverity, useToastStore } from '@/Storage/useToastStore';
 import { SESSION_QUERY_KEY, SESSION_RESTORE_ERROR } from './useRestoreSession.const';
 import { getSessionStorageSnapshot, readStoredSession } from './useRestoreSession.utils';
@@ -12,6 +13,7 @@ import { normalizeRestoredSession } from '@/Endpoints/auth/utils';
 export function useRestoreSession() {
   const queryClient = useQueryClient();
   const revision = useRef(0);
+  const restoreSnapshot = useRef<string | null | undefined>(undefined);
   const authenticatedUserPublicId = useGlobalContext((state) => state.auth.user?.userPublicId);
   const session = useQuery<UserIdentity | null>({
     queryKey: SESSION_QUERY_KEY,
@@ -19,9 +21,11 @@ export function useRestoreSession() {
     networkMode: 'always',
     queryFn: async () => {
       const stored = getSessionStorageSnapshot();
+      restoreSnapshot.current = stored;
       const requestedRevision = revision.current;
       const clearInvalidSession = () => {
-        useGlobalContext.getState().auth.logout();
+        discardStoredSession(stored);
+        useGlobalContext.getState().auth.clearLocalSession();
         return null;
       };
       if (!stored) {
@@ -83,7 +87,12 @@ export function useRestoreSession() {
   const clearUser = () => {
     revision.current += 1;
     void queryClient.cancelQueries({ queryKey: SESSION_QUERY_KEY });
-    useGlobalContext.getState().auth.logout();
+    const auth = useGlobalContext.getState().auth;
+    if (!auth.user) {
+      const expectedSnapshot = restoreSnapshot.current === undefined ? getSessionStorageSnapshot() : restoreSnapshot.current;
+      discardStoredSession(expectedSnapshot);
+    }
+    auth.logout();
     queryClient.setQueryData(SESSION_QUERY_KEY, null);
   };
 

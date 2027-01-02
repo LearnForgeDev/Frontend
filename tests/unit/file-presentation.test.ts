@@ -6,7 +6,11 @@ import type { UploadItemProgress } from '@/Assets/Components/FileUploadProgress/
 import { formatFileSize, getUploadStatusText, isUploadAbortError } from '@/Assets/Components/FileUploadProgress/FileUploadProgress.utils';
 import LegacyUploadProgress from '@/Components/FileUploadProgress/FileUploadProgress';
 import FileIcon from '@/Services/Schools/FilesPage/components/FileIcon';
+import ChatMessageText from '@/Services/Chat/components/ChatThreadView/ChatMessageText';
 import { formatChatMessageTime, isImageFile, parseChatCallInvite, splitChatMessageText } from '@/Services/Chat/components/ChatThreadView/ChatThreadView.utils';
+import { createChatCallInviteMessage } from '@/Services/Chat/hooks/useCreateChatCallInvite/useCreateChatCallInvite.utils';
+import { createCallInviteMessage } from '@/Services/Schools/CallsPage/hooks/useBroadcastCallInvite/useBroadcastCallInvite.utils';
+import { callInviteUrl } from '@/Services/Schools/schools.links';
 import { formatRelativeTime } from '@/Services/Lessons/components/LessonCard/utils';
 import LessonEditorStatus from '@/Services/Lessons/components/LessonEditorStatus/LessonEditorStatus';
 import { formatFileDate, formatFileSize as formatStoredFileSize, getFileCategory } from '@/Services/Schools/FilesPage/FilesPage.utils';
@@ -80,15 +84,39 @@ it.each([
   expect(screen.getByTestId(icon)).toBeTruthy();
 });
 
-it('preserves chat text around HTTP links and recognizes complete call invitations', () => {
+it('preserves chat text around HTTP links', () => {
   expect(splitChatMessageText('До https://example.test/a после http://example.test/b')).toEqual([
     { type: 'text', value: 'До ' }, { type: 'link', value: 'https://example.test/a' },
     { type: 'text', value: ' после ' }, { type: 'link', value: 'http://example.test/b' },
   ]);
   expect(splitChatMessageText('Обычный текст')).toEqual([{ type: 'text', value: 'Обычный текст' }]);
   expect(splitChatMessageText('')).toEqual([]);
-  expect(parseChatCallInvite('Приглашение в звонок: Алгебра\nhttps://example.test/call')).toEqual({ title: 'Алгебра', url: 'https://example.test/call' });
-  expect(parseChatCallInvite('Создан звонок\nhttps://example.test/call')).toEqual({ title: 'Создан звонок', url: 'https://example.test/call' });
+});
+
+it('recognizes shared call links and existing school-specific invitations', () => {
+  const title = 'Алгебра https://example.test/material';
+  const url = callInviteUrl('share', 'math', title);
+  expect(parseChatCallInvite(createChatCallInviteMessage(title, url))).toEqual({ title, url });
+  expect(parseChatCallInvite(createCallInviteMessage(title, url))).toEqual({ title, url });
+
+  const legacyUrl = `${window.location.origin}/app/schools/school/calls?room=math`;
+  expect(parseChatCallInvite(createCallInviteMessage(null, legacyUrl))).toEqual({ title: 'Приглашение в звонок', url: legacyUrl });
+});
+
+it('shows a foreign destination as an ordinary chat link', () => {
+  const url = 'https://example.test/app/calls?room=math&share=share';
+  render(createElement(ChatMessageText, { text: createCallInviteMessage('Алгебра', url) }));
+  expect(screen.getByRole('link', { name: url }).getAttribute('href')).toBe(url);
+  expect(screen.queryByRole('link', { name: 'Присоединиться' })).toBeNull();
+});
+
+it('rejects incomplete or unrelated destinations for call cards', () => {
+  const origin = window.location.origin;
+  expect(parseChatCallInvite(createCallInviteMessage('Алгебра', `${origin}/app/files?room=math&share=share`))).toBeNull();
+  expect(parseChatCallInvite(createCallInviteMessage('Алгебра', `${origin}/app/calls?room=math`))).toBeNull();
+  expect(parseChatCallInvite(createCallInviteMessage('Алгебра', `${origin}/app/calls?share=share`))).toBeNull();
+  expect(parseChatCallInvite(createCallInviteMessage('Алгебра', `${origin}/app/calls?room=%20&share=share`))).toBeNull();
+  expect(parseChatCallInvite(createCallInviteMessage('Алгебра', 'unknown'))).toBeNull();
   expect(parseChatCallInvite('Приглашение в звонок: Алгебра')).toBeNull();
   expect(parseChatCallInvite('Обычный текст https://example.test/call')).toBeNull();
 });

@@ -1,16 +1,11 @@
 # Testing policy
 
-The browser workflow runs against the backend revision pinned in CI. A shared test
-backend is eligible only when its configured `CI_BACKEND_REF` matches that revision;
-otherwise CI creates its temporary backend. This keeps new homework contracts and
-tenant migrations under test before deployment, without relying on an older shared
-server. The frontend and companion backend draft PRs must retain matching revisions.
-The seed preserves tenant profiles already created by school provisioning instead
-of inserting duplicate owners. CI School starts with an active subscription so
-invitation tests can add students and teachers. CI Other School uses free limits.
-Subscription browser checks require server-side mock mode on an isolated test
-database. They verify the mode before creating or confirming a renewal.
-Keep the shared test backend on the same contract as the temporary backend.
+The browser workflow starts an isolated backend at the revision pinned in CI.
+A reviewer approves the protected job for the exact revision. The seed reuses
+tenant profiles created by school provisioning. CI School starts with an active
+subscription so invitation tests can add students and teachers. CI Other School
+uses free limits. Subscription browser checks require server-side mock mode and
+verify the mode before creating or confirming a renewal.
 
 Executable details belong in [package.json](../../package.json), the
 [verification workflow](../../.github/workflows/test.yml) and the
@@ -82,8 +77,8 @@ an executable file with a similar suffix still counts toward the unchanged 80% g
 Type-aware promise rules reject floating or misused promises and non-thenable awaits;
 unnecessary type assertions also fail. TypeScript keeps strict/no-unused checking and
 requires explicit coverage of return paths and explicit inherited-member overrides.
-Test compilation includes application type sidecars so ambient browser and routing
-contracts match the application project without emitting those declarations.
+Test compilation includes application type sidecars and ambient declarations so
+browser, routing and dependency types match the application project.
 Validator and custom-rule regressions use
 the existing Node test gate. Full lint and type checking belong in CI when the local
 toolchain or workload is unsuitable.
