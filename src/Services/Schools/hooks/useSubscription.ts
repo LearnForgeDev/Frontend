@@ -20,28 +20,24 @@ export function useSubscription(schoolId: string) {
   const orderId = useOrderId(schoolId);
   const state = subscriptions.useSubscriptionQuery({ schoolId, orderId });
   const current = state.currentData;
-  const [confirm, confirmation] = subscriptions.useConfirmMockMutation();
-  const order = current?.order ?? confirmation.data;
-  const mock = order?.status === 'pending' && order.paymentMode === 'mock' && current?.paymentMode === 'mock';
+  const order = current?.order;
 
-  async function confirmPayment() {
-    if (!mock || confirmation.isLoading || state.isFetching) {
-      return;
+  function checkOrder() {
+    if (order && orderId !== order.id) {
+      void setParams({ schoolPublicId: schoolId, orderId: order.id }, { replace: true });
+    } else {
+      void state.refetch();
     }
-    await confirm({ schoolId, orderId: order.id });
   }
 
   return {
     state,
     order,
-    confirmPayment: mock ? confirmPayment : undefined,
-    confirmationFailed: mock && confirmation.isError,
     paymentReview: current?.orderError?.code === 'subscription_payment_review' ? current.orderError.orderId : null,
-    checking: state.isFetching || confirmation.isLoading,
+    checking: state.isFetching,
     orderFailed: (params.has('orderId') && !orderId && !order) || Boolean(current?.orderError),
-    checkOrder: orderId || current?.pendingOrderId || order ? state.refetch : undefined,
+    checkOrder: orderId || current?.pendingOrderId || order ? checkOrder : undefined,
     dismiss: () => {
-      confirmation.reset();
       void setParams({}, { replace: true });
     },
   };

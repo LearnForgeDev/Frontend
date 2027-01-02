@@ -94,8 +94,7 @@ function SubscriptionEditor({ schoolId, state, plan, blocked }: SubscriptionEdit
 }
 
 function SchoolSubscriptionView({ schoolId }: { schoolId: string }) {
-  const { state, order, checking, orderFailed, checkOrder, dismiss, paymentReview,
-    confirmPayment, confirmationFailed } = useSubscription(schoolId);
+  const { state, order, checking, orderFailed, checkOrder, dismiss, paymentReview } = useSubscription(schoolId);
   const current = state.currentData;
   const review = paymentReview || current?.paymentReviewOrderId;
   const pending = !review && order?.status === 'pending';
@@ -126,13 +125,11 @@ function SchoolSubscriptionView({ schoolId }: { schoolId: string }) {
     </Alert>}
     {!orderFailed && pending && <Alert severity="info" action={<>
       <Button disabled={checking} onClick={() => void checkOrder?.()}>Проверить статус</Button>
-      {confirmPayment && <Button disabled={checking} onClick={() => void confirmPayment()}>Я оплатил</Button>}
       {link && <Button href={link}>Продолжить оплату</Button>}
     </>}>
-      Ожидаем подтверждения оплаты на сумму {formatPrice(order.quote.amount, order.quote.currency)}.
+      {order.paymentMode === 'mock' ? 'Ожидаем подтверждения оплаты администратором' : 'Ожидаем подтверждения оплаты'} на сумму {formatPrice(order.quote.amount, order.quote.currency)}.
       <div>Ученики — {order.quote.limits.students}, преподаватели — {order.quote.limits.moderators}, диск — {order.quote.limits.storageGb} ГБ.</div>
     </Alert>}
-    {confirmationFailed && <Alert severity="warning">Не удалось подтвердить тестовую оплату. Проверьте статус заказа.</Alert>}
     {!review && !orderFailed && order?.status === 'paid' && !checking && <Alert severity="success" onClose={dismiss}>
       Оплата прошла. Подписка обновлена.
     </Alert>}
